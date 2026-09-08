@@ -25,7 +25,9 @@ def get_provider() -> LLMProvider:
     elif provider == "groq":
         _provider_instance = GroqProvider(api_key=settings.groq_api_key, model=settings.groq_model)
     else:
-        # Default to mock to keep tests hermetic and safe
-        _provider_instance = MockProvider()
+        raise ValueError(
+            f"Unsupported LLM_PROVIDER '{settings.llm_provider}'. "
+            "Expected 'mock' or 'groq'."
+        )
 
     return _provider_instance

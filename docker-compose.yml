@@ -22,6 +22,6 @@ services:
       - "8501:8501"
     environment:
       # Tells your Streamlit app where to find the FastAPI backend container inside the Docker network
-      API_URL: http://app:8000
+      API_URL: ${API_URL:-http://app:8000}
     depends_on:
       - app
