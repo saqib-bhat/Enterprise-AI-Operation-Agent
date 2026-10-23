@@ -1,9 +1,41 @@
 from __future__ import annotations
-import os
 from pathlib import Path
 from typing import List, Dict
-import uuid
 from pypdf import PdfReader
+
+
+def join_wrapped_pdf_lines(text: str) -> str:
+    """Join visual line wraps while retaining sentence and paragraph breaks."""
+    lines = text.splitlines()
+    joined: List[str] = []
+
+    for line in lines:
+        line = line.strip()
+        if not line:
+            if joined and joined[-1]:
+                joined.append("")
+            continue
+
+        previous = joined[-1] if joined else ""
+        continues_sentence = (
+            previous
+            and previous[-1] not in ".!?"
+            and (
+                line[0].islower()
+                or (
+                    len(line.split()) == 1
+                    and line.endswith((".", ","))
+                    and line[0].isupper()
+                    and not line.isupper()
+                )
+            )
+        )
+        if continues_sentence:
+            joined[-1] = f"{previous} {line}"
+        else:
+            joined.append(line)
+
+    return "\n".join(joined).strip()
 
 
 def _normalize_pdf_text(text: str) -> str:
@@ -30,7 +62,8 @@ def _normalize_pdf_text(text: str) -> str:
     for source, replacement in replacements.items():
         repaired = repaired.replace(source, replacement)
 
-    return " ".join(repaired.split())
+    lines = [line.strip() for line in repaired.splitlines()]
+    return "\n".join(lines).strip()
 
 
 

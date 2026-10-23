@@ -151,6 +151,42 @@ def build_graph() -> StateGraph:
                 "The request could not be completed."
             )
 
+        final_evidence = evidence.collect_evidence(
+            state,
+            answer=state["final_answer"],
+        )
+        if isinstance(state.get("final_response"), dict):
+            state["final_response"]["Evidence"] = final_evidence
+            final_sources = []
+            for item in final_evidence:
+                if not isinstance(item, dict):
+                    continue
+                source = item.get("document") or item.get("source")
+                if source:
+                    final_sources.append(source)
+                final_sources.extend(
+                    reference.get("document")
+                    for reference in item.get("also_in", [])
+                    if isinstance(reference, dict)
+                    and reference.get("document")
+                )
+            state["final_response"]["Sources"] = final_sources
+
+        state["verification_result"] = verifier.verify_answer(state)
+        if any(
+            "not supported by displayed evidence" in reason
+            or "numeric claims absent from displayed evidence" in reason
+            or "No relevant RAG evidence" in reason
+            or "Displayed evidence contains no readable supporting text" in reason
+            for reason in state["verification_result"].get("reasons", [])
+        ):
+            state["final_answer"] = (
+                "The available evidence is insufficient to support an "
+                "answer to this question."
+            )
+            if isinstance(state.get("final_response"), dict):
+                state["final_response"]["Answer"] = state["final_answer"]
+
         return state
 
     # ---------------------------------------------------------
