@@ -26,18 +26,23 @@ def initialize(database_url: str | None = None, data_dir: Path | None = None):
         print('ERROR: expected CSV files not found in', data_dir)
         return 2
 
-    print('Loading vendors from', vendors_csv)
-    v = repository.load_vendors_from_csv(vendors_csv, session=session)
-    print(f'Loaded/merged {v} vendor rows')
+    rejected = 0
+    with session:
+        for name, path, load in (
+            ('vendor', vendors_csv, repository.load_vendors_from_csv),
+            ('sales', sales_csv, repository.load_sales_from_csv),
+            ('inventory', inventory_csv, repository.load_inventory_from_csv),
+        ):
+            report = load(path, session)
+            print(f'Loaded {report.loaded} {name} rows from {path}, rejected {len(report.rejected)}')
+            for reason in report.rejected:
+                print('  REJECTED', reason)
+            rejected += len(report.rejected)
 
-    print('Loading sales from', sales_csv)
-    s = repository.load_sales_from_csv(sales_csv, session=session)
-    print(f'Loaded/merged {s} sales rows')
-
-    print('Loading inventory from', inventory_csv)
-    i = repository.load_inventory_from_csv(inventory_csv, session=session)
-    print(f'Loaded/merged {i} inventory rows')
-
+    if rejected:
+        # The good rows are stored. The exit code tells scripts and CI that the files need attention.
+        print(f'ERROR: {rejected} rows were rejected')
+        return 1
     print('Initialization complete')
     return 0
 

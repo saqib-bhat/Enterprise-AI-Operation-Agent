@@ -4,6 +4,7 @@ from sqlalchemy import (
     Integer,
     String,
     Float,
+    Numeric,
     Date,
     MetaData,
 )
@@ -42,8 +43,8 @@ class Sale(Base):
     product_name = Column(String(255))
     category = Column(String(100), index=True)
     quantity = Column(Integer, nullable=False)
-    unit_price = Column(Float, nullable=False)
-    revenue = Column(Float, nullable=False)
+    unit_price = Column(Numeric(14, 2), nullable=False)
+    revenue = Column(Numeric(14, 2), nullable=False)
     region = Column(String(100))
 
 
@@ -56,7 +57,7 @@ class Inventory(Base):
     product_name = Column(String(255))
     category = Column(String(100), index=True)
     quantity = Column(Integer, nullable=False)
-    unit_cost = Column(Float, nullable=False)
-    total_cost = Column(Float, nullable=False)
+    unit_cost = Column(Numeric(14, 2), nullable=False)
+    total_cost = Column(Numeric(14, 2), nullable=False)
     warehouse = Column(String(50))
     vendor_id = Column(String(32), nullable=False, index=True)

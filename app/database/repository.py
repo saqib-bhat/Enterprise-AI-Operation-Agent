@@ -1,9 +1,85 @@
+"""Create the tables and load the CSV files into them.
+
+Every row is checked before it is stored. A bad row is reported with its line
+number and reason, and never stops or changes the good rows.
+"""
 from __future__ import annotations
-from sqlalchemy import select
-from .connection import get_engine, get_session
-from .models import Base, Vendor, Sale, Inventory
+
+import csv
+from dataclasses import dataclass, field
+from datetime import date
+from decimal import Decimal
 from pathlib import Path
-from datetime import datetime
+from typing import Annotated, Any
+
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from .connection import get_engine
+from .models import Base, Inventory, Sale, Vendor
+
+Text = Annotated[str, Field(min_length=1, max_length=255)]
+Quantity = Annotated[int, Field(gt=0)]
+Money = Annotated[Decimal, Field(ge=0, max_digits=14, decimal_places=2)]
+
+
+class _Row(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, extra="ignore")
+
+
+class VendorRow(_Row):
+    vendor_id: Text
+    vendor_name: Text
+    category: Text
+    location: Text
+    contract_type: Text
+    payment_terms: Text
+    rating: Annotated[float, Field(ge=0, le=5)]
+
+
+class SaleRow(_Row):
+    order_id: Text
+    date: date
+    product_id: Text
+    product_name: Text
+    category: Text
+    quantity: Quantity
+    unit_price: Money
+    revenue: Money
+    region: Text
+
+    @model_validator(mode="after")
+    def _adds_up(self) -> SaleRow:
+        if self.quantity * self.unit_price != self.revenue:
+            raise ValueError("revenue is not quantity times unit_price")
+        return self
+
+
+class InventoryRow(_Row):
+    inventory_id: Text
+    date: date
+    product_id: Text
+    product_name: Text
+    category: Text
+    quantity: Quantity
+    unit_cost: Money
+    total_cost: Money
+    warehouse: Text
+    vendor_id: Text
+
+    @model_validator(mode="after")
+    def _adds_up(self) -> InventoryRow:
+        if self.quantity * self.unit_cost != self.total_cost:
+            raise ValueError("total_cost is not quantity times unit_cost")
+        return self
+
+
+@dataclass
+class LoadReport:
+    """What happened to the rows of one CSV file."""
+    loaded: int = 0
+    rejected: list[str] = field(default_factory=list)
 
 
 def create_database_tables(database_url: str | None = None):
@@ -12,119 +88,46 @@ def create_database_tables(database_url: str | None = None):
     return engine
 
 
-def load_vendors_from_csv(path: Path, session=None):
-    created = 0
-    sess = session or get_session()
-    with path.open('r', encoding='utf-8', newline='') as fo:
-        import csv
-
-        reader = csv.DictReader(fo)
-        for row in reader:
-            v = Vendor(
-                vendor_id=row['vendor_id'],
-                vendor_name=row.get('vendor_name') or '',
-                category=row.get('category'),
-                location=row.get('location'),
-                contract_type=row.get('contract_type'),
-                payment_terms=row.get('payment_terms'),
-                rating=float(row['rating']) if row.get('rating') not in (None, '') else None,
-            )
-            # merge to avoid duplicates on rerun
-            sess.merge(v)
-            created += 1
-    sess.commit()
-    return created
+def _reason(error: ValidationError) -> str:
+    return "; ".join(
+        ": ".join(filter(None, [".".join(map(str, item["loc"])), item["msg"].removeprefix("Value error, ")]))
+        for item in error.errors())
 
 
-def load_sales_from_csv(path: Path, session=None):
-    created = 0
-    sess = session or get_session()
-    import csv
-
-    with path.open('r', encoding='utf-8', newline='') as fo:
-        reader = csv.DictReader(fo)
-        for row in reader:
+def _load(path: Path, session: Session, row_type: type[_Row], model: Any, key: str) -> LoadReport:
+    """Insert new rows, update known ones, and report the rows that fail their checks."""
+    report = LoadReport()
+    known = {getattr(item, key): item for item in session.scalars(select(model))}
+    seen: set[str] = set()
+    with path.open("r", encoding="utf-8-sig", newline="") as file:
+        reader = csv.DictReader(file)
+        for raw in reader:
             try:
-                order_id = row['order_id']
-                existing = sess.execute(select(Sale).filter_by(order_id=order_id)).scalars().first()
-                if existing:
-                    # update existing fields
-                    existing.date = datetime.fromisoformat(row['date']).date()
-                    existing.product_id = row['product_id']
-                    existing.product_name = row.get('product_name')
-                    existing.category = row.get('category')
-                    existing.quantity = int(row.get('quantity') or 0)
-                    existing.unit_price = float(row.get('unit_price') or 0.0)
-                    existing.revenue = float(row.get('revenue') or 0.0)
-                    existing.region = row.get('region')
-                else:
-                    s = Sale(
-                        order_id=order_id,
-                        date=datetime.fromisoformat(row['date']).date(),
-                        product_id=row['product_id'],
-                        product_name=row.get('product_name'),
-                        category=row.get('category'),
-                        quantity=int(row.get('quantity') or 0),
-                        unit_price=float(row.get('unit_price') or 0.0),
-                        revenue=float(row.get('revenue') or 0.0),
-                        region=row.get('region'),
-                    )
-                    sess.add(s)
-                    created += 1
-            except Exception:
-                sess.rollback()
+                values = row_type.model_validate(raw).model_dump()
+            except ValidationError as error:
+                report.rejected.append(f"line {reader.line_num}: {_reason(error)}")
                 continue
-    sess.commit()
-    return created
-
-
-def load_inventory_from_csv(path: Path, session=None):
-    created = 0
-    sess = session or get_session()
-    import csv
-
-    with path.open('r', encoding='utf-8', newline='') as fo:
-        reader = csv.DictReader(fo)
-        for row in reader:
-            try:
-                inv_id = row['inventory_id']
-                existing = sess.execute(select(Inventory).filter_by(inventory_id=inv_id)).scalars().first()
-                if existing:
-                    existing.date = datetime.fromisoformat(row['date']).date()
-                    existing.product_id = row['product_id']
-                    existing.product_name = row.get('product_name')
-                    existing.category = row.get('category')
-                    existing.quantity = int(row.get('quantity') or 0)
-                    existing.unit_cost = float(row.get('unit_cost') or 0.0)
-                    existing.total_cost = float(row.get('total_cost') or 0.0)
-                    existing.warehouse = row.get('warehouse')
-                    existing.vendor_id = row.get('vendor_id')
-                else:
-                    inv = Inventory(
-                        inventory_id=inv_id,
-                        date=datetime.fromisoformat(row['date']).date(),
-                        product_id=row['product_id'],
-                        product_name=row.get('product_name'),
-                        category=row.get('category'),
-                        quantity=int(row.get('quantity') or 0),
-                        unit_cost=float(row.get('unit_cost') or 0.0),
-                        total_cost=float(row.get('total_cost') or 0.0),
-                        warehouse=row.get('warehouse'),
-                        vendor_id=row.get('vendor_id'),
-                    )
-                    sess.add(inv)
-                    created += 1
-            except Exception:
-                sess.rollback()
+            if values[key] in seen:
+                report.rejected.append(f"line {reader.line_num}: {key} {values[key]} occurs twice")
                 continue
-    sess.commit()
-    return created
+            seen.add(values[key])
+            if values[key] in known:
+                for name, value in values.items():
+                    setattr(known[values[key]], name, value)
+            else:
+                session.add(model(**values))
+            report.loaded += 1
+    session.commit()
+    return report
 
 
-def count_table(model, session=None):
-    sess = session or get_session()
-    return sess.execute(select(model)).scalars().all().__len__()
+def load_vendors_from_csv(path: Path, session: Session) -> LoadReport:
+    return _load(path, session, VendorRow, Vendor, "vendor_id")
 
 
-def simple_query_engine(database_url: str | None = None):
-    return get_engine(database_url)
+def load_sales_from_csv(path: Path, session: Session) -> LoadReport:
+    return _load(path, session, SaleRow, Sale, "order_id")
+
+
+def load_inventory_from_csv(path: Path, session: Session) -> LoadReport:
+    return _load(path, session, InventoryRow, Inventory, "inventory_id")
