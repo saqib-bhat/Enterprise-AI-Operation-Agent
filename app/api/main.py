@@ -1,14 +1,43 @@
 # """FastAPI application for Enterprise AI Operations Agent."""
 
-from fastapi import FastAPI
+import logging
+import time
 
-from app.api.routes import chat
+from fastapi import FastAPI, Request
+
+from app.api.routes import approvals, chat
 from app.config import settings
 from app.llm.factory import get_provider
+from app.observability import configure_logging, new_request_id, request_id_var
+
+configure_logging()
+logger = logging.getLogger(__name__)
 
 app = FastAPI(title="Enterprise AI Operations Agent")
 
 app.include_router(chat.router)
+app.include_router(approvals.router)
+
+
+@app.middleware("http")
+async def correlate_request(request: Request, call_next):
+    request_id = new_request_id(request.headers.get("x-request-id"))
+    token = request_id_var.set(request_id)
+    started = time.monotonic()
+    try:
+        response = await call_next(request)
+        response.headers["X-Request-ID"] = request_id
+        logger.info("request_completed method=%s status=%s duration_ms=%.1f",
+                    request.method, response.status_code,
+                    (time.monotonic() - started) * 1000)
+        return response
+    except Exception:
+        logger.error("request_failed method=%s duration_ms=%.1f",
+                     request.method,
+                     (time.monotonic() - started) * 1000)
+        raise
+    finally:
+        request_id_var.reset(token)
 
 
 @app.get("/health")
@@ -28,4 +57,5 @@ def runtime_config():
         "groq_model": settings.groq_model,
         "database_url_configured": bool(settings.database_url),
         "vector_store_path": settings.vector_store_path,
+        "provider_health": provider.health(),
     }
