@@ -8,12 +8,29 @@ import os
 import sys
 import json
 import subprocess
+import pytest
+
+
+_MODEL_ID = "sentence-transformers/all-MiniLM-L6-v2"
+
+
+def _embedding_model_is_cached() -> bool:
+    """Check cache only; never make a network request while collecting tests."""
+    try:
+        from huggingface_hub import snapshot_download
+
+        snapshot_download(_MODEL_ID, local_files_only=True)
+        return True
+    except Exception:
+        return False
 
 
 def _run_rag_subprocess(script: str):
     root = Path(__file__).resolve().parents[1]
     env = os.environ.copy()
     env['PYTHONPATH'] = str(root)
+    env['HF_HUB_OFFLINE'] = '1'
+    env['TRANSFORMERS_OFFLINE'] = '1'
     result = subprocess.run(
         [sys.executable, '-c', script],
         capture_output=True,
@@ -52,6 +69,8 @@ print(json.dumps({'docs': bool(docs), 'chunks': bool(chunks)}))
 
 
 def test_embeddings_and_faiss():
+    if not _embedding_model_is_cached():
+        pytest.skip("SentenceTransformer model is not cached locally; network access is disabled")
     script = r'''
 import json
 from pathlib import Path
@@ -77,6 +96,8 @@ print(json.dumps({'shape': list(embs.shape), 'idx': idx is not None, 'meta_len':
 
 
 def test_retrieval_and_citations():
+    if not _embedding_model_is_cached():
+        pytest.skip("SentenceTransformer model is not cached locally; network access is disabled")
     script = r'''
 import json
 from scripts import ingest_documents

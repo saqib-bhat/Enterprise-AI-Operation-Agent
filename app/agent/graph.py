@@ -4,7 +4,7 @@ from typing import Any, Callable
 
 from langgraph.graph import StateGraph, END
 
-from app.agent.state import AgentState, make_initial_state
+from app.agent.state import AgentState, AgentStateContract, make_initial_state
 from app.agent import (
     planner,
     router,
@@ -83,11 +83,13 @@ def build_graph() -> StateGraph:
         plan = state.get("plan", [])
 
         try:
+            AgentStateContract.model_validate(state)
             selected_tools = router.route(plan)
+            state["agent_steps"] = len(selected_tools)
 
             state["selected_tools"] = selected_tools
 
-        except ValueError as exc:
+        except (ValueError, TypeError) as exc:
             # Invalid planner output must not crash the entire graph.
             # Store the error in state so the caller can inspect it.
             state["selected_tools"] = []
@@ -306,10 +308,12 @@ def run_graph(query: str) -> AgentState:
     """Run the compiled LangGraph agent for a user query."""
 
     state = make_initial_state(query)
+    AgentStateContract.model_validate(state)
 
     graph = build_graph()
     compiled_graph = graph.compile()
 
     result = compiled_graph.invoke(state)
+    AgentStateContract.model_validate(result)
 
     return result

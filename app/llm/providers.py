@@ -3,9 +3,19 @@ from __future__ import annotations
 import logging
 from typing import Any, Dict, Optional
 from abc import ABC, abstractmethod
+import time
+
+from app.config import settings
 
 
 logger = logging.getLogger(__name__)
+
+
+class ProviderError(RuntimeError):
+    """Safe, categorized provider failure; never includes request secrets."""
+    def __init__(self, code: str, message: str) -> None:
+        super().__init__(message)
+        self.code = code
 
 
 class LLMProvider(ABC):
@@ -24,6 +34,9 @@ class MockProvider(LLMProvider):
 
     def __init__(self) -> None:
         self.calls = 0
+
+    def health(self) -> Dict[str, Any]:
+        return {"provider": "mock", "configured": True, "remote_check": "not_applicable"}
 
     def generate(self, prompt: str, **kwargs: Any) -> Dict[str, Any]:
         self.calls += 1
@@ -48,9 +61,18 @@ class GroqProvider(LLMProvider):
         self,
         api_key: Optional[str],
         model: str = "llama-3.1-8b-instant",
+        timeout: float | None = None,
+        max_retries: int | None = None,
+        max_output_tokens: int | None = None,
     ) -> None:
         self.api_key = api_key
         self.model = model
+        self.timeout = timeout if timeout is not None else settings.request_timeout
+        self.max_retries = max_retries if max_retries is not None else settings.max_retries
+        self.max_output_tokens = max_output_tokens if max_output_tokens is not None else settings.max_output_tokens
+
+    def health(self) -> Dict[str, Any]:
+        return {"provider": "groq", "configured": bool(self.api_key), "remote_check": "not_performed"}
 
     @staticmethod
     def _classify_error(status_code: Optional[int]) -> Optional[str]:
@@ -73,13 +95,13 @@ class GroqProvider(LLMProvider):
 
     def generate(self, prompt: str, **kwargs: Any) -> Dict[str, Any]:
         if not self.api_key:
-            raise RuntimeError("Groq API key not configured")
+            raise ProviderError("not_configured", "Groq API key not configured")
 
         # Lazy import to avoid pulling heavy deps during tests that use MockProvider
         try:
             import requests
         except Exception as e:
-            raise RuntimeError("requests is required to call Groq API") from e
+            raise ProviderError("dependency_missing", "Groq provider dependency is unavailable") from None
 
         headers = {
             "Content-Type": "application/json",
@@ -93,33 +115,42 @@ class GroqProvider(LLMProvider):
             ],
             **{k: v for k, v in kwargs.items() if k not in {"stream"}},
         }
+        payload.setdefault("max_tokens", self.max_output_tokens)
 
         # Execute the HTTP request. Transport-level failures (DNS, connection
         # errors, timeouts) are logged internally and surfaced as a safe,
         # generic category without exposing credentials or the response body.
-        try:
-            resp = requests.post(
-                self.GROQ_API_URL,
-                json=payload,
-                headers=headers,
-                timeout=30,
-            )
-        except Exception as e:
-            logger.debug("Groq HTTP request error: %s", e)
-            raise RuntimeError("Groq API request failed: network error") from None
+        resp = None
+        for attempt in range(self.max_retries + 1):
+            try:
+                resp = requests.post(
+                    self.GROQ_API_URL,
+                    json=payload,
+                    headers=headers,
+                    timeout=self.timeout,
+                )
+            except Exception:
+                logger.warning("LLM provider request failed (category=network)")
+                if attempt >= self.max_retries:
+                    raise ProviderError("network", "Groq API request failed: network error") from None
+                continue
+            status_code = getattr(resp, "status_code", None)
+            if status_code not in (429, 500, 502, 503, 504) or attempt >= self.max_retries:
+                break
+            time.sleep(min(0.1 * (2 ** attempt), 0.5))
 
         status = getattr(resp, "status_code", None)
         safe_error = self._classify_error(status)
         if safe_error is not None:
             logger.debug("Groq API returned non-success status %s", status)
-            raise RuntimeError(safe_error) from None
+            raise ProviderError("http_error", safe_error) from None
 
         # Non-2xx already handled above. Parse the JSON body safely.
         try:
             data = resp.json()
         except Exception:
             logger.debug("Groq API returned an invalid (non-JSON) response")
-            raise RuntimeError("Groq API returned an invalid response") from None
+            raise ProviderError("invalid_response", "Groq API returned an invalid response") from None
 
         # Normalize: extract text from choices[0].message.content
         text = ""
@@ -127,6 +158,6 @@ class GroqProvider(LLMProvider):
             text = data["choices"][0]["message"]["content"]
         except (KeyError, IndexError, TypeError):
             # Malformed response — do not expose raw data
-            raise RuntimeError("Malformed response from Groq API")
+            raise ProviderError("malformed_response", "Malformed response from Groq API") from None
 
         return {"text": text, "provider": "groq"}

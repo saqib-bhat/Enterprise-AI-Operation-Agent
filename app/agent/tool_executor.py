@@ -2,12 +2,22 @@ from __future__ import annotations
 
 from typing import Dict, Any, List
 import re
+import uuid
+import logging
+import copy
+from datetime import datetime, timezone
+from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutureTimeout
 
 from app.tools import (
     sql_tool,
     calculator_tool,
     data_analysis_tool,
 )
+from app.agent.contracts import ExecutionStatus, TOOL_DEFINITIONS, ToolExecutionRecord
+from app.config import settings
+from app.observability import request_id_var
+
+logger = logging.getLogger(__name__)
 
 try:
     from app.tools import rag_tool
@@ -18,7 +28,7 @@ except Exception:
         rag_tool = None
 
 
-def execute_tools(
+def _execute_tools_unbounded(
     tools: List[str],
     state: Dict[str, Any],
 ) -> Dict[str, Any]:
@@ -273,4 +283,101 @@ def execute_tools(
         {}
     ).update(results)
 
+    return results
+
+
+_tool_pool = ThreadPoolExecutor(max_workers=4, thread_name_prefix="agent-tool")
+
+
+def execute_tools(tools: List[str], state: Dict[str, Any]) -> Dict[str, Any]:
+    """Execute approved tools with bounded waiting and privacy-safe records."""
+    results: Dict[str, Any] = {}
+    for tool in tools:
+        execution_id = str(uuid.uuid4())
+        started = datetime.now(timezone.utc)
+        status = ExecutionStatus.SUCCEEDED
+        error = None
+        if tool not in TOOL_DEFINITIONS:
+            status = ExecutionStatus.REJECTED
+            error = {"code": "unknown_tool", "message": "Tool is not registered"}
+            results[tool] = {"success": False, "error": error["message"]}
+        else:
+            definition = TOOL_DEFINITIONS[tool]
+            raw_input = {
+                "sql": {"query": state.get("sql_query")},
+                "rag": {"query": state.get("user_query", "")},
+                "calculator": {"operations": state.get("calc_ops", [])},
+                "data_analysis": {"params": state.get("analysis_params", {})},
+            }[tool]
+            try:
+                definition.input_schema.model_validate(raw_input)
+            except Exception:
+                status = ExecutionStatus.REJECTED
+                error = {"code": "invalid_tool_input", "message": "Tool input is invalid"}
+                results[tool] = {"success": False, "error": error["message"]}
+                state.setdefault("tool_results", {})[tool] = results[tool]
+            if status != ExecutionStatus.REJECTED:
+                worker_state = copy.deepcopy(state)
+                future = _tool_pool.submit(_execute_tools_unbounded, [tool], worker_state)
+                try:
+                    output = future.result(timeout=settings.tool_execution_timeout)
+                    state.update(worker_state)
+                    results.update(output)
+                    if isinstance(output.get(tool), dict) and output[tool].get("success") is False:
+                        status = ExecutionStatus.FAILED
+                    definition.output_schema.model_validate(output.get(tool, {}))
+                except FutureTimeout:
+                    future.cancel()
+                    status = ExecutionStatus.TIMED_OUT
+                    error = {"code": "tool_timeout", "message": "Tool execution timed out"}
+                    results[tool] = {"success": False, "error": error["message"]}
+                    state.setdefault("tool_results", {})[tool] = results[tool]
+                    if tool == "sql":
+                        state["sql_results"] = results[tool]
+                except Exception:
+                    status = ExecutionStatus.FAILED
+                    error = {"code": "tool_execution_failed", "message": "Tool execution failed"}
+                    results[tool] = {"success": False, "error": error["message"]}
+                    state.setdefault("tool_results", {})[tool] = results[tool]
+
+        raw_result = results.get(tool)
+        metadata = {}
+        if isinstance(raw_result, dict):
+            metadata = {
+                "success": raw_result.get("success"),
+                "row_count": raw_result.get("row_count"),
+                "result_count": len(raw_result.get("results", [])) if isinstance(raw_result.get("results"), list) else None,
+            }
+        query = state.get("sql_query") if tool == "sql" else (
+            state.get("user_query") if tool == "rag" else None
+        )
+        summary = {"input_fields": [], "query_length": len(query) if isinstance(query, str) else None}
+        if tool in {"sql", "rag"}:
+            summary["input_fields"] = ["query"]
+        elif tool == "calculator":
+            operations = state.get("calc_ops", [])
+            summary.update({
+                "input_fields": ["operations"],
+                "operation_count": len(operations) if isinstance(operations, list) else 0,
+                "operation_names": [item.get("op") for item in operations[:32]
+                                    if isinstance(item, dict)],
+            })
+        else:
+            params = state.get("analysis_params", {})
+            summary["input_fields"] = ["params"]
+            summary["parameter_names"] = sorted(params.keys()) if isinstance(params, dict) else []
+        record = ToolExecutionRecord(
+            execution_id=execution_id,
+            request_id=None if request_id_var.get() == "-" else request_id_var.get(),
+            tool_name=tool,
+            input_summary=summary,
+            status=status,
+            started_at=started,
+            completed_at=datetime.now(timezone.utc),
+            result_metadata=metadata,
+            error=error,
+        )
+        state.setdefault("execution_records", []).append(record.model_dump(mode="json"))
+        logger.info("tool_execution_completed execution_id=%s tool=%s status=%s",
+                    execution_id, tool, status.value)
     return results

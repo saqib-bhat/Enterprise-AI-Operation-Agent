@@ -23,7 +23,13 @@ def get_provider() -> LLMProvider:
     if provider == "mock":
         _provider_instance = MockProvider()
     elif provider == "groq":
-        _provider_instance = GroqProvider(api_key=settings.groq_api_key, model=settings.groq_model)
+        _provider_instance = GroqProvider(
+            api_key=settings.groq_api_key,
+            model=settings.groq_model,
+            timeout=settings.request_timeout,
+            max_retries=settings.max_retries,
+            max_output_tokens=settings.max_output_tokens,
+        )
     else:
         raise ValueError(
             f"Unsupported LLM_PROVIDER '{settings.llm_provider}'. "

@@ -290,6 +290,30 @@ def test_groq_provider_network_error_is_safe():
             assert "api.groq.com" not in msg
 
 
+def test_groq_provider_timeout_uses_configured_timeout_and_retry_limit(caplog):
+    mock_post = MagicMock(side_effect=TimeoutError("secret request details"))
+    with patch.dict("sys.modules", {"requests": MagicMock(post=mock_post)}):
+        provider = GroqProvider(api_key="test-secret", timeout=0.25, max_retries=1)
+        try:
+            provider.generate("test")
+            assert False, "transport timeout should fail safely"
+        except RuntimeError as exc:
+            assert "network" in str(exc).lower()
+            assert "test-secret" not in str(exc)
+            assert "secret request details" not in str(exc)
+    assert mock_post.call_count == 2
+    assert all(call.kwargs["timeout"] == 0.25 for call in mock_post.call_args_list)
+    assert "test-secret" not in caplog.text
+    assert "secret request details" not in caplog.text
+
+
+def test_provider_health_does_not_make_remote_request():
+    provider = GroqProvider(api_key="test-secret")
+    assert provider.health() == {
+        "provider": "groq", "configured": True, "remote_check": "not_performed"
+    }
+
+
 def test_groq_provider_classify_error_helper():
     """Directly verify the safe status-code -> category mapping."""
     classify = GroqProvider._classify_error

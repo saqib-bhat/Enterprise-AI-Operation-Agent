@@ -1,7 +1,5 @@
 """Chat endpoint for the Enterprise AI Operations Agent API."""
 
-from typing import Annotated
-
 from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel, Field, field_validator
 
@@ -12,7 +10,7 @@ router = APIRouter()
 
 class ChatRequest(BaseModel):
     """Request model for chat endpoint."""
-    query: str = Field(..., description="User query")
+    query: str = Field(..., min_length=1, max_length=10000, description="User query")
 
     @field_validator("query")
     @classmethod

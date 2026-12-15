@@ -29,6 +29,19 @@ def test_sql_only_routing(monkeypatch):
     assert st["sql_results"]["row_count"] >= 1
 
 
+def test_inventory_summary_sql_routing(monkeypatch):
+    setup_mock_provider(monkeypatch)
+
+    st = run_graph("Give me a summary of current inventory levels.")
+
+    assert "sql" in st["selected_tools"]
+    assert st["sql_query"]
+    assert st["sql_query"].lower().startswith("select")
+    assert st["sql_results"]["success"] is True
+    assert st["sql_results"]["row_count"] >= 1
+    assert st["verification_result"]["ok"] is True
+
+
 def test_trend_analysis_routing(monkeypatch):
     setup_mock_provider(monkeypatch)
     st = run_graph("Show the trend analysis for sales revenue")
@@ -61,6 +74,28 @@ def test_trend_analysis_routing_with_production_planner(monkeypatch):
 
 def test_inventory_policy_comparison_routing(monkeypatch):
     setup_mock_provider(monkeypatch)
+
+    # This test exercises orchestration, SQL evidence, and policy verification.
+    # Keep its RAG boundary deterministic; real embedding/index integration is
+    # covered by tests/test_rag.py when the model is already cached locally.
+    monkeypatch.setattr(
+        retrieval,
+        "retrieve",
+        lambda query: {
+            "success": True,
+            "results": [
+                {
+                    "text": (
+                        "Inventory policy requires investigation when inventory "
+                        "cost increases significantly."
+                    ),
+                    "source": "inventory_policy.pdf",
+                    "page": 3,
+                    "chunk_id": "inventory-policy-fixture",
+                }
+            ],
+        },
+    )
 
     st = run_graph(
         "Why did inventory cost increase in July and does this violate policy?"
