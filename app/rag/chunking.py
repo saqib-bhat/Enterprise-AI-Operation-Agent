@@ -1,7 +1,6 @@
 from __future__ import annotations
 import re
-from typing import List, Dict
-import uuid
+from typing import List
 
 
 def chunk_text(text: str, chunk_size: int = 800, overlap: int = 200) -> List[str]:
@@ -19,19 +18,3 @@ def chunk_text(text: str, chunk_size: int = 800, overlap: int = 200) -> List[str
             break
         i += max(1, chunk_size - overlap)
     return chunks
-
-
-def chunk_documents(docs: List[Dict], chunk_size: int = 800, overlap: int = 200) -> List[Dict]:
-    result = []
-    for d in docs:
-        text = d.get('text', '')
-        chunks = chunk_text(text, chunk_size=chunk_size, overlap=overlap)
-        for idx, c in enumerate(chunks):
-            result.append({
-                "chunk_id": str(uuid.uuid4()),
-                "source": d.get('source'),
-                "page": d.get('page'),
-                "text": c,
-                "chunk_index": idx,
-            })
-    return result

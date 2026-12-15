@@ -54,11 +54,11 @@ import json
 from pathlib import Path
 from scripts import ingest_documents as ingest_module
 from app.rag.ingestion import ingest_documents as ingest_fn
-from app.rag.chunking import chunk_documents
+from app.rag.passages import split_sections
 
 ingest_module.ingest_all()
 docs = ingest_fn(Path('data/documents'))
-chunks = chunk_documents(docs, chunk_size=50, overlap=10)
+chunks = split_sections(docs)
 print(json.dumps({'docs': bool(docs), 'chunks': bool(chunks)}))
 '''
     result = _run_rag_subprocess(script, tmp_path)
@@ -74,12 +74,12 @@ def test_embeddings_and_faiss(tmp_path):
 import json
 from pathlib import Path
 from app.rag.ingestion import ingest_documents
-from app.rag.chunking import chunk_documents
+from app.rag.passages import split_sections
 from app.rag.embeddings import get_model, embed_texts
 from app.rag.vector_store import build_index, save_index, load_index
 
 Docs = ingest_documents(Path('data/documents'))
-chunks = chunk_documents(Docs, chunk_size=50, overlap=10)
+chunks = split_sections(Docs)
 texts = [c['text'] or '' for c in chunks]
 model = get_model()
 embs = embed_texts(texts[:10])

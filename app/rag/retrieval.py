@@ -1,115 +1,94 @@
 from __future__ import annotations
 
-from typing import Dict, Any
+import math
+import re
+from collections import Counter
+from functools import lru_cache
+from typing import Any, Dict
 
+import numpy as np
 
 from .embeddings import embed_texts
+from .passages import split_sentences
 from .vector_store import load_index
-import re
+
+# Sections taken from the index before their sentences are compared with the question.
+_CANDIDATES = 20
+# How much shared words add to the cosine similarity of a sentence, at most.
+_WORD_WEIGHT = 0.2
 
 
-# FAISS IndexFlatL2 returns squared Euclidean distance.
-# Lower distance means greater similarity.
-#
-# Results above this threshold are considered too weak
-# to be reliable evidence.
-MAX_L2_DISTANCE = 1.2
+_QUESTION_WORDS = frozenset("""
+about after also and another any are can before could does for from give handle handled happen happens has have how into long
+many much must need needed often our out please should show soon tell that the their them there these they this
+those through use used what when where which who whom whose why will with would you your explain describe define
+list summarize summarise policy policies rule rules procedure procedures process company there
+""".split())
 
 
-def retrieve(query: str, top_k: int = 3) -> Dict[str, Any]:
-    """Retrieve relevant document chunks for a query."""
+def content_stems(text: str) -> set[str]:
+    """Return the first letters of each meaningful word, so "reordered" matches "reorder"."""
+    return {word[:5] for word in re.findall(r"[a-z]{3,}", text.lower()) if word not in _QUESTION_WORDS}
 
+
+@lru_cache(maxsize=2048)
+def _sentence_vectors(section: str, text: str) -> tuple[tuple[str, ...], np.ndarray]:
+    """Embed each sentence with its heading, because a step alone often omits its subject."""
+    sentences = tuple(split_sentences(text))
+    return sentences, np.asarray(embed_texts([f"{section}: {sentence}" for sentence in sentences]))
+
+
+def _word_weights(metadata: list[Dict[str, Any]]) -> Dict[str, float]:
+    """Weigh each word by how few sections use it, so "forklift" counts more than "vendor"."""
+    counts = Counter(stem for item in metadata for stem in content_stems(f"{item.get('section')} {item.get('text')}"))
+    return {stem: math.log((len(metadata) + 1) / (count + 0.5)) for stem, count in counts.items()}
+
+
+def retrieve(query: str, top_k: int = 5) -> Dict[str, Any]:
+    """Return the document sections that best match a question, best first, with a score for each sentence.
+
+    The index narrows the search to a few sections by meaning. Their sentences are
+    then scored by meaning (cosine similarity) plus the share of the question's
+    words they contain, so a score can be at most 1 + _WORD_WEIGHT.
+    """
     if not query or not query.strip():
-        return {
-            "success": False,
-            "error": "Empty query",
-        }
+        return {"success": False, "error": "Empty query"}
 
-    # Load persisted FAISS index and metadata.
     index, metadata = load_index()
-
     if index is None:
-        return {
-            "success": False,
-            "error": "No index available",
-        }
-
+        return {"success": False, "error": "No index available"}
     if not metadata:
-        return {
-            "success": True,
-            "results": [],
-        }
+        return {"success": True, "results": []}
 
-    # Generate query embedding.
+    weights = _word_weights(metadata)
+    unseen = math.log((len(metadata) + 1) / 0.5)
+    asked = {stem: weights.get(stem, unseen) for stem in content_stems(query)}
+    total = sum(asked.values())
+
+    def shared(text: str) -> float:
+        return sum(asked[stem] for stem in asked.keys() & content_stems(text)) / total if total else 0.0
+
     try:
-        q_emb = embed_texts([query]).astype("float32")
+        vector = np.asarray(embed_texts([query])).astype("float32")
+        _, positions = index.search(vector, max(_CANDIDATES, top_k))
+        results = []
+        for position in positions[0]:
+            if not 0 <= position < len(metadata):
+                continue
+            section = metadata[position]
+            heading = section.get("section") or ""
+            sentences, vectors = _sentence_vectors(heading, section.get("text") or "")
+            if not sentences:
+                continue
+            scored: list[Dict[str, Any]] = [
+                {"text": text, "score": round(float(similarity) + _WORD_WEIGHT * shared(f"{heading} {text}"), 4)}
+                for text, similarity in zip(sentences, vectors @ vector[0])]
+            results.append({
+                **{key: section.get(key) for key in ("chunk_id", "source", "page", "section", "text")},
+                "score": max(item["score"] for item in scored),
+                "sentences": scored,
+            })
     except Exception:
-        return {
-            "success": False,
-            "error": "RAG embedding model unavailable",
-        }
-
-    # Search FAISS.
-    distances, indices = index.search(q_emb, top_k)
-
-    results = []
-    matched_indices = set()
-
-    for score, idx in zip(distances[0], indices[0]):
-
-        if idx < 0 or idx >= len(metadata):
-            continue
-
-        distance = float(score)
-
-        # Reject weak semantic matches.
-        if distance > MAX_L2_DISTANCE:
-            continue
-
-        meta = metadata[idx]
-
-        results.append(
-            {
-                "chunk_id": meta.get("chunk_id"),
-                "source": meta.get("source"),
-                "page": meta.get("page"),
-                "text": meta.get("text"),
-                "score": distance,
-            }
-        )
-        matched_indices.add(int(idx))
-
-    # Embeddings can miss short, exact operational terms. Add lexical matches
-    # from the indexed text so section-specific policy questions remain findable.
-    terms = {
-        term
-        for term in re.findall(r"[a-z0-9]+", query.lower())
-        if len(term) >= 5
-    }
-    lexical_matches = []
-    for idx, meta in enumerate(metadata):
-        if idx in matched_indices:
-            continue
-        text = str(meta.get("text", "")).lower()
-        overlap = sum(term in text for term in terms)
-        if overlap:
-            lexical_matches.append((overlap, idx, meta))
-
-    lexical_matches.sort(key=lambda item: item[0], reverse=True)
-    for overlap, idx, meta in lexical_matches:
-        if len(results) >= top_k:
-            break
-        results.append(
-            {
-                "chunk_id": meta.get("chunk_id"),
-                "source": meta.get("source"),
-                "page": meta.get("page"),
-                "text": meta.get("text"),
-                "score": 1.0 - min(overlap, 10) / 100,
-            }
-        )
-
-    return {
-        "success": True,
-        "results": results,
-    }
+        return {"success": False, "error": "RAG embedding model unavailable"}
+    results.sort(key=lambda item: -item["score"])
+    return {"success": True, "results": results[:top_k]}
