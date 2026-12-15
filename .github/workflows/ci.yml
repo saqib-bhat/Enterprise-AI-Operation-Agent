@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.15"
+      - name: Install locked dependencies
+        run: uv sync --locked
+      - name: Lint
+        run: uv run --no-sync ruff check .
+      - name: Type check
+        run: uv run --no-sync mypy
+      - name: Scan dependencies for known vulnerabilities
+        run: uv audit --locked --preview-features audit-command
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/huggingface
+          key: hf-all-MiniLM-L6-v2
+      - name: Download the embedding model so the RAG tests are not skipped
+        run: uv run --no-sync python -c "from app.rag.embeddings import get_model; get_model()"
+      - name: Test
+        run: uv run --no-sync pytest -q -rs
+      - name: Check that tests left tracked files unchanged
+        run: git diff --exit-code
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build and start both images
+        run: docker compose up --build --detach
+      - name: Check that the API, database and UI respond
+        run: |
+          curl --fail --silent --retry 30 --retry-delay 2 --retry-all-errors http://127.0.0.1:8000/health
+          curl --fail --silent --retry 30 --retry-delay 2 --retry-all-errors http://127.0.0.1:8501/_stcore/health
+          curl --fail --silent --json '{"query":"Summarize recorded inventory levels."}' http://127.0.0.1:8000/chat | jq --exit-status .verification.ok
+      - name: Show container logs
+        if: failure()
+        run: docker compose logs

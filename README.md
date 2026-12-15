@@ -1,6 +1,8 @@
 # Enterprise AI Operations Agent
 
-A production-oriented AI operations assistant that answers business questions using SQL analytics and document retrieval (RAG), with planning, verification, Docker support, and a FastAPI API.
+[![CI](https://github.com/saqib-bhat/Enterprise-AI-Operation-Agent/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/saqib-bhat/Enterprise-AI-Operation-Agent/actions/workflows/ci.yml)
+
+An AI operations assistant that answers business questions using SQL analytics and document retrieval (RAG), with planning, verification, Docker support, and a FastAPI API.
 
 ## Features
 
@@ -12,8 +14,8 @@ A production-oriented AI operations assistant that answers business questions us
 - FastAPI REST API
 - Docker / Docker Compose
 - Evidence-aware responses
-- Automated test suite: **62 tests passing**
-- RAG evaluation: **85% Hit@1 and 100% Hit@3** across 20 policy and SOP queries
+- CI on every push: tests, lint, type checks, a dependency vulnerability scan and Docker builds
+- Document retrieval: **85% Hit@1 and 100% Hit@3** on 20 policy and SOP questions ([how to reproduce](#testing))
 
 ## Architecture
 
@@ -107,7 +109,8 @@ ENTERPRISE AI OPERATIONS AGENT/
 │
 ├── Dockerfile
 ├── docker-compose.yml
-├── requirements.txt
+├── pyproject.toml
+├── uv.lock
 ├── .env.example
 ├── .dockerignore
 └── README.md
@@ -115,16 +118,16 @@ ENTERPRISE AI OPERATIONS AGENT/
 
 ## Tech Stack
 
-**Python 3.12 · FastAPI · Uvicorn · LangGraph · SQLAlchemy · SQLite · Pandas · NumPy · Sentence Transformers · FAISS · PyTorch CPU · MLflow · Streamlit · Docker**
+**Python 3.12 · FastAPI · Uvicorn · LangGraph · SQLAlchemy · SQLite · Pandas · NumPy · Sentence Transformers · FAISS · PyTorch CPU · Streamlit · Docker**
 
 ## Configuration
 
-For local development without API costs, use mock mode. For natural-language responses, configure Groq in `.env`:
+For local development without API costs, use mock mode. For natural-language responses, configure Groq in `.env`. Check [Groq's deprecations page](https://console.groq.com/docs/deprecations) first: it lists `llama-3.1-8b-instant`, the current default, as shut down on 16 August 2026 for free and developer accounts. Groq mode has not been tested with a live key.
 
 ```env
 LLM_PROVIDER=groq
 GROQ_API_KEY=your_api_key
-GROQ_MODEL=llama-3.1-8b-instant
+GROQ_MODEL=your_supported_model
 DATABASE_URL=sqlite:///./data/operations.db
 VECTOR_STORE_PATH=./vector_store
 LOG_LEVEL=INFO
@@ -142,6 +145,15 @@ LOG_LEVEL=INFO
 ```
 
 ## Run Locally
+
+You need Python 3.12 and [uv](https://docs.astral.sh/uv/getting-started/installation/). Install the locked dependencies into `.venv` and create your settings file:
+
+```powershell
+uv sync --all-groups
+Copy-Item .env.example .env
+```
+
+Skip the copy if you already have an `.env` file, because it would overwrite your settings. The first policy question downloads the embedding model from Hugging Face.
 
 Activate the virtual environment:
 
@@ -251,20 +263,26 @@ RAG responses expose the document filename, page number, and a short relevant ex
 Run all tests:
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest -q
+uv run pytest -q
 ```
 
-Current result:
+The RAG integration tests are skipped if the embedding model is not cached locally. CI downloads the model and runs them.
 
-```text
-62 passed
-```
-
-Check Git whitespace:
+Run the other CI checks:
 
 ```powershell
-git diff --check
+uv run ruff check .
+uv run mypy
+uv audit --locked
 ```
+
+Reproduce the retrieval scores:
+
+```powershell
+uv run python routing_eval.py
+```
+
+These scores only show whether the right document is found, from a small set of three PDFs. They do not measure whether the final answer is correct.
 
 
 ## Human approval queue
@@ -325,17 +343,24 @@ Response includes:
 
 Unsupported forecasting questions are refused because the agent does not contain a forecasting model. Empty queries return HTTP `422`.
 
+## Known limitations
+
+- Revenue and inventory questions that name a month add up that month across every year in the data. "What was July revenue?" returns July 2025 and July 2026 combined, and still passes verification.
+- Data questions only work when they match one of a few fixed SQL templates.
+- Some policy questions are refused even though the right document is found. On the 20 questions in `routing_eval.py`, 13 got an answer in mock mode on 16 December 2026.
+- `/chat` has no login or rate limit. Do not expose it publicly with a paid provider key.
+
 ## Current Status
 
 | Component | Status |
 |---|---|
 | FastAPI | Working |
-| Docker Compose | Working |
+| Docker Compose | Built and started in CI |
 | SQL Tool | Read-only URI, SQLite authorizer, query deadline and row cap |
 | RAG Retrieval | Working |
 | CPU Embeddings | Working |
-| Verification | Working |
-| Tests | Run `pytest -q` for the current suite |
+| Verification | Checks evidence, with the gaps listed above |
+| Tests | Run in CI on every push |
 | RAG evaluation | **85% Hit@1 / 100% Hit@3** |
 
 ## Design Goals
