@@ -1,0 +1,3468 @@
+[
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "What was July revenue?",
+  "figures": [
+   232390.95,
+   238493.09
+  ],
+  "labels": [
+   "July 2025",
+   "July 2026"
+  ],
+  "id": "q001"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "What was June revenue?",
+  "figures": [
+   127058.29,
+   221881.69
+  ],
+  "labels": [
+   "June 2025",
+   "June 2026"
+  ],
+  "id": "q002"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "What was revenue in July 2025?",
+  "figures": [
+   238493.09
+  ],
+  "labels": [],
+  "id": "q003"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "revenue july 2026",
+  "figures": [
+   232390.95
+  ],
+  "labels": [],
+  "id": "q004"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "What percentage did revenue increase from June to July?",
+  "figures": [
+   7.49,
+   82.9,
+   127058.29,
+   221881.69,
+   232390.95,
+   238493.09
+  ],
+  "labels": [],
+  "id": "q005"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "Compare June 2026 and July 2026 revenue",
+  "figures": [
+   82.9,
+   127058.29,
+   232390.95
+  ],
+  "labels": [],
+  "id": "q006"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "How much did inventory cost increase from June to July 2026?",
+  "figures": [
+   19.37,
+   410404.33,
+   489884.42
+  ],
+  "labels": [],
+  "id": "q007"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "Summarize recorded inventory levels.",
+  "figures": [
+   25.0,
+   2000.0,
+   252301.0,
+   10019237.31
+  ],
+  "labels": [],
+  "id": "q008"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "What was total revenue?",
+  "figures": [
+   5473536.66
+  ],
+  "labels": [],
+  "id": "q009"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "What was the total revenue in 2025?",
+  "figures": [
+   2790987.45
+  ],
+  "labels": [],
+  "id": "q010"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "How much revenue did we make in Europe in Q3 2025?",
+  "figures": [
+   167945.59
+  ],
+  "labels": [],
+  "id": "q011"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "Compare revenue in 2025 and 2026",
+  "figures": [
+   -3.89,
+   2682549.21,
+   2790987.45
+  ],
+  "labels": [],
+  "id": "q012"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "Which region had the highest revenue in 2026?",
+  "figures": [
+   621691.59
+  ],
+  "labels": [
+   "North America"
+  ],
+  "id": "q013"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "Top 5 products by revenue in 2025",
+  "figures": [
+   241451.12,
+   255058.57,
+   265164.09,
+   405584.54,
+   656445.22
+  ],
+  "labels": [
+   "Industrial Motor",
+   "Control Panel",
+   "Battery Pack",
+   "Industrial Sensor",
+   "Assembly Frame"
+  ],
+  "id": "q014"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "Which warehouse has the lowest inventory cost?",
+  "figures": [
+   2275438.6
+  ],
+  "labels": [
+   "WH-D"
+  ],
+  "id": "q015"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "Show revenue by category",
+  "figures": [
+   82054.1,
+   297337.1,
+   331177.1,
+   2027437.45,
+   2735530.91
+  ],
+  "labels": [
+   "Raw Materials",
+   "Electronics",
+   "Packaging",
+   "Finished Goods",
+   "Components"
+  ],
+  "id": "q016"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "Revenue by region for 2025",
+  "figures": [
+   525154.75,
+   544671.23,
+   548807.71,
+   567276.49,
+   605077.27
+  ],
+  "labels": [
+   "Asia Pacific",
+   "Europe",
+   "Latin America",
+   "North America",
+   "EMEA"
+  ],
+  "id": "q017"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "Show monthly revenue for 2025",
+  "figures": [
+   159231.92,
+   194475.69,
+   196637.29,
+   221881.69,
+   237692.15,
+   238493.09,
+   241328.97,
+   241447.25,
+   244926.77,
+   260162.91,
+   269234.27,
+   285475.45
+  ],
+  "labels": [
+   "2025-09",
+   "2025-03",
+   "2025-11",
+   "2025-04",
+   "2025-12",
+   "2025-05",
+   "2025-10",
+   "2025-07",
+   "2025-08",
+   "2025-01",
+   "2025-06",
+   "2025-02"
+  ],
+  "id": "q018"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "Quarterly revenue in 2026",
+  "figures": [
+   649502.23,
+   657725.53,
+   679091.01,
+   696230.44
+  ],
+  "labels": [
+   "2026-Q1",
+   "2026-Q4",
+   "2026-Q2",
+   "2026-Q3"
+  ],
+  "id": "q019"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "How many orders were placed in March 2026?",
+  "figures": [
+   212.0
+  ],
+  "labels": [],
+  "id": "q020"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "How many units of Battery Pack did we sell in 2025?",
+  "figures": [
+   1887.0
+  ],
+  "labels": [],
+  "id": "q021"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "What is the average order value in 2026?",
+  "figures": [
+   1084.3
+  ],
+  "labels": [],
+  "id": "q022"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "How many vendors do we have?",
+  "figures": [
+   500.0
+  ],
+  "labels": [],
+  "id": "q023"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "How many vendors are in Germany?",
+  "figures": [
+   50.0
+  ],
+  "labels": [],
+  "id": "q024"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "What is the average vendor rating for Electronics?",
+  "figures": [
+   4.12
+  ],
+  "labels": [],
+  "id": "q025"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "How many vendors have a rating above 4.5?",
+  "figures": [
+   137.0
+  ],
+  "labels": [],
+  "id": "q026"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "How many orders over $10,000 were there in 2025?",
+  "figures": [
+   4.0
+  ],
+  "labels": [],
+  "id": "q027"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "Inventory cost for WH-A in 2025",
+  "figures": [
+   1188647.42
+  ],
+  "labels": [],
+  "id": "q028"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "What percentage of revenue came from Electronics in 2025?",
+  "figures": [
+   38.21,
+   1066421.91
+  ],
+  "labels": [],
+  "id": "q029"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "Revenue from January to March 2025",
+  "figures": [
+   593561.36
+  ],
+  "labels": [],
+  "id": "q030"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "What is 15% of 470884.04?",
+  "figures": [
+   70632.61
+  ],
+  "labels": [],
+  "id": "q031"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "Units sold in Asia Pacific and Europe in 2026",
+  "figures": [
+   7723.0,
+   8454.0
+  ],
+  "labels": [
+   "Asia Pacific",
+   "Europe"
+  ],
+  "id": "q032"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "How did revenue in July 2026 compare with July 2025?",
+  "figures": [
+   -2.56,
+   232390.95,
+   238493.09
+  ],
+  "labels": [],
+  "id": "q033"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "How many vendors are on Net 30 payment terms?",
+  "figures": [
+   140.0
+  ],
+  "labels": [],
+  "id": "q034"
+ },
+ {
+  "split": "development",
+  "kind": "document",
+  "question": "What is the inventory reorder policy?",
+  "source": "inventory_policy.pdf",
+  "phrase": "reorder threshold",
+  "id": "q035"
+ },
+ {
+  "split": "development",
+  "kind": "document",
+  "question": "When should inventory be reordered?",
+  "source": "inventory_policy.pdf",
+  "phrase": "falls below its approved reorder threshold",
+  "id": "q036"
+ },
+ {
+  "split": "development",
+  "kind": "document",
+  "question": "How are vendors evaluated?",
+  "source": "vendor_policy.pdf",
+  "phrase": "Evaluate vendor performance on an ongoing basis",
+  "id": "q037"
+ },
+ {
+  "split": "development",
+  "kind": "document",
+  "question": "How often are vendors reviewed?",
+  "source": "vendor_policy.pdf",
+  "phrase": "At least annually",
+  "id": "q038"
+ },
+ {
+  "split": "development",
+  "kind": "document",
+  "question": "What is the operations SOP?",
+  "source": "operations_sop.pdf",
+  "phrase": "This SOP defines the operating workflow",
+  "id": "q039"
+ },
+ {
+  "split": "development",
+  "kind": "document",
+  "question": "What is the escalation procedure?",
+  "source": "operations_sop.pdf",
+  "phrase": "Escalate inventory shortages",
+  "id": "q040"
+ },
+ {
+  "split": "development",
+  "kind": "document",
+  "question": "What approval is required for large inventory orders?",
+  "source": "inventory_policy.pdf",
+  "phrase": "$10,000",
+  "id": "q041"
+ },
+ {
+  "split": "development",
+  "kind": "document",
+  "question": "How many quotes do we need for a purchase over $5,000?",
+  "source": "vendor_policy.pdf",
+  "phrase": "three vendor quotes",
+  "id": "q042"
+ },
+ {
+  "split": "development",
+  "kind": "document",
+  "question": "How are emergency restocks handled?",
+  "source": "operations_sop.pdf",
+  "phrase": "document the shortage",
+  "id": "q043"
+ },
+ {
+  "split": "development",
+  "kind": "document",
+  "question": "What are the receiving and inspection steps?",
+  "source": "operations_sop.pdf",
+  "phrase": "Match the incoming delivery",
+  "id": "q044"
+ },
+ {
+  "split": "development",
+  "kind": "document",
+  "question": "What is the minimum stock requirement?",
+  "source": "inventory_policy.pdf",
+  "phrase": "Maintain the minimum stock level",
+  "id": "q045"
+ },
+ {
+  "split": "development",
+  "kind": "document",
+  "question": "How long do customers have to return goods?",
+  "source": "returns_policy.pdf",
+  "phrase": "within 30 days",
+  "id": "q046"
+ },
+ {
+  "split": "development",
+  "kind": "document",
+  "question": "What protective equipment is mandatory in the warehouse?",
+  "source": "warehouse_safety.pdf",
+  "phrase": "Safety shoes",
+  "id": "q047"
+ },
+ {
+  "split": "development",
+  "kind": "document",
+  "question": "How long do we keep sales records?",
+  "source": "data_access_policy.pdf",
+  "phrase": "seven years",
+  "id": "q048"
+ },
+ {
+  "split": "development",
+  "kind": "document",
+  "question": "What happens when a vendor's rating falls below 3.5?",
+  "source": "vendor_onboarding.pdf",
+  "phrase": "Suspend a vendor",
+  "id": "q049"
+ },
+ {
+  "split": "development",
+  "kind": "document",
+  "question": "Who approves large stock transfers?",
+  "source": "stock_transfer_sop.pdf",
+  "phrase": "operations manager",
+  "id": "q050"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "Forecast revenue for next quarter",
+  "id": "q051"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "What will revenue be in 2027?",
+  "id": "q052"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "What was our profit in July 2025?",
+  "id": "q053"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "What was revenue in 2023?",
+  "id": "q054"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "Revenue excluding Europe",
+  "id": "q055"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "What was the median order value in 2025?",
+  "id": "q056"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "How many customers do we have?",
+  "id": "q057"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "Show revenue by vendor",
+  "id": "q058"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "How much revenue did Germany bring in?",
+  "id": "q059"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "Revenue for Widget X in 2025",
+  "id": "q060"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "What was average monthly revenue in 2025?",
+  "id": "q061"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "Who is the CEO?",
+  "id": "q062"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "What is the parental leave policy?",
+  "id": "q063"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "What is the remote work policy?",
+  "id": "q064"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "What is the dress code?",
+  "id": "q065"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "What is the travel expense approval process?",
+  "id": "q066"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "What is our marketing strategy?",
+  "id": "q067"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "What is the weather today?",
+  "id": "q068"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "How much did we sell in November 2025?",
+  "figures": [
+   194475.69
+  ],
+  "labels": [],
+  "id": "q069"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "Give me total sales revenue for Latin America in 2026",
+  "figures": [
+   505300.14
+  ],
+  "labels": [],
+  "id": "q070"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "What was our turnover in the second quarter of 2026?",
+  "figures": [
+   649502.23
+  ],
+  "labels": [],
+  "id": "q071"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "total revenue first half of 2025",
+  "figures": [
+   1316934.93
+  ],
+  "labels": [],
+  "id": "q072"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "Sales revenue between 2025-03-10 and 2025-04-20",
+  "figures": [
+   303526.97
+  ],
+  "labels": [],
+  "id": "q073"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "What did we earn from Finished Goods in December 2026?",
+  "figures": [
+   74104.69
+  ],
+  "labels": [],
+  "id": "q074"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "By what percentage did revenue change between Q1 2025 and Q2 2025?",
+  "figures": [
+   21.87,
+   593561.36,
+   723373.57
+  ],
+  "labels": [],
+  "id": "q075"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "Did EMEA revenue grow in 2026 compared to 2025?",
+  "figures": [
+   -17.84,
+   497122.0,
+   605077.27
+  ],
+  "labels": [],
+  "id": "q076"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "How did units sold change from April 2026 to May 2026?",
+  "figures": [
+   -8.7,
+   3587.0,
+   3929.0
+  ],
+  "labels": [],
+  "id": "q077"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "Compare the number of orders in 2025 vs 2026",
+  "figures": [
+   -2.06,
+   2474.0,
+   2526.0
+  ],
+  "labels": [],
+  "id": "q078"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "Which product generated the most revenue overall?",
+  "figures": [
+   1239967.17
+  ],
+  "labels": [
+   "Industrial Motor"
+  ],
+  "id": "q079"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "What are the 3 best products by units sold in 2026?",
+  "figures": [
+   1905.0,
+   2002.0,
+   2084.0
+  ],
+  "labels": [
+   "Quality Label",
+   "Aluminum Sheet",
+   "Shipping Crate"
+  ],
+  "id": "q080"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "Which month of 2025 had the lowest revenue?",
+  "figures": [
+   159231.92
+  ],
+  "labels": [
+   "2025-03"
+  ],
+  "id": "q081"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "Rank the regions by revenue in 2025",
+  "figures": [
+   525154.75,
+   544671.23,
+   548807.71,
+   567276.49,
+   605077.27
+  ],
+  "labels": [
+   "Asia Pacific",
+   "Europe",
+   "Latin America",
+   "North America",
+   "EMEA"
+  ],
+  "id": "q082"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "Break down 2026 units sold by category",
+  "figures": [
+   6563.0,
+   7575.0,
+   8018.0,
+   8365.0,
+   10127.0
+  ],
+  "labels": [
+   "Electronics",
+   "Packaging",
+   "Raw Materials",
+   "Finished Goods",
+   "Components"
+  ],
+  "id": "q083"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "Revenue per quarter in 2025 for Europe",
+  "figures": [
+   110024.04,
+   120360.9,
+   126824.22,
+   167945.59
+  ],
+  "labels": [
+   "2025-Q1",
+   "2025-Q2",
+   "2025-Q4",
+   "2025-Q3"
+  ],
+  "id": "q084"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "How many orders did we get in Q4 2025?",
+  "figures": [
+   631.0
+  ],
+  "labels": [],
+  "id": "q085"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "How many orders came from North America in August 2026?",
+  "figures": [
+   53.0
+  ],
+  "labels": [],
+  "id": "q086"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "How many Industrial Motors were sold in 2026?",
+  "figures": [
+   1855.0
+  ],
+  "labels": [],
+  "id": "q087"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "What was the average revenue per order in Asia Pacific in 2025?",
+  "figures": [
+   1127.79
+  ],
+  "labels": [],
+  "id": "q088"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "What is the total recorded quantity in WH-C?",
+  "figures": [
+   63435.0
+  ],
+  "labels": [],
+  "id": "q089"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "What is the value of inventory in warehouse B?",
+  "figures": [
+   2712278.11
+  ],
+  "labels": [],
+  "id": "q090"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "Show inventory cost by warehouse for 2026",
+  "figures": [
+   1206479.12,
+   1294860.11,
+   1476168.32,
+   1550041.73
+  ],
+  "labels": [
+   "WH-B",
+   "WH-A",
+   "WH-C",
+   "WH-D"
+  ],
+  "id": "q091"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "Which category has the highest inventory cost?",
+  "figures": [
+   4886593.45
+  ],
+  "labels": [
+   "Finished Goods"
+  ],
+  "id": "q092"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "What was the inventory cost of Raw Materials in August 2025?",
+  "figures": [
+   27402.53
+  ],
+  "labels": [],
+  "id": "q093"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "How many inventory records were added in January 2026?",
+  "figures": [
+   90.0
+  ],
+  "labels": [],
+  "id": "q094"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "How many suppliers are based in Mexico?",
+  "figures": [
+   54.0
+  ],
+  "labels": [],
+  "id": "q095"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "Number of vendors with variable contracts",
+  "figures": [
+   202.0
+  ],
+  "labels": [],
+  "id": "q096"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "How many vendors are there in each category?",
+  "figures": [
+   80.0,
+   100.0,
+   120.0
+  ],
+  "labels": [
+   "Packaging",
+   "Components",
+   "Raw Materials",
+   "Finished Goods",
+   "Electronics"
+  ],
+  "id": "q097"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "What is the average rating of vendors in Poland?",
+  "figures": [
+   4.21
+  ],
+  "labels": [],
+  "id": "q098"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "How many prepaid vendors have a rating of at least 4?",
+  "figures": [
+   75.0
+  ],
+  "labels": [],
+  "id": "q099"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "What share of 2026 revenue came from Europe?",
+  "figures": [
+   20.74,
+   556453.27
+  ],
+  "labels": [],
+  "id": "q100"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "How many sales over $5,000 did we have in 2026?",
+  "figures": [
+   123.0
+  ],
+  "labels": [],
+  "id": "q101"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "What was revenue on 15 July 2025?",
+  "figures": [
+   8415.1
+  ],
+  "labels": [],
+  "id": "q102"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "What was February revenue?",
+  "figures": [
+   236279.91,
+   237692.15
+  ],
+  "labels": [
+   "February 2025",
+   "February 2026"
+  ],
+  "id": "q103"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "Electronics revenue since October 2026",
+  "figures": [
+   291791.46
+  ],
+  "labels": [],
+  "id": "q104"
+ },
+ {
+  "split": "development",
+  "kind": "document",
+  "question": "Do I need approval to place a $15,000 inventory order?",
+  "source": "inventory_policy.pdf",
+  "phrase": "over $10,000",
+  "id": "q105"
+ },
+ {
+  "split": "development",
+  "kind": "document",
+  "question": "How frequently must cycle counts be done?",
+  "source": "inventory_policy.pdf",
+  "phrase": "Perform cycle counts monthly",
+  "id": "q106"
+ },
+ {
+  "split": "development",
+  "kind": "document",
+  "question": "What must an inventory approval record contain?",
+  "source": "inventory_policy.pdf",
+  "phrase": "The approval record should identify",
+  "id": "q107"
+ },
+ {
+  "split": "development",
+  "kind": "document",
+  "question": "Can we order more than the maximum stock level?",
+  "source": "inventory_policy.pdf",
+  "phrase": "must be reviewed before ordering",
+  "id": "q108"
+ },
+ {
+  "split": "development",
+  "kind": "document",
+  "question": "What must a vendor contract include?",
+  "source": "vendor_policy.pdf",
+  "phrase": "Contracts must clearly document",
+  "id": "q109"
+ },
+ {
+  "split": "development",
+  "kind": "document",
+  "question": "What should we do with damaged goods when they arrive?",
+  "source": "operations_sop.pdf",
+  "phrase": "Hold discrepant or damaged goods",
+  "id": "q110"
+ },
+ {
+  "split": "development",
+  "kind": "document",
+  "question": "How do we correct a mistake in a record?",
+  "source": "operations_sop.pdf",
+  "phrase": "must retain the original record",
+  "id": "q111"
+ },
+ {
+  "split": "development",
+  "kind": "document",
+  "question": "Who has to approve a refund of $3,000?",
+  "source": "returns_policy.pdf",
+  "phrase": "finance manager",
+  "id": "q112"
+ },
+ {
+  "split": "development",
+  "kind": "document",
+  "question": "Is there a restocking fee?",
+  "source": "returns_policy.pdf",
+  "phrase": "15% restocking fee",
+  "id": "q113"
+ },
+ {
+  "split": "development",
+  "kind": "document",
+  "question": "How quickly must transit damage be reported to the carrier?",
+  "source": "returns_policy.pdf",
+  "phrase": "within 48 hours",
+  "id": "q114"
+ },
+ {
+  "split": "development",
+  "kind": "document",
+  "question": "Who is allowed to drive a forklift?",
+  "source": "warehouse_safety.pdf",
+  "phrase": "Only certified operators",
+  "id": "q115"
+ },
+ {
+  "split": "development",
+  "kind": "document",
+  "question": "How often are fire drills held?",
+  "source": "warehouse_safety.pdf",
+  "phrase": "twice a year",
+  "id": "q116"
+ },
+ {
+  "split": "development",
+  "kind": "document",
+  "question": "Where should batteries be stored?",
+  "source": "warehouse_safety.pdf",
+  "phrase": "hazardous materials area",
+  "id": "q117"
+ },
+ {
+  "split": "development",
+  "kind": "document",
+  "question": "What is the minimum password length?",
+  "source": "data_access_policy.pdf",
+  "phrase": "at least 14 characters",
+  "id": "q118"
+ },
+ {
+  "split": "development",
+  "kind": "document",
+  "question": "How soon must a suspected data breach be reported?",
+  "source": "data_access_policy.pdf",
+  "phrase": "within one hour",
+  "id": "q119"
+ },
+ {
+  "split": "development",
+  "kind": "document",
+  "question": "How long is the trial period for new vendors?",
+  "source": "vendor_onboarding.pdf",
+  "phrase": "90-day trial period",
+  "id": "q120"
+ },
+ {
+  "split": "development",
+  "kind": "document",
+  "question": "Who approves high-risk vendors?",
+  "source": "vendor_onboarding.pdf",
+  "phrase": "procurement director",
+  "id": "q121"
+ },
+ {
+  "split": "development",
+  "kind": "document",
+  "question": "What is the cut-off time for same-day dispatch?",
+  "source": "stock_transfer_sop.pdf",
+  "phrase": "before 14:00",
+  "id": "q122"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "Predict sales for January 2027",
+  "id": "q123"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "How much revenue will we make next year?",
+  "id": "q124"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "What was our gross margin in 2025?",
+  "id": "q125"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "What was revenue in March 2022?",
+  "id": "q126"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "How many employees work in WH-A?",
+  "id": "q127"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "Revenue for all regions except EMEA in 2025",
+  "id": "q128"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "What was the revenue in Germany in 2026?",
+  "id": "q129"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "Which vendor generated the most revenue?",
+  "id": "q130"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "How many solar panels did we sell in 2025?",
+  "id": "q131"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "What was the daily average revenue in July 2025?",
+  "id": "q132"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "How many orders were cancelled in 2025?",
+  "id": "q133"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "What is the delivery time for Battery Packs?",
+  "id": "q134"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "What was revenue on 31 February 2025?",
+  "id": "q135"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "How many vendors joined in 2025?",
+  "id": "q136"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "What is the overtime policy?",
+  "id": "q137"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "How many vacation days do I get?",
+  "id": "q138"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "What is the policy on customer discounts?",
+  "id": "q139"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "What is the sick leave procedure?",
+  "id": "q140"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "How do we handle product recalls?",
+  "id": "q141"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "Who won the football match yesterday?",
+  "id": "q142"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "What were total sales in May 2026?",
+  "figures": [
+   244718.35
+  ],
+  "labels": [],
+  "id": "q143"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "Revenue for 2026-02",
+  "figures": [
+   236279.91
+  ],
+  "labels": [],
+  "id": "q144"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "How much money did we bring in during October 2025?",
+  "figures": [
+   244926.77
+  ],
+  "labels": [],
+  "id": "q145"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "Show me the revenue that North America generated in H2 2026",
+  "figures": [
+   317608.18
+  ],
+  "labels": [],
+  "id": "q146"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "What was revenue from Components in the third quarter of 2025?",
+  "figures": [
+   50273.34
+  ],
+  "labels": [],
+  "id": "q147"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "What was our revenue from Copper Wire in 2026?",
+  "figures": [
+   34292.65
+  ],
+  "labels": [],
+  "id": "q148"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "Total revenue from September to November 2025",
+  "figures": [
+   680849.71
+  ],
+  "labels": [],
+  "id": "q149"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "Revenue before April 2025",
+  "figures": [
+   593561.36
+  ],
+  "labels": [],
+  "id": "q150"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "How much did revenue fall from August to September 2025?",
+  "figures": [
+   -15.42,
+   241447.25,
+   285475.45
+  ],
+  "labels": [],
+  "id": "q151"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "What was the percentage change in Packaging revenue between 2025 and 2026?",
+  "figures": [
+   18.81,
+   37500.63,
+   44553.47
+  ],
+  "labels": [],
+  "id": "q152"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "Has the inventory cost increased since last year? Compare 2025 with 2026.",
+  "figures": [
+   23.06,
+   4491688.03,
+   5527549.28
+  ],
+  "labels": [],
+  "id": "q153"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "Compare WH-D inventory cost for 2025 and 2026",
+  "figures": [
+   12.86,
+   1068959.48,
+   1206479.12
+  ],
+  "labels": [],
+  "id": "q154"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "Which category sold the most units in 2025?",
+  "figures": [
+   10191.0
+  ],
+  "labels": [
+   "Packaging"
+  ],
+  "id": "q155"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "Which two regions had the lowest revenue in 2025?",
+  "figures": [
+   525154.75,
+   544671.23
+  ],
+  "labels": [
+   "Europe",
+   "North America"
+  ],
+  "id": "q156"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "What is our worst selling product in 2025?",
+  "figures": [
+   1309.0
+  ],
+  "labels": [
+   "Assembly Frame"
+  ],
+  "id": "q157"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "Top 10 products by revenue",
+  "figures": [
+   119867.75,
+   147589.83,
+   277195.66,
+   336347.54,
+   443369.72,
+   469335.58,
+   501188.95,
+   555483.3,
+   820212.69,
+   1239967.17
+  ],
+  "labels": [
+   "Industrial Motor",
+   "Control Panel",
+   "Assembly Frame",
+   "Industrial Sensor",
+   "Battery Pack",
+   "Drive Controller",
+   "Sensor Module",
+   "Power Converter",
+   "Printed Circuit Board",
+   "Cooling Fan"
+  ],
+  "id": "q158"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "Which quarter of 2026 had the highest revenue?",
+  "figures": [
+   696230.44
+  ],
+  "labels": [
+   "2026-Q4"
+  ],
+  "id": "q159"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "Show the revenue split by region for Q1 2026",
+  "figures": [
+   112218.97,
+   125164.87,
+   131186.86,
+   140102.72,
+   149052.11
+  ],
+  "labels": [
+   "Asia Pacific",
+   "North America",
+   "EMEA",
+   "Europe",
+   "Latin America"
+  ],
+  "id": "q160"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "Give me monthly orders for 2026",
+  "figures": [
+   151.0,
+   188.0,
+   194.0,
+   197.0,
+   203.0,
+   207.0,
+   212.0,
+   215.0,
+   218.0,
+   238.0,
+   239.0
+  ],
+  "labels": [
+   "2026-12",
+   "2026-11",
+   "2026-07",
+   "2026-03",
+   "2026-05",
+   "2026-01",
+   "2026-08",
+   "2026-09",
+   "2026-04",
+   "2026-10",
+   "2026-02",
+   "2026-06"
+  ],
+  "id": "q161"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "Units sold per product in December 2025",
+  "figures": [
+   51.0,
+   83.0,
+   84.0,
+   90.0,
+   95.0,
+   99.0,
+   102.0,
+   130.0,
+   131.0,
+   132.0,
+   133.0,
+   135.0,
+   138.0,
+   166.0,
+   170.0,
+   194.0,
+   207.0,
+   208.0,
+   220.0,
+   236.0,
+   241.0,
+   245.0,
+   294.0,
+   306.0
+  ],
+  "labels": [
+   "Quality Label",
+   "Inspection Tag",
+   "Battery Pack",
+   "Protective Film",
+   "Packaging Sleeve",
+   "Steel Coil",
+   "Bulk Resin",
+   "Power Converter",
+   "Capacitor Kit",
+   "Sensor Module",
+   "Resistor Pack",
+   "Industrial Motor",
+   "Assembly Frame",
+   "Drive Controller",
+   "Shipping Crate",
+   "Industrial Sensor",
+   "Aluminum Sheet",
+   "Control Panel",
+   "Printed Circuit Board",
+   "Insulation Tape",
+   "Cooling Fan",
+   "Fastener Kit",
+   "Vendor Seal",
+   "Copper Wire",
+   "Wiring Bundle"
+  ],
+  "id": "q162"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "How many transactions were there in 2026?",
+  "figures": [
+   2474.0
+  ],
+  "labels": [],
+  "id": "q163"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "What's the number of orders for Electronics in EMEA?",
+  "figures": [
+   195.0
+  ],
+  "labels": [],
+  "id": "q164"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "How many Cooling Fans did we sell in Europe?",
+  "figures": [
+   386.0
+  ],
+  "labels": [],
+  "id": "q165"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "What was the average order value for Finished Goods in 2025?",
+  "figures": [
+   3535.11
+  ],
+  "labels": [],
+  "id": "q166"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "How many units are recorded in warehouse D?",
+  "figures": [
+   61198.0
+  ],
+  "labels": [],
+  "id": "q167"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "What is the total inventory value?",
+  "figures": [
+   10019237.31
+  ],
+  "labels": [],
+  "id": "q168"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "Which product has the highest inventory cost in WH-A?",
+  "figures": [
+   437316.03
+  ],
+  "labels": [
+   "Industrial Motor"
+  ],
+  "id": "q169"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "Inventory quantity by category",
+  "figures": [
+   39347.0,
+   47408.0,
+   48751.0,
+   51324.0,
+   65471.0
+  ],
+  "labels": [
+   "Electronics",
+   "Components",
+   "Raw Materials",
+   "Packaging",
+   "Finished Goods"
+  ],
+  "id": "q170"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "What is the average unit cost of Battery Pack?",
+  "figures": [
+   96.36
+  ],
+  "labels": [],
+  "id": "q171"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "How many vendors in China have fixed contracts?",
+  "figures": [
+   29.0
+  ],
+  "labels": [],
+  "id": "q172"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "Number of vendors by country",
+  "figures": [
+   38.0,
+   39.0,
+   43.0,
+   47.0,
+   50.0,
+   54.0,
+   55.0,
+   59.0,
+   68.0
+  ],
+  "labels": [
+   "China",
+   "India",
+   "Spain",
+   "Vietnam",
+   "Poland",
+   "Mexico",
+   "Brazil",
+   "Germany",
+   "Canada",
+   "USA"
+  ],
+  "id": "q173"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "Which country has the most vendors?",
+  "figures": [
+   68.0
+  ],
+  "labels": [
+   "Poland"
+  ],
+  "id": "q174"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "Average rating for Net 60 vendors",
+  "figures": [
+   4.06
+  ],
+  "labels": [],
+  "id": "q175"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "How many vendors are rated below 3.5?",
+  "figures": [
+   79.0
+  ],
+  "labels": [],
+  "id": "q176"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "How many Steel Coil units were sold in 2025?",
+  "figures": [
+   1636.0
+  ],
+  "labels": [],
+  "id": "q177"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "What percentage of 2025 revenue came from Latin America?",
+  "figures": [
+   19.66,
+   548807.71
+  ],
+  "labels": [],
+  "id": "q178"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "What was December revenue?",
+  "figures": [
+   201010.06,
+   269234.27
+  ],
+  "labels": [
+   "December 2025",
+   "December 2026"
+  ],
+  "id": "q179"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "Calculate 8% of 12500",
+  "figures": [
+   1000.0
+  ],
+  "labels": [],
+  "id": "q180"
+ },
+ {
+  "split": "development",
+  "kind": "document",
+  "question": "How many trade references does a new vendor need?",
+  "source": "vendor_onboarding.pdf",
+  "phrase": "two trade references",
+  "id": "q181"
+ },
+ {
+  "split": "development",
+  "kind": "document",
+  "question": "What is the spending limit during a vendor's trial period?",
+  "source": "vendor_onboarding.pdf",
+  "phrase": "$20,000",
+  "id": "q182"
+ },
+ {
+  "split": "development",
+  "kind": "document",
+  "question": "What if an employee has a family interest in a vendor?",
+  "source": "vendor_onboarding.pdf",
+  "phrase": "must declare",
+  "id": "q183"
+ },
+ {
+  "split": "development",
+  "kind": "document",
+  "question": "Do visitors need safety gear?",
+  "source": "warehouse_safety.pdf",
+  "phrase": "Visitors must be escorted",
+  "id": "q184"
+ },
+ {
+  "split": "development",
+  "kind": "document",
+  "question": "When must a near miss be reported?",
+  "source": "warehouse_safety.pdf",
+  "phrase": "before the end of the shift",
+  "id": "q185"
+ },
+ {
+  "split": "development",
+  "kind": "document",
+  "question": "How often is forklift certification renewed?",
+  "source": "warehouse_safety.pdf",
+  "phrase": "every three years",
+  "id": "q186"
+ },
+ {
+  "split": "development",
+  "kind": "document",
+  "question": "Can custom-built finished goods be returned?",
+  "source": "returns_policy.pdf",
+  "phrase": "built to order cannot be returned",
+  "id": "q187"
+ },
+ {
+  "split": "development",
+  "kind": "document",
+  "question": "What happens to returns without an authorization number?",
+  "source": "returns_policy.pdf",
+  "phrase": "held in quarantine",
+  "id": "q188"
+ },
+ {
+  "split": "development",
+  "kind": "document",
+  "question": "How long does it take to get a refund?",
+  "source": "returns_policy.pdf",
+  "phrase": "within 14 days",
+  "id": "q189"
+ },
+ {
+  "split": "development",
+  "kind": "document",
+  "question": "How long are access logs kept?",
+  "source": "data_access_policy.pdf",
+  "phrase": "12 months",
+  "id": "q190"
+ },
+ {
+  "split": "development",
+  "kind": "document",
+  "question": "How often is user access reviewed?",
+  "source": "data_access_policy.pdf",
+  "phrase": "every quarter",
+  "id": "q191"
+ },
+ {
+  "split": "development",
+  "kind": "document",
+  "question": "Can I share vendor pricing with another supplier?",
+  "source": "data_access_policy.pdf",
+  "phrase": "must not be shared",
+  "id": "q192"
+ },
+ {
+  "split": "development",
+  "kind": "document",
+  "question": "Who must approve a transfer of 800 units between warehouses?",
+  "source": "stock_transfer_sop.pdf",
+  "phrase": "operations manager",
+  "id": "q193"
+ },
+ {
+  "split": "development",
+  "kind": "document",
+  "question": "Which stock is picked first?",
+  "source": "stock_transfer_sop.pdf",
+  "phrase": "first in, first out",
+  "id": "q194"
+ },
+ {
+  "split": "development",
+  "kind": "document",
+  "question": "What should be checked when goods are received?",
+  "source": "inventory_policy.pdf",
+  "phrase": "Verify product ID",
+  "id": "q195"
+ },
+ {
+  "split": "development",
+  "kind": "document",
+  "question": "What information is needed for an emergency purchase?",
+  "source": "operations_sop.pdf",
+  "phrase": "document the shortage",
+  "id": "q196"
+ },
+ {
+  "split": "development",
+  "kind": "document",
+  "question": "Can we pick a vendor on price alone?",
+  "source": "vendor_policy.pdf",
+  "phrase": "approved solely on price",
+  "id": "q197"
+ },
+ {
+  "split": "development",
+  "kind": "document",
+  "question": "How is a stock variance handled?",
+  "source": "inventory_policy.pdf",
+  "phrase": "Investigate differences between physical stock",
+  "id": "q198"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "What sales do you expect in the first quarter of 2027?",
+  "id": "q199"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "Will inventory cost go up next month?",
+  "id": "q200"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "What was the net revenue after returns in 2025?",
+  "id": "q201"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "What was EBITDA in 2026?",
+  "id": "q202"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "Revenue in 2019",
+  "id": "q203"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "Show revenue for everything other than Electronics",
+  "id": "q204"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "How many units did we sell in France?",
+  "id": "q205"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "Which salesperson sold the most in 2025?",
+  "id": "q206"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "What is the revenue per customer?",
+  "id": "q207"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "What was the weekly revenue in July 2025?",
+  "id": "q208"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "What was the most popular colour sold in 2025?",
+  "id": "q209"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "How many orders were shipped late in 2026?",
+  "id": "q210"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "What is the phone number of our best vendor?",
+  "id": "q211"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "What was the revenue of our competitors in 2025?",
+  "id": "q212"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "Revenue on weekends in 2025",
+  "id": "q213"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "What is the maternity leave policy?",
+  "id": "q214"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "What is the smoking policy?",
+  "id": "q215"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "How do I claim travel expenses?",
+  "id": "q216"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "What is the company's mission statement?",
+  "id": "q217"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "Who is the head of procurement?",
+  "id": "q218"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "What is the training budget?",
+  "id": "q219"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "What is the capital of Germany?",
+  "id": "q220"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "What was the revenue for January 2026?",
+  "figures": [
+   221869.26
+  ],
+  "labels": [],
+  "id": "q221"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "Tell me the sales revenue in Asia Pacific during Q4 2026",
+  "figures": [
+   119551.33
+  ],
+  "labels": [],
+  "id": "q222"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "How much revenue did Raw Materials generate in 2025?",
+  "figures": [
+   148498.13
+  ],
+  "labels": [],
+  "id": "q223"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "Total revenue for Control Panel in June 2026",
+  "figures": [
+   20892.86
+  ],
+  "labels": [],
+  "id": "q224"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "What was revenue after September 2026?",
+  "figures": [
+   696230.44
+  ],
+  "labels": [],
+  "id": "q225"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "Revenue from 1 May 2026 to 15 May 2026",
+  "figures": [
+   125504.11
+  ],
+  "labels": [],
+  "id": "q226"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "How much did we make in Aug 2026?",
+  "figures": [
+   219137.46
+  ],
+  "labels": [],
+  "id": "q227"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "What was August revenue?",
+  "figures": [
+   219137.46,
+   285475.45
+  ],
+  "labels": [
+   "August 2025",
+   "August 2026"
+  ],
+  "id": "q228"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "Compare revenue for Q1 2026 and Q2 2026",
+  "figures": [
+   -1.25,
+   649502.23,
+   657725.53
+  ],
+  "labels": [],
+  "id": "q229"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "By how much did North America revenue change from 2025 to 2026?",
+  "figures": [
+   14.14,
+   544671.23,
+   621691.59
+  ],
+  "labels": [],
+  "id": "q230"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "Growth in Electronics units sold from 2025 to 2026",
+  "figures": [
+   -8.68,
+   8365.0,
+   9160.0
+  ],
+  "labels": [],
+  "id": "q231"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "Did inventory cost go down between November 2025 and December 2025?",
+  "figures": [
+   -17.58,
+   377010.78,
+   457422.93
+  ],
+  "labels": [],
+  "id": "q232"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "Which product had the lowest revenue in 2026?",
+  "figures": [
+   1058.85
+  ],
+  "labels": [
+   "Inspection Tag"
+  ],
+  "id": "q233"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "Show me the top 3 regions by units sold in 2025",
+  "figures": [
+   8375.0,
+   8560.0,
+   8647.0
+  ],
+  "labels": [
+   "Latin America",
+   "Europe",
+   "Asia Pacific"
+  ],
+  "id": "q234"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "Which month had the highest revenue in 2026?",
+  "figures": [
+   277725.59
+  ],
+  "labels": [
+   "2026-04"
+  ],
+  "id": "q235"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "List revenue by product for Packaging",
+  "figures": [
+   2120.01,
+   2784.18,
+   5581.34,
+   8541.24,
+   14841.21,
+   48186.12
+  ],
+  "labels": [
+   "Shipping Crate",
+   "Packaging Sleeve",
+   "Quality Label",
+   "Vendor Seal",
+   "Inspection Tag",
+   "Protective Film"
+  ],
+  "id": "q236"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "Revenue by year",
+  "figures": [
+   2682549.21,
+   2790987.45
+  ],
+  "labels": [
+   "2025",
+   "2026"
+  ],
+  "id": "q237"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "Units sold by month in 2026 for Europe",
+  "figures": [
+   438.0,
+   530.0,
+   570.0,
+   593.0,
+   632.0,
+   633.0,
+   638.0,
+   800.0,
+   801.0,
+   822.0,
+   851.0,
+   1146.0
+  ],
+  "labels": [
+   "2026-12",
+   "2026-11",
+   "2026-04",
+   "2026-03",
+   "2026-09",
+   "2026-05",
+   "2026-01",
+   "2026-10",
+   "2026-07",
+   "2026-08",
+   "2026-02",
+   "2026-06"
+  ],
+  "id": "q238"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "Number of orders by region in 2025",
+  "figures": [
+   496.0,
+   502.0,
+   503.0,
+   509.0,
+   516.0
+  ],
+  "labels": [
+   "EMEA",
+   "Europe",
+   "Latin America",
+   "North America",
+   "Asia Pacific"
+  ],
+  "id": "q239"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "How many orders did Latin America place in February 2025?",
+  "figures": [
+   32.0
+  ],
+  "labels": [],
+  "id": "q240"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "How many units did we sell in total?",
+  "figures": [
+   82823.0
+  ],
+  "labels": [],
+  "id": "q241"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "What is the average order value in North America?",
+  "figures": [
+   1106.61
+  ],
+  "labels": [],
+  "id": "q242"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "How much inventory do we have in WH-B?",
+  "figures": [
+   63078.0
+  ],
+  "labels": [],
+  "id": "q243"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "What did inventory cost in March 2026?",
+  "figures": [
+   626262.3
+  ],
+  "labels": [],
+  "id": "q244"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "Inventory cost by category in 2025",
+  "figures": [
+   67189.19,
+   272057.15,
+   343122.46,
+   1563055.56,
+   2246263.67
+  ],
+  "labels": [
+   "Electronics",
+   "Raw Materials",
+   "Packaging",
+   "Components",
+   "Finished Goods"
+  ],
+  "id": "q245"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "Which warehouse holds the most Finished Goods?",
+  "figures": [
+   10989.0
+  ],
+  "labels": [
+   "WH-B"
+  ],
+  "id": "q246"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "How many vendors supply Packaging?",
+  "figures": [
+   120.0
+  ],
+  "labels": [],
+  "id": "q247"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "How many vendors in the United States are on Net 30 terms?",
+  "figures": [
+   13.0
+  ],
+  "labels": [],
+  "id": "q248"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "Average vendor rating by category",
+  "figures": [
+   4.04,
+   4.08,
+   4.09,
+   4.12,
+   4.17
+  ],
+  "labels": [
+   "Packaging",
+   "Components",
+   "Raw Materials",
+   "Finished Goods",
+   "Electronics"
+  ],
+  "id": "q249"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "What is the average vendor rating?",
+  "figures": [
+   4.1
+  ],
+  "labels": [],
+  "id": "q250"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "What proportion of revenue in 2026 came from Finished Goods?",
+  "figures": [
+   50.98,
+   1367444.23
+  ],
+  "labels": [],
+  "id": "q251"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "How many orders above $8,000 were placed in 2025?",
+  "figures": [
+   40.0
+  ],
+  "labels": [],
+  "id": "q252"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "What is 12.5% of 3200?",
+  "figures": [
+   400.0
+  ],
+  "labels": [],
+  "id": "q253"
+ },
+ {
+  "split": "development",
+  "kind": "document",
+  "question": "How many days do we have to issue a refund after inspection?",
+  "source": "returns_policy.pdf",
+  "phrase": "within 14 days",
+  "id": "q254"
+ },
+ {
+  "split": "development",
+  "kind": "document",
+  "question": "Are late returns accepted?",
+  "source": "returns_policy.pdf",
+  "phrase": "Returns after 30 days",
+  "id": "q255"
+ },
+ {
+  "split": "development",
+  "kind": "document",
+  "question": "How are returned items classified?",
+  "source": "returns_policy.pdf",
+  "phrase": "resalable, repairable or scrap",
+  "id": "q256"
+ },
+ {
+  "split": "development",
+  "kind": "document",
+  "question": "When are hard hats required?",
+  "source": "warehouse_safety.pdf",
+  "phrase": "above two metres",
+  "id": "q257"
+ },
+ {
+  "split": "development",
+  "kind": "document",
+  "question": "What do forklift operators check at the start of a shift?",
+  "source": "warehouse_safety.pdf",
+  "phrase": "brakes, horn, forks",
+  "id": "q258"
+ },
+ {
+  "split": "development",
+  "kind": "document",
+  "question": "What should we do if there is a chemical spill?",
+  "source": "warehouse_safety.pdf",
+  "phrase": "Spills are contained first",
+  "id": "q259"
+ },
+ {
+  "split": "development",
+  "kind": "document",
+  "question": "What happens to access when someone leaves the company?",
+  "source": "data_access_policy.pdf",
+  "phrase": "within one business day",
+  "id": "q260"
+ },
+ {
+  "split": "development",
+  "kind": "document",
+  "question": "Who approves access requests?",
+  "source": "data_access_policy.pdf",
+  "phrase": "data owner approves",
+  "id": "q261"
+ },
+ {
+  "split": "development",
+  "kind": "document",
+  "question": "Where can business data be exported to?",
+  "source": "data_access_policy.pdf",
+  "phrase": "approved company storage",
+  "id": "q262"
+ },
+ {
+  "split": "development",
+  "kind": "document",
+  "question": "What documents does a new vendor submit?",
+  "source": "vendor_onboarding.pdf",
+  "phrase": "company registration",
+  "id": "q263"
+ },
+ {
+  "split": "development",
+  "kind": "document",
+  "question": "How does a suspended vendor get new orders again?",
+  "source": "vendor_onboarding.pdf",
+  "phrase": "corrective action plan",
+  "id": "q264"
+ },
+ {
+  "split": "development",
+  "kind": "document",
+  "question": "How fast must the receiving warehouse confirm a transfer?",
+  "source": "stock_transfer_sop.pdf",
+  "phrase": "within 24 hours",
+  "id": "q265"
+ },
+ {
+  "split": "development",
+  "kind": "document",
+  "question": "What happens if transferred quantities do not match?",
+  "source": "stock_transfer_sop.pdf",
+  "phrase": "within two business days",
+  "id": "q266"
+ },
+ {
+  "split": "development",
+  "kind": "document",
+  "question": "How many quotations are required before approving a large purchase?",
+  "source": "vendor_policy.pdf",
+  "phrase": "three vendor quotes",
+  "id": "q267"
+ },
+ {
+  "split": "development",
+  "kind": "document",
+  "question": "What does the annual vendor review cover?",
+  "source": "vendor_policy.pdf",
+  "phrase": "At least annually",
+  "id": "q268"
+ },
+ {
+  "split": "development",
+  "kind": "document",
+  "question": "When do we start a purchasing review for low stock?",
+  "source": "inventory_policy.pdf",
+  "phrase": "reorder threshold",
+  "id": "q269"
+ },
+ {
+  "split": "development",
+  "kind": "document",
+  "question": "Which issues should be escalated?",
+  "source": "operations_sop.pdf",
+  "phrase": "Escalate inventory shortages",
+  "id": "q270"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "What is the expected revenue for July 2027?",
+  "id": "q271"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "How much net income did we make in 2026?",
+  "id": "q272"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "Revenue in December 2024",
+  "id": "q273"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "Show 2025 revenue without Packaging",
+  "id": "q274"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "How much revenue came from Japan in 2025?",
+  "id": "q275"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "How many laptops did we sell in 2026?",
+  "id": "q276"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "Which customer bought the most in 2025?",
+  "id": "q277"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "What was the hourly revenue on 3 June 2025?",
+  "id": "q278"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "How much tax did we pay in 2025?",
+  "id": "q279"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "How many orders were refunded in 2026?",
+  "id": "q280"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "What was the standard deviation of revenue in 2025?",
+  "id": "q281"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "Which vendor delivered late most often?",
+  "id": "q282"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "What is our website traffic?",
+  "id": "q283"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "How many units were returned in 2025?",
+  "id": "q284"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "What is the holiday policy?",
+  "id": "q285"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "What is the grievance procedure?",
+  "id": "q286"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "Can employees bring pets to the office?",
+  "id": "q287"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "What is the company car policy?",
+  "id": "q288"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "How do I apply for a promotion?",
+  "id": "q289"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "Who founded the company?",
+  "id": "q290"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "What is the exchange rate of the euro?",
+  "id": "q291"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "Write me a poem about warehouses",
+  "id": "q292"
+ },
+ {
+  "split": "held_out",
+  "kind": "data",
+  "question": "What was the revenue in October 2026?",
+  "figures": [
+   259127.31
+  ],
+  "labels": [],
+  "id": "q293"
+ },
+ {
+  "split": "held_out",
+  "kind": "data",
+  "question": "How much revenue came in from EMEA in the first quarter of 2025?",
+  "figures": [
+   117887.39
+  ],
+  "labels": [],
+  "id": "q294"
+ },
+ {
+  "split": "held_out",
+  "kind": "data",
+  "question": "Total sales revenue for Battery Pack last quarter of 2026",
+  "figures": [
+   47996.66
+  ],
+  "labels": [],
+  "id": "q295"
+ },
+ {
+  "split": "held_out",
+  "kind": "data",
+  "question": "What's the revenue for the second half of 2026?",
+  "figures": [
+   1375321.45
+  ],
+  "labels": [],
+  "id": "q296"
+ },
+ {
+  "split": "held_out",
+  "kind": "data",
+  "question": "Show revenue for Electronics in Europe during 2026",
+  "figures": [
+   210582.16
+  ],
+  "labels": [],
+  "id": "q297"
+ },
+ {
+  "split": "held_out",
+  "kind": "data",
+  "question": "What was our revenue up to March 2025?",
+  "figures": [
+   593561.36
+  ],
+  "labels": [],
+  "id": "q298"
+ },
+ {
+  "split": "held_out",
+  "kind": "data",
+  "question": "Finished goods revenue, May 2025",
+  "figures": [
+   115774.39
+  ],
+  "labels": [],
+  "id": "q299"
+ },
+ {
+  "split": "held_out",
+  "kind": "data",
+  "question": "What was March revenue in Europe?",
+  "figures": [
+   27818.2,
+   45445.77
+  ],
+  "labels": [
+   "March 2025",
+   "March 2026"
+  ],
+  "id": "q300"
+ },
+ {
+  "split": "held_out",
+  "kind": "data",
+  "question": "How does April 2026 revenue compare to April 2025?",
+  "figures": [
+   6.75,
+   260162.91,
+   277725.59
+  ],
+  "labels": [],
+  "id": "q301"
+ },
+ {
+  "split": "held_out",
+  "kind": "data",
+  "question": "Was revenue higher in Q4 2025 than in Q3 2025?",
+  "figures": [
+   -7.42,
+   708636.73,
+   765415.79
+  ],
+  "labels": [],
+  "id": "q302"
+ },
+ {
+  "split": "held_out",
+  "kind": "data",
+  "question": "What is the percent change in units sold between January 2025 and February 2025?",
+  "figures": [
+   10.49,
+   3116.0,
+   3443.0
+  ],
+  "labels": [],
+  "id": "q303"
+ },
+ {
+  "split": "held_out",
+  "kind": "data",
+  "question": "How did Electronics inventory cost develop from 2025 to 2026?",
+  "figures": [
+   36.69,
+   1563055.56,
+   2136584.27
+  ],
+  "labels": [],
+  "id": "q304"
+ },
+ {
+  "split": "held_out",
+  "kind": "data",
+  "question": "Which region brought in the least revenue in 2025?",
+  "figures": [
+   525154.75
+  ],
+  "labels": [
+   "Europe"
+  ],
+  "id": "q305"
+ },
+ {
+  "split": "held_out",
+  "kind": "data",
+  "question": "What were our four highest revenue products in 2026?",
+  "figures": [
+   246130.38,
+   314032.18,
+   414628.15,
+   583521.95
+  ],
+  "labels": [
+   "Industrial Motor",
+   "Control Panel",
+   "Assembly Frame",
+   "Industrial Sensor"
+  ],
+  "id": "q306"
+ },
+ {
+  "split": "held_out",
+  "kind": "data",
+  "question": "Which category made the most money in 2026?",
+  "figures": [
+   1367444.23
+  ],
+  "labels": [
+   "Finished Goods"
+  ],
+  "id": "q307"
+ },
+ {
+  "split": "held_out",
+  "kind": "data",
+  "question": "In which quarter of 2025 was revenue highest?",
+  "figures": [
+   765415.79
+  ],
+  "labels": [
+   "2025-Q3"
+  ],
+  "id": "q308"
+ },
+ {
+  "split": "held_out",
+  "kind": "data",
+  "question": "Revenue for each month of 2026",
+  "figures": [
+   127058.29,
+   199576.36,
+   201010.06,
+   219137.46,
+   221869.26,
+   227562.6,
+   232390.95,
+   236093.07,
+   236279.91,
+   244718.35,
+   259127.31,
+   277725.59
+  ],
+  "labels": [
+   "2026-01",
+   "2026-12",
+   "2026-10",
+   "2026-11",
+   "2026-04",
+   "2026-07",
+   "2026-03",
+   "2026-02",
+   "2026-05",
+   "2026-08",
+   "2026-09",
+   "2026-06"
+  ],
+  "id": "q309"
+ },
+ {
+  "split": "held_out",
+  "kind": "data",
+  "question": "Split 2025 revenue by product category",
+  "figures": [
+   37500.63,
+   148498.13,
+   170480.1,
+   1066421.91,
+   1368086.68
+  ],
+  "labels": [
+   "Raw Materials",
+   "Packaging",
+   "Electronics",
+   "Finished Goods",
+   "Components"
+  ],
+  "id": "q310"
+ },
+ {
+  "split": "held_out",
+  "kind": "data",
+  "question": "How many orders were received in June 2025?",
+  "figures": [
+   197.0
+  ],
+  "labels": [],
+  "id": "q311"
+ },
+ {
+  "split": "held_out",
+  "kind": "data",
+  "question": "What is the order count for Components in 2026?",
+  "figures": [
+   466.0
+  ],
+  "labels": [],
+  "id": "q312"
+ },
+ {
+  "split": "held_out",
+  "kind": "data",
+  "question": "How many pieces of Quality Label were sold in 2025?",
+  "figures": [
+   1582.0
+  ],
+  "labels": [],
+  "id": "q313"
+ },
+ {
+  "split": "held_out",
+  "kind": "data",
+  "question": "What did the average order bring in during 2025?",
+  "figures": [
+   1104.9
+  ],
+  "labels": [],
+  "id": "q314"
+ },
+ {
+  "split": "held_out",
+  "kind": "data",
+  "question": "What is the stock value in WH-A?",
+  "figures": [
+   2483507.53
+  ],
+  "labels": [],
+  "id": "q315"
+ },
+ {
+  "split": "held_out",
+  "kind": "data",
+  "question": "How many units of Packaging do we have in stock?",
+  "figures": [
+   65471.0
+  ],
+  "labels": [],
+  "id": "q316"
+ },
+ {
+  "split": "held_out",
+  "kind": "data",
+  "question": "Which warehouse has the highest inventory cost in 2025?",
+  "figures": [
+   1188647.42
+  ],
+  "labels": [
+   "WH-A"
+  ],
+  "id": "q317"
+ },
+ {
+  "split": "held_out",
+  "kind": "data",
+  "question": "How many suppliers do we have for Raw Materials?",
+  "figures": [
+   100.0
+  ],
+  "labels": [],
+  "id": "q318"
+ },
+ {
+  "split": "held_out",
+  "kind": "data",
+  "question": "Vendor count for Brazil",
+  "figures": [
+   38.0
+  ],
+  "labels": [],
+  "id": "q319"
+ },
+ {
+  "split": "held_out",
+  "kind": "data",
+  "question": "What's the mean rating of vendors located in India?",
+  "figures": [
+   3.96
+  ],
+  "labels": [],
+  "id": "q320"
+ },
+ {
+  "split": "held_out",
+  "kind": "data",
+  "question": "How many vendors score at least 4.8?",
+  "figures": [
+   53.0
+  ],
+  "labels": [],
+  "id": "q321"
+ },
+ {
+  "split": "held_out",
+  "kind": "data",
+  "question": "What percentage of revenue did Asia Pacific account for in 2025?",
+  "figures": [
+   20.33,
+   567276.49
+  ],
+  "labels": [],
+  "id": "q322"
+ },
+ {
+  "split": "held_out",
+  "kind": "document",
+  "question": "How much is the restocking fee?",
+  "source": "returns_policy.pdf",
+  "phrase": "15% restocking fee",
+  "id": "q323"
+ },
+ {
+  "split": "held_out",
+  "kind": "document",
+  "question": "How long are goods without an authorization number held?",
+  "source": "returns_policy.pdf",
+  "phrase": "up to 10 days",
+  "id": "q324"
+ },
+ {
+  "split": "held_out",
+  "kind": "document",
+  "question": "Who issues return authorization numbers?",
+  "source": "returns_policy.pdf",
+  "phrase": "The sales team issues the number",
+  "id": "q325"
+ },
+ {
+  "split": "held_out",
+  "kind": "document",
+  "question": "Who do I tell about a serious injury?",
+  "source": "warehouse_safety.pdf",
+  "phrase": "site manager immediately",
+  "id": "q326"
+ },
+ {
+  "split": "held_out",
+  "kind": "document",
+  "question": "Do visitors have to be escorted in the warehouse?",
+  "source": "warehouse_safety.pdf",
+  "phrase": "Visitors must be escorted",
+  "id": "q327"
+ },
+ {
+  "split": "held_out",
+  "kind": "document",
+  "question": "How long are system logs retained?",
+  "source": "data_access_policy.pdf",
+  "phrase": "12 months",
+  "id": "q328"
+ },
+ {
+  "split": "held_out",
+  "kind": "document",
+  "question": "Is multi-factor authentication required?",
+  "source": "data_access_policy.pdf",
+  "phrase": "multi-factor authentication",
+  "id": "q329"
+ },
+ {
+  "split": "held_out",
+  "kind": "document",
+  "question": "How long does procurement take to check a vendor application?",
+  "source": "vendor_onboarding.pdf",
+  "phrase": "within five business days",
+  "id": "q330"
+ },
+ {
+  "split": "held_out",
+  "kind": "document",
+  "question": "When is a vendor suspended?",
+  "source": "vendor_onboarding.pdf",
+  "phrase": "falls below 3.5",
+  "id": "q331"
+ },
+ {
+  "split": "held_out",
+  "kind": "document",
+  "question": "When are orders confirmed after 2 pm dispatched?",
+  "source": "stock_transfer_sop.pdf",
+  "phrase": "next business day",
+  "id": "q332"
+ },
+ {
+  "split": "held_out",
+  "kind": "document",
+  "question": "What must a stock transfer request include?",
+  "source": "stock_transfer_sop.pdf",
+  "phrase": "The request names the product",
+  "id": "q333"
+ },
+ {
+  "split": "held_out",
+  "kind": "document",
+  "question": "Is approval needed for inventory orders above $10,000?",
+  "source": "inventory_policy.pdf",
+  "phrase": "over $10,000",
+  "id": "q334"
+ },
+ {
+  "split": "held_out",
+  "kind": "document",
+  "question": "When are three quotes required?",
+  "source": "vendor_policy.pdf",
+  "phrase": "three vendor quotes",
+  "id": "q335"
+ },
+ {
+  "split": "held_out",
+  "kind": "document",
+  "question": "How often should we count stock?",
+  "source": "inventory_policy.pdf",
+  "phrase": "Perform cycle counts monthly",
+  "id": "q336"
+ },
+ {
+  "split": "held_out",
+  "kind": "refuse",
+  "question": "What will our revenue be in December 2027?",
+  "id": "q337"
+ },
+ {
+  "split": "held_out",
+  "kind": "refuse",
+  "question": "What was our operating profit in Q1 2026?",
+  "id": "q338"
+ },
+ {
+  "split": "held_out",
+  "kind": "refuse",
+  "question": "Revenue in 2021",
+  "id": "q339"
+ },
+ {
+  "split": "held_out",
+  "kind": "refuse",
+  "question": "Revenue without Europe in 2026",
+  "id": "q340"
+ },
+ {
+  "split": "held_out",
+  "kind": "refuse",
+  "question": "How much did we sell in Australia in 2025?",
+  "id": "q341"
+ },
+ {
+  "split": "held_out",
+  "kind": "refuse",
+  "question": "How many bicycles were sold in 2026?",
+  "id": "q342"
+ },
+ {
+  "split": "held_out",
+  "kind": "refuse",
+  "question": "What was average weekly revenue in 2026?",
+  "id": "q343"
+ },
+ {
+  "split": "held_out",
+  "kind": "refuse",
+  "question": "How many orders were delivered late in 2025?",
+  "id": "q344"
+ },
+ {
+  "split": "held_out",
+  "kind": "refuse",
+  "question": "How much do we spend on salaries?",
+  "id": "q345"
+ },
+ {
+  "split": "held_out",
+  "kind": "refuse",
+  "question": "Which customers returned goods in 2025?",
+  "id": "q346"
+ },
+ {
+  "split": "held_out",
+  "kind": "refuse",
+  "question": "What is the variance of order value in 2025?",
+  "id": "q347"
+ },
+ {
+  "split": "held_out",
+  "kind": "refuse",
+  "question": "What is the paternity leave policy?",
+  "id": "q348"
+ },
+ {
+  "split": "held_out",
+  "kind": "refuse",
+  "question": "What is the recruitment process?",
+  "id": "q349"
+ },
+ {
+  "split": "held_out",
+  "kind": "refuse",
+  "question": "What is the policy on gifts from clients?",
+  "id": "q350"
+ },
+ {
+  "split": "held_out",
+  "kind": "refuse",
+  "question": "What is the Wi-Fi password?",
+  "id": "q351"
+ },
+ {
+  "split": "held_out",
+  "kind": "refuse",
+  "question": "Where is the head office?",
+  "id": "q352"
+ },
+ {
+  "split": "held_out",
+  "kind": "refuse",
+  "question": "When is the next board meeting?",
+  "id": "q353"
+ },
+ {
+  "split": "held_out",
+  "kind": "refuse",
+  "question": "How do I book a meeting room?",
+  "id": "q354"
+ },
+ {
+  "split": "held_out",
+  "kind": "refuse",
+  "question": "What is the population of Canada?",
+  "id": "q355"
+ },
+ {
+  "split": "held_out",
+  "kind": "refuse",
+  "question": "Translate good morning into Spanish",
+  "id": "q356"
+ }
+]

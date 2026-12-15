@@ -2,60 +2,47 @@
 
 [![CI](https://github.com/saqib-bhat/Enterprise-AI-Operation-Agent/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/saqib-bhat/Enterprise-AI-Operation-Agent/actions/workflows/ci.yml)
 
-An AI operations assistant that answers business questions using SQL analytics and document retrieval (RAG), with planning, verification, Docker support, and a FastAPI API.
+An AI operations assistant that answers business questions from a sales, inventory and vendor database and from company policy documents. It shows the evidence for every answer and refuses when it cannot check one.
 
 ## Features
 
-- Agentic workflow: Planner → Router → Tools → Evidence → Verification → Response
-- SQL/data analysis for operational questions
-- RAG over company policies and SOP documents
+- Questions about figures become a typed, validated query. Code turns that into parameterised SQL, so no model ever writes SQL or a number
+- A word the agent does not understand, such as "excluding", leads to a refusal, not to an answer that ignores it
+- Policy answers quote sentences from the documents word for word, with document, section and page
+- A second check compares every answer with the dates, names and figure in the question
+- Runs without an LLM. An optional Groq model helps to read unusual wording, under the same checks
 - FAISS + Sentence Transformers for CPU-friendly retrieval
-- Mock LLM for testing and Groq provider support
 - FastAPI REST API
 - Docker / Docker Compose
-- Evidence-aware responses
-- CI on every push: tests, lint, type checks, a dependency vulnerability scan and Docker builds
-- Document retrieval: **85% Hit@1 and 100% Hit@3** on 20 policy and SOP questions ([how to reproduce](#testing))
+- CI on every push: tests, answer scores, lint, type checks, a dependency vulnerability scan and Docker builds
+- Scored on 356 labelled questions ([results](#answer-quality))
 
 ## Architecture
 
 ```text
-                    USER
-                      |
-                      v
-                  FastAPI
-                      |
-                      v
-                LangGraph Agent
-                      |
-                      v
-                   Planner
-                      |
-             +--------+--------+
-             |                 |
-             v                 v
-            SQL               RAG
-             |                 |
-             v                 v
-         SQLite          FAISS + ST
-             |                 |
-             +--------+--------+
-                      |
-                      v
-                 Tool Results
-                      |
-                      v
-              Response Generator
-                      |
-                      v
-                  Verifier
-                      |
-              +-------+-------+
-              |               |
-            Valid          Invalid
-              |               |
-              v               v
-           Final Answer        Refuse
+Question (API or web page)
+   |
+   v
+Question reader: rules, then an optional model for unclear wording
+   |
+   +-- cannot be read or not recorded -------> Refuse and say why
+   |
+   +-- figures ----> typed query --> parameterised SQL --> SQLite (read-only)
+   |                                                        |
+   +-- policy -----> FAISS sections --> best sentences      |
+                          |                                 |
+                          v                                 v
+                       Evidence: source sentences, rows, calculations
+                          |
+                          v
+                       Answer written by code from the evidence
+                          |
+                          v
+                       Verifier: does it fit the question and the evidence?
+                          |
+                 +--------+--------+
+                 |                 |
+               Answer            Refuse
 ```
 
 ## Project Structure
@@ -66,7 +53,10 @@ ENTERPRISE AI OPERATIONS AGENT/
 ├── app/
 │   ├── agent/
 │   │   ├── graph.py
-│   │   ├── planner.py
+│   │   ├── question.py      reads a question with rules
+│   │   ├── query_spec.py    typed query and the SQL built from it
+│   │   ├── planner.py       optional model reading
+│   │   ├── evidence.py
 │   │   ├── tool_executor.py
 │   │   ├── verifier.py
 │   │   └── response.py
@@ -76,12 +66,15 @@ ENTERPRISE AI OPERATIONS AGENT/
 │   │   └── routes/
 │   │       └── chat.py
 │   │
+│   ├── evaluation/          labelled questions and scorer
+│   │
 │   ├── llm/
 │   │   └── providers.py
 │   │
 │   ├── rag/
 │   │   ├── embeddings.py
 │   │   ├── ingestion.py
+│   │   ├── passages.py      sections and sentences
 │   │   └── retrieval.py
 │   │
 │   ├── tools/
@@ -93,6 +86,7 @@ ENTERPRISE AI OPERATIONS AGENT/
 │
 ├── data/
 │   ├── documents/
+│   ├── policies/            text of the sample policies
 │   ├── raw/
 │   ├── processed/
 │   └── operations.db
@@ -118,16 +112,16 @@ ENTERPRISE AI OPERATIONS AGENT/
 
 ## Tech Stack
 
-**Python 3.12 · FastAPI · Uvicorn · LangGraph · SQLAlchemy · SQLite · Pandas · NumPy · Sentence Transformers · FAISS · PyTorch CPU · Streamlit · Docker**
+**Python 3.12 · FastAPI · Uvicorn · LangGraph · SQLAlchemy · SQLite · NumPy · Sentence Transformers · FAISS · PyTorch CPU · Streamlit · Docker**
 
 ## Configuration
 
-For local development without API costs, use mock mode. For natural-language responses, configure Groq in `.env`. Check [Groq's deprecations page](https://console.groq.com/docs/deprecations) first: it lists `llama-3.1-8b-instant`, the current default, as shut down on 16 August 2026 for free and developer accounts. Groq mode has not been tested with a live key.
+The agent works without a language model (`LLM_PROVIDER=mock`). With a Groq key, a model reads data questions whose wording the rules do not understand. It only fills in the fields of the typed query, and the result is checked against the question before it runs. The default model is `openai/gpt-oss-20b`. Another model must support strict JSON schema output; see [Groq's structured outputs page](https://console.groq.com/docs/structured-outputs). This path is tested with a stand-in model, not yet with a live key.
 
 ```env
 LLM_PROVIDER=groq
 GROQ_API_KEY=your_api_key
-GROQ_MODEL=your_supported_model
+GROQ_MODEL=openai/gpt-oss-20b
 DATABASE_URL=sqlite:///./data/operations.db
 VECTOR_STORE_PATH=./vector_store
 LOG_LEVEL=INFO
@@ -135,7 +129,7 @@ LOG_LEVEL=INFO
 
 Never commit `.env` or API keys. `.env.example` is safe to commit.
 
-Docker Compose reads these values from `.env`. Use `mock` for deterministic local testing or `groq` for generated answers:
+Docker Compose reads these values from `.env`. Use `mock` to run without a model:
 
 ```env
 LLM_PROVIDER=mock
@@ -175,10 +169,16 @@ streamlit run frontend/streamlit_app.py
 
 Open `http://127.0.0.1:8501`. The local frontend defaults to `http://127.0.0.1:8000`; override it with `API_URL` when needed.
 
-If the PDFs change, rebuild the RAG index:
+If the PDFs in `data/documents` change, rebuild the RAG index:
 
 ```powershell
 python scripts/ingest_documents.py
+```
+
+If the CSV files in `data/raw` change, load them into the database. Rows that fail a check are listed with their line number, the good rows are stored, and the command returns an error code:
+
+```powershell
+python scripts/initialize_database.py
 ```
 
 Health check:
@@ -238,25 +238,13 @@ The API returns the query, answer, tools used, evidence, verification result, an
 
 ## RAG Pipeline
 
-```text
-Documents
-   ↓
-PDF/Text Ingestion
-   ↓
-Sentence Transformer Embeddings
-   ↓
-FAISS Index
-   ↓
-Semantic Retrieval
-   ↓
-Retrieved Evidence
-   ↓
-Response Generation
-   ↓
-Verification
-```
+1. Each PDF is split into its numbered sections. Tables and broken lines are left out.
+2. FAISS finds the sections closest in meaning to the question.
+3. Each sentence is scored by meaning and by the rare words it shares with the question.
+4. If the best sentence scores below a limit, the agent says that the documents do not answer the question.
+5. Otherwise the best sentences are quoted word for word. The verifier rejects any line that is not in the source.
 
-RAG responses expose the document filename, page number, and a short relevant excerpt. Full retrieved text is used internally for grounding but is not returned as API evidence.
+`returns_policy`, `warehouse_safety`, `data_access_policy`, `vendor_onboarding` and `stock_transfer_sop` are sample policies written for this project. Edit them in `data/policies` and run `python scripts/build_policy_pdfs.py`, then rebuild the index.
 
 ## Testing
 
@@ -276,14 +264,24 @@ uv run mypy
 uv audit --locked
 ```
 
-Reproduce the retrieval scores:
+### Answer quality
 
 ```powershell
-uv run python routing_eval.py
+uv run python -m app.evaluation.evaluator
 ```
 
-These scores only show whether the right document is found, from a small set of three PDFs. They do not measure whether the final answer is correct.
+The agent is scored on 356 labelled questions about figures, policies and things it cannot know. `scripts/build_evaluation_set.py` computes the expected figures from the CSV files with exact decimals and does not use the agent's code. An answer passes only if it shows exactly the expected figures, or cites the right document and quotes the right sentence. CI fails when a score drops below its limit or when one wrong figure is shown as verified.
 
+Scores on 16 December 2026, without a language model:
+
+| Questions | Answerable, correct | Unanswerable, refused | Wrong figures shown as verified |
+|---|---|---|---|
+| 292 used during development | 98.1% | 100% | 0 |
+| 64 held out, never used for tuning | 86.4% | 90% | 0 |
+
+The held-out row is the better guide to new questions. The goal for it is 95%. Most misses are questions that were refused because of their wording. All questions were written for this project, so scores with real users may differ.
+
+`routing_eval.py` measures document retrieval alone: the right document comes first for 19 of 20 questions and is in the top three for all 20.
 
 ## Human approval queue
 
@@ -332,6 +330,7 @@ Response includes:
          "source": "rag",
          "document": "inventory_policy.pdf",
          "page": 1,
+         "section": "Reorder Thresholds",
          "excerpt": "...reorder threshold..."
       }
    ],
@@ -345,9 +344,11 @@ Unsupported forecasting questions are refused because the agent does not contain
 
 ## Known limitations
 
-- Revenue and inventory questions that name a month add up that month across every year in the data. "What was July revenue?" returns July 2025 and July 2026 combined, and still passes verification.
-- Data questions only work when they match one of a few fixed SQL templates.
-- Some policy questions are refused even though the right document is found. On the 20 questions in `routing_eval.py`, 13 got an answer in mock mode on 16 December 2026.
+- About one in seven answerable questions in new wording is not answered correctly, see [answer quality](#answer-quality). Most are refused; rephrasing usually helps.
+- A question outside the policy documents can occasionally get a quote that does not answer it. The quote is always real text with its source.
+- Not supported: exclusions ("all regions except Europe"), medians, averages per month, and limits on totals.
+- The Groq path has not been tested with a live key.
+- SQLite adds figures in floating point. Totals are tested to equal the exact decimal sums to the cent.
 - `/chat` has no login or rate limit. Do not expose it publicly with a paid provider key.
 
 ## Current Status
@@ -359,13 +360,13 @@ Unsupported forecasting questions are refused because the agent does not contain
 | SQL Tool | Read-only URI, SQLite authorizer, query deadline and row cap |
 | RAG Retrieval | Working |
 | CPU Embeddings | Working |
-| Verification | Checks evidence, with the gaps listed above |
+| Verification | Checks dates, names, figures and quotes against the question and the evidence |
 | Tests | Run in CI on every push |
-| RAG evaluation | **85% Hit@1 / 100% Hit@3** |
+| Answer quality | Scored in CI on 356 labelled questions |
 
 ## Design Goals
 
-- Evidence-grounded answers
+- Evidence-grounded answers, and a refusal when the evidence is missing
 - Clear separation of planning, tools, generation, and verification
 - CPU-friendly deployment
 - Containerized execution

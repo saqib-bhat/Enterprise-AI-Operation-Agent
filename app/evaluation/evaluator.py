@@ -1,127 +1,103 @@
-"""Deterministic evaluation framework for the Enterprise AI Operations Agent.
+"""Score the agent on the labelled questions.
 
-This module provides evaluation functions that run the existing LangGraph agent
-and compare its behavior against expected outcomes in a deterministic manner.
+Run `python -m app.evaluation.evaluator` to print the scores. The command fails
+when a score is below its limit, which is how CI stops a change that makes
+answers worse.
 """
+from __future__ import annotations
 
-from typing import Dict, List, Any
+import argparse
+import math
+import sys
+from typing import Any, Dict, List, Mapping
 
 from app.agent.graph import run_graph
-from app.evaluation.dataset import EvaluationCase
+from app.evaluation.dataset import EvaluationCase, get_evaluation_dataset
+
+# For each part: the lowest accepted share of answerable questions answered correctly, and of
+# unanswerable questions refused. The held-out limits sit just below the score of the first run
+# on questions that were never used for tuning. Raise them when the score rises. The goal is 0.95.
+LIMITS = {"development": (0.95, 0.95), "held_out": (0.85, 0.9)}
+
+
+def _figures(state: Mapping[str, Any]) -> List[float]:
+    """Return every figure in the evidence. Years in group labels are text, so they are left out."""
+    found: List[float] = []
+    for item in state.get("evidence") or []:
+        for row in item.get("rows") or []:
+            found += [float(value) for value in row if isinstance(value, (int, float))]
+        for calculation in (item.get("results") or {}).values() if item.get("source") == "calculator" else []:
+            if isinstance(calculation.get("value"), (int, float)):
+                found.append(float(calculation["value"]))
+    return found
+
+
+def _same(left: List[float], right: List[float]) -> bool:
+    """Both lists hold the same figures, to the nearest cent."""
+    def covers(first: List[float], second: List[float]) -> bool:
+        return all(any(math.isclose(a, b, abs_tol=0.0101) for b in second) for a in first)
+    return bool(left) and covers(left, right) and covers(right, left)
 
 
 def evaluate_case(case: EvaluationCase) -> Dict[str, Any]:
-    """Evaluate a single test case against the agent.
-    
-    Runs the existing run_graph() and compares the actual tool selection
-    against expected tools. Records whether an answer was produced,
-    verification status, and captures any errors.
-    
-    Args:
-        case: EvaluationCase with query and expected tools
-        
-    Returns:
-        Dictionary with structured evaluation results:
-        {
-            "query": str,
-            "expected_tools": list[str],
-            "actual_tools": list[str],
-            "tool_match": bool,
-            "answer_generated": bool,
-            "verification_ok": bool,
-            "errors": list[str],
-            "latency": dict[str, float],
-        }
-    """
+    """Ask one question and compare the answer with what was expected."""
     try:
-        # Run the existing LangGraph agent
-        state = run_graph(case.query)
-        
-        # Extract actual tools selected
-        actual_tools = state.get("selected_tools", [])
-        
-        # Check if tool selection matches expected (order-independent)
-        tool_match = set(actual_tools) == set(case.expected_tools)
-        
-        # Check if answer was generated
-        answer_generated = bool(state.get("final_answer"))
-        
-        # Check verification status
-        verification_result = state.get("verification_result", {})
-        verification_ok = verification_result.get("ok", False)
-        
-        # Capture errors
-        errors = state.get("errors", [])
-        
-        # Capture latency
-        latency = state.get("latency", {})
-        
-        return {
-            "query": case.query,
-            "expected_tools": case.expected_tools,
-            "actual_tools": actual_tools,
-            "tool_match": tool_match,
-            "answer_generated": answer_generated,
-            "verification_ok": verification_ok,
-            "errors": errors,
-            "latency": latency,
-        }
-        
-    except Exception:
-        # Return structured error result
-        return {
-            "query": case.query,
-            "expected_tools": case.expected_tools,
-            "actual_tools": [],
-            "tool_match": False,
-            "answer_generated": False,
-            "verification_ok": False,
-            "errors": ["Agent execution failed"],
-            "latency": {},
-        }
-
-
-def evaluate_dataset(
-    cases: List[EvaluationCase],
-) -> Dict[str, Any]:
-    """Evaluate the entire dataset.
-    
-    Args:
-        cases: List of EvaluationCase objects
-        
-    Returns:
-        Dictionary with aggregate summary:
-        {
-            "total_cases": int,
-            "passed_cases": int,
-            "failed_cases": int,
-            "tool_routing_accuracy": float,
-            "results": list[dict],  # Individual case results
-        }
-    """
-    results = []
-    passed_cases = 0
-    
-    for case in cases:
-        result = evaluate_case(case)
-        results.append(result)
-        
-        # A case passes if tool routing is correct and answer was generated
-        if result["tool_match"] and result["answer_generated"]:
-            passed_cases += 1
-    
-    total_cases = len(cases)
-    failed_cases = total_cases - passed_cases
-    tool_routing_accuracy = (
-        sum(1 for r in results if r["tool_match"]) / total_cases
-        if total_cases > 0
-        else 0.0
-    )
-    
+        state = run_graph(case.question)
+    except Exception as error:
+        return {"id": case.id, "question": case.question, "kind": case.kind, "passed": False,
+                "verified": False, "wrong_but_verified": False, "tools": [], "answer": f"Agent failed: {error}"}
+    verified = bool((state.get("verification_result") or {}).get("ok"))
+    answer = str(state.get("final_answer") or "")
+    if case.kind == "refuse":
+        passed = not verified
+    elif case.kind == "document":
+        cited = {item.get("document") for item in state.get("evidence") or []}
+        passed = verified and case.source in cited and case.phrase.casefold() in answer.casefold()
+    else:
+        passed = verified and _same(_figures(state), case.figures) and all(label in answer for label in case.labels)
     return {
-        "total_cases": total_cases,
-        "passed_cases": passed_cases,
-        "failed_cases": failed_cases,
-        "tool_routing_accuracy": tool_routing_accuracy,
+        "id": case.id, "question": case.question, "kind": case.kind, "passed": passed, "verified": verified,
+        "wrong_but_verified": verified and not passed, "tools": state.get("selected_tools") or [], "answer": answer,
+    }
+
+
+def evaluate_dataset(cases: List[EvaluationCase]) -> Dict[str, Any]:
+    results = [evaluate_case(case) for case in cases]
+
+    def rate(kinds: set[str]) -> float:
+        chosen = [result["passed"] for result in results if result["kind"] in kinds]
+        return sum(chosen) / len(chosen) if chosen else 1.0
+
+    return {
+        "total": len(results),
+        "correct_rate": rate({"data", "document"}),
+        "refused_rate": rate({"refuse"}),
+        "wrong_figures_verified": sum(
+            result["wrong_but_verified"] and "rag" not in result["tools"] for result in results),
         "results": results,
     }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--split", choices=["development", "held_out"], help="Score only one part")
+    parser.add_argument("--quiet", action="store_true", help="Do not list the questions that failed")
+    arguments = parser.parse_args()
+    failed = False
+    for split in [arguments.split] if arguments.split else ["development", "held_out"]:
+        summary = evaluate_dataset(get_evaluation_dataset(split))
+        print(f"{split}: {summary['total']} questions, {summary['correct_rate']:.1%} of answerable correct, "
+              f"{summary['refused_rate']:.1%} of unanswerable refused, "
+              f"{summary['wrong_figures_verified']} wrong figures shown as verified")
+        if not arguments.quiet:
+            for result in summary["results"]:
+                if not result["passed"]:
+                    print(f"  {result['id']} {result['question']}\n      {' '.join(result['answer'].split())[:300]}")
+        correct, refused = LIMITS[split]
+        failed = failed or (summary["correct_rate"] < correct or summary["refused_rate"] < refused
+                            or summary["wrong_figures_verified"] > 0)
+    return int(failed)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

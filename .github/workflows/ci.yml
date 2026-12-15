@@ -34,6 +34,10 @@ jobs:
         run: uv run --no-sync python -c "from app.rag.embeddings import get_model; get_model()"
       - name: Test
         run: uv run --no-sync pytest -q -rs
+      - name: Rebuild the labelled questions from the CSV files
+        run: uv run --no-sync python scripts/build_evaluation_set.py
+      - name: Score the answers and fail if they get worse
+        run: uv run --no-sync python -m app.evaluation.evaluator
       - name: Check that tests left tracked files unchanged
         run: git diff --exit-code
 

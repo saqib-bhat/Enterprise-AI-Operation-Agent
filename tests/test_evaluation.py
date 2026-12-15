@@ -1,189 +1,75 @@
-"""Tests for the evaluation framework."""
+from collections import Counter
+
+from app.evaluation import evaluator
+from app.evaluation.dataset import EvaluationCase, get_evaluation_dataset
 
 
-from app.config import settings
-from app.evaluation.dataset import (
-    EvaluationCase,
-    get_evaluation_dataset,
-)
-from app.evaluation.evaluator import evaluate_case, evaluate_dataset
+def _case(**fields):
+    return EvaluationCase(id="x", split="development", question="q", **fields)
 
 
-def setup_mock_provider(monkeypatch):
-    """Configure the LLM provider to use mock mode."""
-    monkeypatch.setattr(settings, "llm_provider", "mock")
-    # Reset factory cache
-    import app.llm.factory as _f
-    _f._provider_instance = None
+def _state(ok=True, answer="", evidence=(), tools=("sql",)):
+    return {"verification_result": {"ok": ok}, "final_answer": answer, "evidence": list(evidence),
+            "selected_tools": list(tools)}
 
 
-def stub_rag_retrieval(monkeypatch):
-    """Stub RAG retrieval to prevent SentenceTransformer/PyTorch loading.
-    
-    This prevents the Windows PyTorch native DLL crash during tests.
-    The real RAG implementation remains unchanged.
-    """
-    def fake_retrieve(query):
-        return {
-            "success": True,
-            "results": [
-                {
-                    "text": (
-                        "Inventory policy requires investigation "
-                        "when inventory cost increases significantly."
-                    ),
-                    "source": "inventory_policy.pdf",
-                    "page": 3,
-                    "chunk_id": "evaluation-test-chunk",
-                }
-            ],
-        }
-
-    import app.rag.retrieval as retrieval
-
-    monkeypatch.setattr(
-        retrieval,
-        "retrieve",
-        fake_retrieve,
-    )
+def _result(monkeypatch, case, state):
+    monkeypatch.setattr(evaluator, "run_graph", lambda question: state)
+    return evaluator.evaluate_case(case)
 
 
-def test_evaluation_dataset_exists():
-    """Test that the evaluation dataset is not empty."""
-    dataset = get_evaluation_dataset()
-    assert len(dataset) > 0
+def test_question_set_is_large_and_has_an_unseen_part():
+    cases = get_evaluation_dataset()
+    assert len(cases) >= 100
+    assert len({case.question.casefold() for case in cases}) == len(cases)
+    for split in ("development", "held_out"):
+        kinds = Counter(case.kind for case in get_evaluation_dataset(split))
+        assert min(kinds[kind] for kind in ("data", "document", "refuse")) >= 10
 
 
-def test_evaluation_dataset_coverage():
-    """Test that the dataset covers different tool categories."""
-    dataset = get_evaluation_dataset()
-    
-    # Collect all expected tools across cases
-    all_tools = set()
-    for case in dataset:
-        all_tools.update(case.expected_tools)
-    
-    # Should cover at least SQL, RAG, and calculator
-    assert "sql" in all_tools
-    assert "rag" in all_tools
-    assert "calculator" in all_tools
+def test_wrong_figure_shown_as_verified_is_counted(monkeypatch):
+    case = _case(kind="data", figures=[238493.09])
+    wrong = _state(evidence=[{"source": "sql", "rows": [(232390.95,)]}])
+    right = _state(evidence=[{"source": "sql", "rows": [(238493.09,)]}])
+
+    assert _result(monkeypatch, case, right)["passed"] is True
+    assert _result(monkeypatch, case, wrong)["wrong_but_verified"] is True
+    assert evaluator.evaluate_dataset([case])["wrong_figures_verified"] == 1
+    assert _result(monkeypatch, case, {**wrong, "verification_result": {"ok": False}})["wrong_but_verified"] is False
 
 
-def test_evaluate_case_sql_only(monkeypatch):
-    """Test evaluation of SQL-only question."""
-    setup_mock_provider(monkeypatch)
-    
-    case = EvaluationCase(
-        query="What was July revenue?",
-        expected_tools=["sql"],
-    )
-    
-    result = evaluate_case(case)
-    
-    # Verify result structure
-    assert "query" in result
-    assert "expected_tools" in result
-    assert "actual_tools" in result
-    assert "tool_match" in result
-    assert "answer_generated" in result
-    assert "verification_ok" in result
-    assert "errors" in result
-    assert "latency" in result
-    
-    # Verify values
-    assert result["query"] == "What was July revenue?"
-    assert result["expected_tools"] == ["sql"]
-    assert isinstance(result["actual_tools"], list)
-    assert isinstance(result["tool_match"], bool)
-    assert isinstance(result["answer_generated"], bool)
-    assert isinstance(result["verification_ok"], bool)
-    assert isinstance(result["errors"], list)
-    assert isinstance(result["latency"], dict)
+def test_extra_figures_and_missing_labels_do_not_pass(monkeypatch):
+    rows = [{"source": "sql", "rows": [("July 2025", 1.0), ("July 2026", 2.0)]}]
+    assert not _result(monkeypatch, _case(kind="data", figures=[1]), _state(evidence=rows))["passed"]
+    case = _case(kind="data", figures=[1, 2], labels=["July 2025"])
+    assert not _result(monkeypatch, case, _state(evidence=rows, answer="July 2026"))["passed"]
+    assert _result(monkeypatch, case, _state(evidence=rows, answer="July 2025"))["passed"]
 
 
-def test_evaluate_case_rag_only(monkeypatch):
-    """Test evaluation of RAG-only question."""
-    setup_mock_provider(monkeypatch)
-    stub_rag_retrieval(monkeypatch)
-    
-    case = EvaluationCase(
-        query="What is the inventory reorder policy?",
-        expected_tools=["rag"],
-    )
-    
-    result = evaluate_case(case)
-    
-    assert result["query"] == "What is the inventory reorder policy?"
-    assert result["expected_tools"] == ["rag"]
-    assert isinstance(result["actual_tools"], list)
+def test_document_answer_needs_the_right_source_and_phrase(monkeypatch):
+    case = _case(kind="document", source="a.pdf", phrase="within 30 days")
+    cited = [{"source": "rag", "document": "a.pdf"}]
+    assert _result(monkeypatch, case, _state(answer="Within 30 days.", evidence=cited, tools=["rag"]))["passed"]
+    assert not _result(monkeypatch, case, _state(answer="Within 10 days.", evidence=cited, tools=["rag"]))["passed"]
 
 
-def test_evaluate_case_calculator(monkeypatch):
-    """Test evaluation of calculator question."""
-    setup_mock_provider(monkeypatch)
-    
-    case = EvaluationCase(
-        query="What percentage did revenue increase from June to July?",
-        expected_tools=["sql", "calculator"],
-    )
-    
-    result = evaluate_case(case)
-    
-    assert result["expected_tools"] == ["sql", "calculator"]
-    assert isinstance(result["actual_tools"], list)
+def test_refusals_and_crashes(monkeypatch):
+    assert _result(monkeypatch, _case(kind="refuse"), _state(ok=False))["passed"] is True
+    assert _result(monkeypatch, _case(kind="refuse"), _state(ok=True))["passed"] is False
+
+    def crash(question):
+        raise RuntimeError("broken")
+
+    monkeypatch.setattr(evaluator, "run_graph", crash)
+    result = evaluator.evaluate_case(_case(kind="refuse"))
+    assert result["passed"] is False and "broken" in result["answer"]
 
 
-def test_evaluate_dataset(monkeypatch):
-    """Test evaluation of entire dataset."""
-    setup_mock_provider(monkeypatch)
-    stub_rag_retrieval(monkeypatch)
-    
-    dataset = get_evaluation_dataset()
-    summary = evaluate_dataset(dataset)
-    
-    # Verify summary structure
-    assert "total_cases" in summary
-    assert "passed_cases" in summary
-    assert "failed_cases" in summary
-    assert "tool_routing_accuracy" in summary
-    assert "results" in summary
-    
-    # Verify values
-    assert summary["total_cases"] == len(dataset)
-    assert summary["passed_cases"] + summary["failed_cases"] == summary["total_cases"]
-    assert 0.0 <= summary["tool_routing_accuracy"] <= 1.0
-    assert len(summary["results"]) == summary["total_cases"]
-
-
-def test_evaluate_case_tool_match_logic(monkeypatch):
-    """Test that tool matching is order-independent."""
-    setup_mock_provider(monkeypatch)
-    
-    # Test with tools in different order
-    case = EvaluationCase(
-        query="What percentage did revenue increase from June to July?",
-        expected_tools=["calculator", "sql"],  # Different order
-    )
-    
-    result = evaluate_case(case)
-    
-    # Should still match because order doesn't matter
-    # (The actual tools will be ["sql", "calculator"] based on planner logic)
-    assert isinstance(result["tool_match"], bool)
-
-
-def test_evaluate_case_error_handling(monkeypatch):
-    """Test that evaluation handles agent errors gracefully."""
-    setup_mock_provider(monkeypatch)
-    
-    # Use a valid query - the evaluation should handle any agent errors
-    case = EvaluationCase(
-        query="What was July revenue?",
-        expected_tools=["sql"],
-    )
-    
-    result = evaluate_case(case)
-    
-    # Should always return a valid result structure
-    assert result is not None
-    assert isinstance(result["errors"], list)
+def test_command_fails_when_a_score_is_below_its_limit(monkeypatch):
+    monkeypatch.setattr("sys.argv", ["evaluator", "--quiet"])
+    summary = {"total": 1, "correct_rate": 1.0, "refused_rate": 1.0, "wrong_figures_verified": 0, "results": []}
+    monkeypatch.setattr(evaluator, "evaluate_dataset", lambda cases: summary)
+    assert evaluator.main() == 0
+    for worse in ({"correct_rate": 0.8}, {"refused_rate": 0.8}, {"wrong_figures_verified": 1}):
+        monkeypatch.setattr(evaluator, "evaluate_dataset", lambda cases, worse=worse: {**summary, **worse})
+        assert evaluator.main() == 1
