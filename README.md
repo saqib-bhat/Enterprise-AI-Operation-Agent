@@ -266,6 +266,22 @@ Check Git whitespace:
 git diff --check
 ```
 
+
+## Human approval queue
+
+The API can record proposed `inventory_replenishment` and `purchase_order` actions for a human decision. Approval records are stored in a separate SQLite file (`APPROVAL_DATABASE_URL`, default `./data/approvals.db`) so workflow state does not share the operational analytics database. Proposal creation requires `APPROVAL_SUBMIT_TOKEN`; listing, reading, and deciding requests require the separate reviewer credential `APPROVAL_API_TOKEN`. When the required token is unset, that API operation returns `503` and remains disabled. Keep the submitter credential away from reviewers and the reviewer credential away from automated requesters.
+
+```env
+APPROVAL_DATABASE_URL=sqlite:///./data/approvals.db
+APPROVAL_API_TOKEN=replace-with-a-long-random-reviewer-secret
+APPROVAL_SUBMIT_TOKEN=replace-with-a-different-long-random-submitter-secret
+```
+
+- `POST /approvals` creates a pending request with a JSON payload.
+- `GET /approvals?status=pending` lists requests; `GET /approvals/{id}` reads one.
+- `POST /approvals/{id}/decision` records one `approved` or `rejected` decision, reviewer label, reason, and timestamp. A second decision returns `409`.
+
+This increment records and gates decisions only. It does not create a purchase order, contact a vendor, or execute any external action. The submitter and reviewer labels are audit annotations; neither is verified as an individual identity by these shared bearer credentials. Configure distinct strong secrets and place the API behind your normal identity-aware access layer before using it beyond a trusted local environment.
 ## API
 
 ### `GET /health`
@@ -315,11 +331,11 @@ Unsupported forecasting questions are refused because the agent does not contain
 |---|---|
 | FastAPI | Working |
 | Docker Compose | Working |
-| SQL Tool | Working |
+| SQL Tool | Read-only URI, SQLite authorizer, query deadline and row cap |
 | RAG Retrieval | Working |
 | CPU Embeddings | Working |
 | Verification | Working |
-| Tests | **62 passing** |
+| Tests | Run `pytest -q` for the current suite |
 | RAG evaluation | **85% Hit@1 / 100% Hit@3** |
 
 ## Design Goals
@@ -340,4 +356,23 @@ API_URL=https://your-api-service.onrender.com
 ```
 
 The frontend uses `http://127.0.0.1:8000` locally, `http://app:8000` in Docker Compose, and the configured `API_URL` on Render.
+
+## Secure execution foundation
+
+SQL queries open the configured SQLite file in read-only URI mode, set
+`query_only`, and pass through a SQLite authorizer that permits reads from the
+`sales`, `inventory`, and `vendors` tables plus a bounded set of scalar and
+aggregate functions. A single SQLite statement is executed; results are capped
+and SQLite VM execution is interrupted at the configured deadline. SQL failures
+return category-level messages without database paths or raw SQLite diagnostics.
+The implementation does not use SQL text matching as its security boundary.
+
+Every selected tool gets an execution ID, timestamps, status, and aggregate
+result metadata in agent state. Input summaries omit query text and business
+records. Tool wait time is bounded; a timed-out worker can continue only against
+an isolated state copy, and SQLite also has an interruptible deadline. Groq
+requests use configured timeouts and bounded retries; mock mode remains the
+default and requires no external service. Request logs include a validated
+correlation ID and avoid request bodies, authorization headers, and exception
+contents. See [SECURITY.md](SECURITY.md) and [CONFIGURATION.md](CONFIGURATION.md).
 
