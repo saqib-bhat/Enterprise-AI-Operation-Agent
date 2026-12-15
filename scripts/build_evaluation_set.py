@@ -102,7 +102,7 @@ def data(split: str, question: str, figures: Iterable[Any] | dict[str, Any], *la
     """The result must hold exactly these figures, and the answer must name these labels."""
     if isinstance(figures, dict):
         labels, figures = (*labels, *figures), figures.values()
-    add(split, "data", question, figures=sorted({float(value) for value in figures}), labels=list(labels))
+    add(split, "data", question, figures=sorted({float(value) for value in figures}), labels=sorted(labels))
 
 
 def policy(split: str, question: str, source: str, phrase: str) -> None:

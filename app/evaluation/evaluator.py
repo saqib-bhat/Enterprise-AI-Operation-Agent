@@ -89,7 +89,8 @@ def main() -> int:
         print(f"{split}: {summary['total']} questions, {summary['correct_rate']:.1%} of answerable correct, "
               f"{summary['refused_rate']:.1%} of unanswerable refused, "
               f"{summary['wrong_figures_verified']} wrong figures shown as verified")
-        if not arguments.quiet:
+        # Held-out failures are listed only on request, because reading them invites tuning on them.
+        if not arguments.quiet and (split != "held_out" or arguments.split):
             for result in summary["results"]:
                 if not result["passed"]:
                     print(f"  {result['id']} {result['question']}\n      {' '.join(result['answer'].split())[:300]}")

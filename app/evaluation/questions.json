@@ -165,11 +165,11 @@
    656445.22
   ],
   "labels": [
-   "Industrial Motor",
-   "Control Panel",
+   "Assembly Frame",
    "Battery Pack",
-   "Industrial Sensor",
-   "Assembly Frame"
+   "Control Panel",
+   "Industrial Motor",
+   "Industrial Sensor"
   ],
   "id": "q014"
  },
@@ -197,11 +197,11 @@
    2735530.91
   ],
   "labels": [
-   "Raw Materials",
+   "Components",
    "Electronics",
-   "Packaging",
    "Finished Goods",
-   "Components"
+   "Packaging",
+   "Raw Materials"
   ],
   "id": "q016"
  },
@@ -218,10 +218,10 @@
   ],
   "labels": [
    "Asia Pacific",
+   "EMEA",
    "Europe",
    "Latin America",
-   "North America",
-   "EMEA"
+   "North America"
   ],
   "id": "q017"
  },
@@ -244,18 +244,18 @@
    285475.45
   ],
   "labels": [
-   "2025-09",
+   "2025-01",
+   "2025-02",
    "2025-03",
-   "2025-11",
    "2025-04",
-   "2025-12",
    "2025-05",
-   "2025-10",
+   "2025-06",
    "2025-07",
    "2025-08",
-   "2025-01",
-   "2025-06",
-   "2025-02"
+   "2025-09",
+   "2025-10",
+   "2025-11",
+   "2025-12"
   ],
   "id": "q018"
  },
@@ -271,9 +271,9 @@
   ],
   "labels": [
    "2026-Q1",
-   "2026-Q4",
    "2026-Q2",
-   "2026-Q3"
+   "2026-Q3",
+   "2026-Q4"
   ],
   "id": "q019"
  },
@@ -800,8 +800,8 @@
    2084.0
   ],
   "labels": [
-   "Quality Label",
    "Aluminum Sheet",
+   "Quality Label",
    "Shipping Crate"
   ],
   "id": "q080"
@@ -831,10 +831,10 @@
   ],
   "labels": [
    "Asia Pacific",
+   "EMEA",
    "Europe",
    "Latin America",
-   "North America",
-   "EMEA"
+   "North America"
   ],
   "id": "q082"
  },
@@ -850,11 +850,11 @@
    10127.0
   ],
   "labels": [
+   "Components",
    "Electronics",
-   "Packaging",
-   "Raw Materials",
    "Finished Goods",
-   "Components"
+   "Packaging",
+   "Raw Materials"
   ],
   "id": "q083"
  },
@@ -871,8 +871,8 @@
   "labels": [
    "2025-Q1",
    "2025-Q2",
-   "2025-Q4",
-   "2025-Q3"
+   "2025-Q3",
+   "2025-Q4"
   ],
   "id": "q084"
  },
@@ -947,8 +947,8 @@
    1550041.73
   ],
   "labels": [
-   "WH-B",
    "WH-A",
+   "WH-B",
    "WH-C",
    "WH-D"
   ],
@@ -1016,11 +1016,11 @@
    120.0
   ],
   "labels": [
-   "Packaging",
    "Components",
-   "Raw Materials",
+   "Electronics",
    "Finished Goods",
-   "Electronics"
+   "Packaging",
+   "Raw Materials"
   ],
   "id": "q097"
  },
@@ -1546,16 +1546,16 @@
    1239967.17
   ],
   "labels": [
-   "Industrial Motor",
-   "Control Panel",
    "Assembly Frame",
-   "Industrial Sensor",
    "Battery Pack",
+   "Control Panel",
+   "Cooling Fan",
    "Drive Controller",
-   "Sensor Module",
+   "Industrial Motor",
+   "Industrial Sensor",
    "Power Converter",
    "Printed Circuit Board",
-   "Cooling Fan"
+   "Sensor Module"
   ],
   "id": "q158"
  },
@@ -1584,10 +1584,10 @@
   ],
   "labels": [
    "Asia Pacific",
-   "North America",
    "EMEA",
    "Europe",
-   "Latin America"
+   "Latin America",
+   "North America"
   ],
   "id": "q160"
  },
@@ -1609,18 +1609,18 @@
    239.0
   ],
   "labels": [
-   "2026-12",
-   "2026-11",
-   "2026-07",
-   "2026-03",
-   "2026-05",
    "2026-01",
+   "2026-02",
+   "2026-03",
+   "2026-04",
+   "2026-05",
+   "2026-06",
+   "2026-07",
    "2026-08",
    "2026-09",
-   "2026-04",
    "2026-10",
-   "2026-02",
-   "2026-06"
+   "2026-11",
+   "2026-12"
   ],
   "id": "q161"
  },
@@ -1655,30 +1655,30 @@
    306.0
   ],
   "labels": [
-   "Quality Label",
-   "Inspection Tag",
-   "Battery Pack",
-   "Protective Film",
-   "Packaging Sleeve",
-   "Steel Coil",
-   "Bulk Resin",
-   "Power Converter",
-   "Capacitor Kit",
-   "Sensor Module",
-   "Resistor Pack",
-   "Industrial Motor",
-   "Assembly Frame",
-   "Drive Controller",
-   "Shipping Crate",
-   "Industrial Sensor",
    "Aluminum Sheet",
+   "Assembly Frame",
+   "Battery Pack",
+   "Bulk Resin",
+   "Capacitor Kit",
    "Control Panel",
-   "Printed Circuit Board",
-   "Insulation Tape",
    "Cooling Fan",
-   "Fastener Kit",
-   "Vendor Seal",
    "Copper Wire",
+   "Drive Controller",
+   "Fastener Kit",
+   "Industrial Motor",
+   "Industrial Sensor",
+   "Inspection Tag",
+   "Insulation Tape",
+   "Packaging Sleeve",
+   "Power Converter",
+   "Printed Circuit Board",
+   "Protective Film",
+   "Quality Label",
+   "Resistor Pack",
+   "Sensor Module",
+   "Shipping Crate",
+   "Steel Coil",
+   "Vendor Seal",
    "Wiring Bundle"
   ],
   "id": "q162"
@@ -1767,11 +1767,11 @@
    65471.0
   ],
   "labels": [
-   "Electronics",
    "Components",
-   "Raw Materials",
+   "Electronics",
+   "Finished Goods",
    "Packaging",
-   "Finished Goods"
+   "Raw Materials"
   ],
   "id": "q170"
  },
@@ -1811,16 +1811,16 @@
    68.0
   ],
   "labels": [
-   "China",
-   "India",
-   "Spain",
-   "Vietnam",
-   "Poland",
-   "Mexico",
    "Brazil",
-   "Germany",
    "Canada",
-   "USA"
+   "China",
+   "Germany",
+   "India",
+   "Mexico",
+   "Poland",
+   "Spain",
+   "USA",
+   "Vietnam"
   ],
   "id": "q173"
  },
@@ -2331,9 +2331,9 @@
    8647.0
   ],
   "labels": [
-   "Latin America",
+   "Asia Pacific",
    "Europe",
-   "Asia Pacific"
+   "Latin America"
   ],
   "id": "q234"
  },
@@ -2362,12 +2362,12 @@
    48186.12
   ],
   "labels": [
-   "Shipping Crate",
-   "Packaging Sleeve",
-   "Quality Label",
-   "Vendor Seal",
    "Inspection Tag",
-   "Protective Film"
+   "Packaging Sleeve",
+   "Protective Film",
+   "Quality Label",
+   "Shipping Crate",
+   "Vendor Seal"
   ],
   "id": "q236"
  },
@@ -2404,18 +2404,18 @@
    1146.0
   ],
   "labels": [
-   "2026-12",
-   "2026-11",
-   "2026-04",
-   "2026-03",
-   "2026-09",
-   "2026-05",
    "2026-01",
-   "2026-10",
+   "2026-02",
+   "2026-03",
+   "2026-04",
+   "2026-05",
+   "2026-06",
    "2026-07",
    "2026-08",
-   "2026-02",
-   "2026-06"
+   "2026-09",
+   "2026-10",
+   "2026-11",
+   "2026-12"
   ],
   "id": "q238"
  },
@@ -2431,11 +2431,11 @@
    516.0
   ],
   "labels": [
+   "Asia Pacific",
    "EMEA",
    "Europe",
    "Latin America",
-   "North America",
-   "Asia Pacific"
+   "North America"
   ],
   "id": "q239"
  },
@@ -2501,11 +2501,11 @@
    2246263.67
   ],
   "labels": [
-   "Electronics",
-   "Raw Materials",
-   "Packaging",
    "Components",
-   "Finished Goods"
+   "Electronics",
+   "Finished Goods",
+   "Packaging",
+   "Raw Materials"
   ],
   "id": "q245"
  },
@@ -2553,11 +2553,11 @@
    4.17
   ],
   "labels": [
-   "Packaging",
    "Components",
-   "Raw Materials",
+   "Electronics",
    "Finished Goods",
-   "Electronics"
+   "Packaging",
+   "Raw Materials"
   ],
   "id": "q249"
  },
@@ -3025,9 +3025,9 @@
    583521.95
   ],
   "labels": [
-   "Industrial Motor",
-   "Control Panel",
    "Assembly Frame",
+   "Control Panel",
+   "Industrial Motor",
    "Industrial Sensor"
   ],
   "id": "q306"
@@ -3076,17 +3076,17 @@
   ],
   "labels": [
    "2026-01",
-   "2026-12",
-   "2026-10",
-   "2026-11",
-   "2026-04",
-   "2026-07",
-   "2026-03",
    "2026-02",
+   "2026-03",
+   "2026-04",
    "2026-05",
+   "2026-06",
+   "2026-07",
    "2026-08",
    "2026-09",
-   "2026-06"
+   "2026-10",
+   "2026-11",
+   "2026-12"
   ],
   "id": "q309"
  },
@@ -3102,11 +3102,11 @@
    1368086.68
   ],
   "labels": [
-   "Raw Materials",
-   "Packaging",
+   "Components",
    "Electronics",
    "Finished Goods",
-   "Components"
+   "Packaging",
+   "Raw Materials"
   ],
   "id": "q310"
  },
