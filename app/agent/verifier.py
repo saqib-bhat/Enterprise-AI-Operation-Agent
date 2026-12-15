@@ -1,327 +1,148 @@
+"""Check that an answer rests on the evidence and matches the question that was asked."""
 from __future__ import annotations
 
 import re
-from typing import Dict, Any
+from typing import Any, Dict, List
 
+from app.agent.query_spec import METRICS, QuerySpec, compile_sql, describe
+from app.agent.question import MONTH_WORDS, Reader, load_vocabulary
 from app.config import settings
+
+_EXCLUSION = re.compile(r"\b(?:exclud\w*|except|without|other than|apart from|not including|median)\b")
+_METRIC_WORDS = (
+    (re.compile(r"\b(?:revenues?|turnover)\b"), {"revenue", "average_order_value"}),
+    (re.compile(r"\b(?:ratings?|rated)\b"), {"average_rating", "vendor_count"}),
+    (re.compile(r"\b(?:average|avg|mean)\b"), {name for name in METRICS if name.startswith("average")}),
+    (re.compile(r"\bcosts?\b"), {"inventory_cost", "average_unit_cost"}),
+)
+
+
+def check_spec(question: str, spec: QuerySpec) -> List[str]:
+    """Compare a query with the question again, without using how the query was read.
+
+    This catches a dropped filter, a wrong year or a different figure, whether
+    the rules or a language model read the question.
+    """
+    problems = []
+    text = question.lower()
+    labels = " ".join(period.label for period in spec.periods).lower()
+
+    for year in sorted(set(re.findall(r"(?<![\d$,.])20\d\d(?![\d,])", text))):
+        covered = any(period.start.year <= int(year) <= period.end.year for period in spec.periods)
+        if not covered and year not in labels:
+            problems.append(f"The query does not cover {year}.")
+    for word, number in MONTH_WORDS.items():
+        # "may" and "march" are also verbs, so they are left to the question reader.
+        if len(word) < 4 or word in {"march", "sept"} or not re.search(rf"\b{word}\b", text):
+            continue
+        covered = any(
+            period.start.year * 12 + period.start.month <= year * 12 + number <= period.end.year * 12 + period.end.month
+            for period in spec.periods for year in range(period.start.year, period.end.year + 1))
+        if not covered and word not in labels:
+            problems.append(f"The query does not cover {word.capitalize()}.")
+
+    for dimension, values in Reader(question, load_vocabulary()).take_names().items():
+        for value in values:
+            if value not in spec.filters.get(dimension, []):  # type: ignore[call-overload]
+                problems.append(f"The query leaves out {value}.")
+    for words, metrics in _METRIC_WORDS:
+        if words.search(text) and not metrics & set(spec.metrics):
+            problems.append(f'The query does not measure "{words.search(text).group()}".')  # type: ignore[union-attr]
+    excluded = _EXCLUSION.search(text)
+    if excluded:
+        problems.append(f'The condition "{excluded.group()}" is not supported.')
+    return problems
+
+
+def _numbers(text: str) -> set[float]:
+    return {abs(float(number.replace(",", ""))) for number in re.findall(r"\d[\d,]*(?:\.\d+)?", text)}
+
+
+def check_figures(state: Dict[str, Any]) -> List[str]:
+    """Check that the query that ran, its rows and the written figures all agree."""
+    spec = QuerySpec.model_validate(state["query_spec"])
+    problems = []
+    trend = (state.get("tool_results") or {}).get("data_analysis") or {}
+    if trend:
+        rows = trend.get("data") or []
+        columns = list(rows[0]) if rows else [*spec.group_by, *spec.metrics]
+    else:
+        result = state.get("sql_results") or {}
+        columns = result.get("columns") or []
+        rows = [dict(zip(columns, row)) for row in result.get("rows") or []]
+        if (state.get("sql_query"), list(state.get("sql_params") or [])) != compile_sql(spec):
+            problems.append("The query that ran is not the query that was checked")
+        if result.get("truncated"):
+            problems.append("The result was cut off, so totals could be incomplete")
+    if not set(spec.metrics) | set(spec.group_by) <= set(columns):
+        problems.append("The result does not contain the requested figure")
+    if len(spec.periods) > 1 and not {row.get("period") for row in rows} <= {period.label for period in spec.periods}:
+        problems.append("The result covers a different period")
+    for dimension in set(spec.group_by) & set(spec.filters):
+        if not {row.get(dimension) for row in rows} <= set(spec.filters[dimension]):
+            problems.append("The result includes rows outside the requested filter")
+
+    allowed = _numbers(" ".join([describe(spec), str(len(rows)), *(state.get("notes") or [])]))
+    for row in rows:
+        for value in row.values():
+            allowed |= _numbers(str(value))
+            if isinstance(value, (int, float)):
+                allowed.add(round(abs(value), 2))
+    for calculation in (state.get("calculations") or {}).values():
+        if isinstance(calculation.get("value"), (int, float)):
+            allowed.add(round(abs(calculation["value"]), 2))
+    answer = re.sub(r"The table holds \d+ more rows", "", str(state.get("data_answer") or ""))
+    if not _numbers(answer) <= allowed:
+        problems.append("The answer contains a figure that is not in the result")
+    return problems
+
+
+def _check_documents(state: Dict[str, Any]) -> List[str]:
+    """Every line of a document answer must be a sentence from the evidence, word for word."""
+    quoted = {sentence for item in state.get("evidence") or [] if item.get("source") == "rag"
+              for sentence in item.get("sentences", [])}
+    if not quoted and state.get("data_answer"):
+        # A question about figures and policy may have only figures to report. The answer says so.
+        return []
+    lines = [line[2:] for line in str(state.get("document_answer") or "").splitlines() if line.startswith("- ")]
+    if not lines:
+        return ["The answer quotes no document"]
+    return [] if set(lines) <= quoted else ["The answer contains text that is not in the documents"]
 
 
 def verify(state: Dict[str, Any]) -> Dict[str, Any]:
-    """Perform lightweight verification of claims against tool evidence."""
-
-    previous_verification = state.get("verification_result", {})
-    attempts = previous_verification.get("attempts", 0)
-
+    """Check that every selected tool worked and produced evidence."""
+    attempts = (state.get("verification_result") or {}).get("attempts", 0)
     if attempts >= settings.max_verification_attempts:
-        return {
-            "ok": False,
-            "reasons": ["max_attempts_exceeded"],
-            "attempts": attempts + 1,
-        }
+        return {"ok": False, "reasons": ["max_attempts_exceeded"], "attempts": attempts + 1}
 
-    evidence = state.get("evidence", []) or []
-    tool_results = state.get("tool_results", {}) or {}
-    selected_tools = state.get("selected_tools", []) or []
-
-    ok = bool(selected_tools)
-    reasons = []
-
-    if not selected_tools:
-        reasons.append("No tool was selected for this request")
-
-    # ---------------------------------------------------------
-    # Tool execution checks
-    # ---------------------------------------------------------
-    for tool in selected_tools:
-
-        tool_result = tool_results.get(tool, {})
-
-        # Calculator stores results per operation.
+    results = state.get("tool_results") or {}
+    selected = state.get("selected_tools") or []
+    reasons = [] if selected else ["No tool was selected for this request"]
+    for tool in selected:
+        result = results.get(tool) or {}
         if tool == "calculator":
-
-            if not isinstance(tool_result, dict) or not tool_result:
-                ok = False
-                reasons.append(
-                    "Tool 'calculator' did not succeed"
-                )
-                continue
-
-            for operation_result in tool_result.values():
-
-                if (
-                    not isinstance(operation_result, dict)
-                    or not operation_result.get("success", False)
-                ):
-                    ok = False
-                    reasons.append(
-                        "Tool 'calculator' did not succeed"
-                    )
-                    break
-
-        # All other tools use a top-level success field.
-        elif isinstance(tool_result, dict):
-
-            if not tool_result.get("success", False):
-                ok = False
-                reasons.append(
-                    f"Tool '{tool}' did not succeed"
-                )
-
-    # ---------------------------------------------------------
-    # Calculator evidence
-    # ---------------------------------------------------------
-    if state.get("calculations"):
-
-        has_calculator_evidence = any(
-            isinstance(item, dict)
-            and item.get("source") == "calculator"
-            for item in evidence
-        )
-
-        if not has_calculator_evidence:
-            ok = False
-            reasons.append(
-                "Calculation results missing from evidence"
-            )
-
-    # ---------------------------------------------------------
-    # RAG verification
-    # ---------------------------------------------------------
-    if "rag" in selected_tools:
-
-        rag_result = tool_results.get("rag", {})
-
-        # RAG itself must execute successfully.
-        if not isinstance(rag_result, dict):
-            ok = False
-            reasons.append(
-                "RAG returned an invalid result"
-            )
-
-        elif not rag_result.get("success", False):
-            ok = False
-            reasons.append(
-                "RAG retrieval failed"
-            )
-
+            succeeded = bool(result) and all(
+                isinstance(item, dict) and item.get("success") for item in result.values())
         else:
-
-            rag_results = rag_result.get("results", [])
-
-            # A successful RAG call with zero documents is
-            # valid execution but insufficient evidence.
-            if not isinstance(rag_results, list):
-                ok = False
-                reasons.append(
-                    "RAG returned invalid results"
-                )
-
-            elif len(rag_results) == 0:
-                ok = False
-                reasons.append(
-                    "RAG retrieval succeeded but returned "
-                    "no relevant documents"
-                )
-
-            else:
-
-                # Verify that the retrieved documents were
-                # actually converted into evidence.
-                rag_evidence = [
-                    item
-                    for item in evidence
-                    if (
-                        isinstance(item, dict)
-                        and item.get("source") == "rag"
-                    )
-                ]
-
-                if not rag_evidence:
-                    ok = False
-                    reasons.append(
-                        "RAG results are missing from evidence"
-                    )
-
-    # ---------------------------------------------------------
-    # SQL verification
-    # ---------------------------------------------------------
-    if "sql" in selected_tools:
-
-        sql_results = state.get("sql_results")
-
-        if not sql_results:
-            ok = False
-            reasons.append(
-                "SQL selected but no results"
-            )
-
-        elif (
-            isinstance(sql_results, dict)
-            and not sql_results.get("success", False)
-        ):
-            ok = False
-            reasons.append(
-                "SQL execution failed"
-            )
-
-    # ---------------------------------------------------------
-    # Final verification result
-    # ---------------------------------------------------------
-    result = {
-        "ok": ok,
-        "reasons": reasons,
-        "attempts": attempts + 1,
-    }
-
-    state["verification_result"] = result
-
-    return result
+            succeeded = bool(result.get("success"))
+        if not succeeded:
+            reasons.append(f"Tool '{tool}' did not succeed")
+    quoted = any(item.get("source") == "rag" for item in state.get("evidence") or [])
+    if selected == ["rag"] and not quoted:
+        reasons.append("No document section answers this question")
+    return {"ok": not reasons, "reasons": reasons, "attempts": attempts + 1}
 
 
 def verify_answer(state: Dict[str, Any]) -> Dict[str, Any]:
-    """Check the generated RAG answer for relevance, support, and quality."""
-    result = dict(state.get("verification_result", {}) or {})
-    selected_tools = state.get("selected_tools", []) or []
-    if (
-        not result.get("ok", False)
-        or "rag" not in selected_tools
-    ):
+    """Check the written answer against the question and the evidence."""
+    result = dict(state.get("verification_result") or {})
+    if not result.get("ok"):
         return result
-
-    answer = str(state.get("final_answer") or "").strip()
-    query = str(state.get("user_query") or "").casefold()
     reasons = list(result.get("reasons", []))
-    answer_lower = answer.casefold()
-
-    def reject(reason: str) -> None:
-        if reason not in reasons:
-            reasons.append(reason)
-
-    insufficient = (
-        "evidence is insufficient" in answer_lower
-        or "insufficient to support an answer" in answer_lower
-    )
-    if not answer:
-        reject("Generated answer is empty")
-    if "\\n" in answer:
-        reject("Answer contains literal newline escape sequences")
-    if len(answer) > 2400 or "rewritten operating document" in answer_lower:
-        reject("Answer appears to contain a raw document dump")
-    if answer.count("...") > 2 or re.search(r"\b[A-Za-z]{4,}\d{3,}", answer):
-        reject("Answer contains incomplete or malformed source text")
-
-    body_lines = [
-        re.sub(r"^[#>*\-\s]+", "", line).strip()
-        for line in answer.splitlines()
-    ]
-    body_lines = [
-        line for line in body_lines
-        if line
-        and not line.casefold().startswith("based on the retrieved")
-        and not (line.startswith("**") and line.endswith("**"))
-    ]
-    normalized_lines = [
-        re.sub(r"\s+", " ", line).casefold().strip(" .")
-        for line in body_lines
-    ]
-    if len(normalized_lines) != len(set(normalized_lines)):
-        reject("Answer contains duplicate sections or claims")
-
-    if (
-        "emergency" in query
-        and any(
-            phrase in answer_lower
-            for phrase in (
-                "material variances should be escalated",
-                "authorized adjustment process",
-                "stock variance and reconciliation",
-            )
-        )
-    ):
-        reject("Answer includes an unrelated stock-variance policy section")
-
-    if not insufficient:
-        query_terms = {
-            term
-            for term in re.findall(r"[a-z0-9$]+", query)
-            if len(term) >= 4
-            and term not in {
-                "what", "when", "where", "which", "should", "does",
-                "from", "with", "that", "this", "required",
-            }
-        }
-        answer_terms = set(re.findall(r"[a-z0-9$]+", answer_lower))
-        if query_terms and not query_terms.intersection(answer_terms):
-            reject("Answer does not address the user question")
-
-        source_parts = []
-        rag_evidence_parts = []
-        for item in state.get("evidence", []) or []:
-            if not isinstance(item, dict):
-                continue
-            if item.get("source") == "rag":
-                excerpt = str(item.get("excerpt") or "")
-                if excerpt.strip():
-                    rag_evidence_parts.append(excerpt)
-                    source_parts.append(excerpt)
-            elif item.get("source") == "sql":
-                source_parts.append(str(item.get("columns", [])))
-                source_parts.append(str(item.get("rows", [])))
-        source_text = " ".join(source_parts).casefold()
-        source_tokens = set(re.findall(r"[a-z0-9]+", source_text))
-        source_numbers = {
-            number.replace(",", "")
-            for number in re.findall(r"\$?\b\d[\d,]*(?:\.\d+)?\b", source_text)
-        }
-
-        if not source_text.strip():
-            reject("Displayed evidence contains no readable supporting text")
-        elif insufficient:
-            if not rag_evidence_parts:
-                reject("No relevant RAG evidence supports an answer")
-        else:
-            stop_words = {
-                "about", "after", "also", "before", "from", "have", "into",
-                "only", "over", "should", "that", "their", "there", "these",
-                "this", "through", "under", "with",
-            }
-            claim_lines = [
-                line for line in body_lines
-                if line and not line.casefold().startswith("the available evidence")
-                and not line.casefold().startswith(
-                    "the following results were returned by the database"
-                )
-            ]
-            for line in claim_lines:
-                claim_tokens = {
-                    token
-                    for token in re.findall(r"[a-z0-9]+", line.casefold())
-                    if len(token) >= 4 and token not in stop_words
-                }
-                if not claim_tokens:
-                    continue
-                overlap = len(claim_tokens.intersection(source_tokens))
-                required_overlap = min(
-                    3,
-                    max(2, (len(claim_tokens) + 3) // 4),
-                )
-                if overlap < required_overlap:
-                    reject(
-                        "Answer contains claims not supported by displayed evidence"
-                    )
-                    break
-
-            answer_numbers = {
-                number.replace(",", "")
-                for number in re.findall(
-                    r"\$?\b\d[\d,]*(?:\.\d+)?\b",
-                    answer_lower,
-                )
-            }
-            if not answer_numbers.issubset(source_numbers):
-                reject("Answer includes numeric claims absent from displayed evidence")
-
-    result["ok"] = not reasons
-    result["reasons"] = reasons
-    state["verification_result"] = result
-    return result
+    if state.get("query_spec"):
+        reasons += check_spec(str(state.get("user_query") or ""), QuerySpec.model_validate(state["query_spec"]))
+        reasons += check_figures(state)
+    if "rag" in (state.get("selected_tools") or []):
+        reasons += _check_documents(state)
+    return {**result, "ok": not reasons, "reasons": reasons}

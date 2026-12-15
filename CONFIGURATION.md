@@ -7,7 +7,7 @@ file. Do not commit `.env`; `.env.example` contains safe defaults/placeholders.
 |---|---:|---|
 | `LLM_PROVIDER` | `mock` | `mock` or `groq`; mock makes no network calls |
 | `GROQ_API_KEY` | unset | Required only for Groq; never returned by diagnostics or logs |
-| `GROQ_MODEL` | `llama-3.1-8b-instant` | Model identifier sent to Groq |
+| `GROQ_MODEL` | `openai/gpt-oss-20b` | Model identifier sent to Groq |
 | `REQUEST_TIMEOUT` | `30` | Groq request timeout in seconds, 1–300 |
 | `MAX_RETRIES` | `2` | Bounded transient retries, 0–5 |
 | `MAX_OUTPUT_TOKENS` | `512` | Groq response token cap |

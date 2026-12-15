@@ -1,634 +1,120 @@
+"""Choose the tools for a question.
 
+Rules read the question first. They are fast, free and give the same result
+every time. A language model is asked only when the wording is unclear, and it
+may only fill in the fields of a QuerySpec: it never writes SQL or a figure.
+"""
 from __future__ import annotations
 
-from typing import List
+import json
+import logging
+from typing import Any, List, get_args
 
+from app.agent.query_spec import TIME_DIMENSIONS, Dimension, MetricName, QuerySpec, describe
+from app.agent.question import Reading, Vocabulary, load_vocabulary, read_question, refuse
+from app.agent.verifier import check_spec
 from app.llm.factory import get_provider
 from app.llm.providers import MockProvider
 
+logger = logging.getLogger(__name__)
 
-def determine_plan(user_query: str) -> List[str]:
-    """Determine which tools are required for the user query.
+_DIMENSIONS = list(get_args(Dimension))
+_FILTERS = [name for name in _DIMENSIONS if name not in TIME_DIMENSIONS]
 
-    Future/prediction questions are rejected because the current agent
-    does not have a forecasting model.
 
-    Trend-analysis requests use data_analysis alone, as required by the
-    current routing contract. Other structured business-data questions
-    can use SQL when retrieval or aggregation is required.
-    """
+def _array(items: dict[str, Any]) -> dict[str, Any]:
+    return {"type": "array", "items": items}
 
+
+def _object(properties: dict[str, Any]) -> dict[str, Any]:
+    return {"type": "object", "properties": properties, "required": list(properties), "additionalProperties": False}
+
+
+_TEXT = {"type": "string"}
+_MODEL_SCHEMA = _object({
+    "metrics": _array({"type": "string", "enum": list(get_args(MetricName))}),
+    "filters": _array(_object({"field": {"type": "string", "enum": _FILTERS}, "value": _TEXT})),
+    "group_by": _array({"type": "string", "enum": _DIMENSIONS}),
+    "periods": _array(_object({"start": _TEXT, "end": _TEXT, "label": _TEXT})),
+    "compare_periods": {"type": "boolean"},
+    "order": {"type": "string", "enum": ["none", "asc", "desc"]},
+    "limit": {"type": "integer"},
+    "unsupported": _array(_TEXT),
+})
+
+
+def _model_prompt(question: str, vocabulary: Vocabulary) -> str:
+    names = {field: list(values) for field, values in vocabulary.values.items() if field != "vendor"}
+    covered = {table: [day.isoformat() for day in days] for table, days in vocabulary.coverage.items()}
+    return (
+        "Describe the figure this question asks for by filling in the JSON fields. Do not answer it.\n"
+        f"Allowed filter values: {json.dumps(names)}\n"
+        f"Dates on record: {json.dumps(covered)}. Vendor records have no dates.\n"
+        "Rules: use only the allowed values. Write dates as YYYY-MM-DD and label each period, such as July 2025. "
+        "Leave periods empty when the question names no date. Use limit 0 for no limit. "
+        "List every condition in the question that these fields cannot express in unsupported, "
+        "for example an exclusion, a median or a field that is not listed.\n"
+        f"Question: {json.dumps(question)}"
+    )
+
+
+def _read_with_model(question: str, refused: Reading) -> Reading:
+    """Let the model try an unclear question. Any doubt keeps the refusal."""
     provider = get_provider()
-    q = user_query.lower()
-
-    # ---------------------------------------------------------
-    # Future / prediction questions
-    # ---------------------------------------------------------
-    has_future_intent = any(
-        phrase in q
-        for phrase in (
-            "next year",
-            "next month",
-            "next quarter",
-            "future",
-            "forecast",
-            "predict",
-            "prediction",
-            "will be",
-            "expected revenue",
-            "expected sales",
-        )
-    )
-
-    if has_future_intent:
-        return []
-
-    # ---------------------------------------------------------
-    # Shared intent detection
-    # ---------------------------------------------------------
-    policy_words = (
-        "policy",
-        "sop",
-        "procedure",
-        "rule",
-        "ceo",
-        "chief executive",
-        "leadership",
-        "executive",
-        "management",
-        "company information",
-        "company background",
-        "minimum stock",
-        "reorder",
-        "approval",
-        "emergency restock",
-        "receiving",
-        "inspection",
-        "reconciliation",
-        "vendor evaluation",
-        "vendor contract",
-        "procurement",
-    )
-
-    rag_words = (
-        "policy",
-        "sop",
-        "procedure",
-        "rule",
-        "process",
-        "evaluation",
-        "violate",
-        "violation",
-        "why",
-        "explain",
-        "reason",
-        "document",
-        "ceo",
-        "chief executive",
-        "leadership",
-        "executive",
-        "management",
-        "company information",
-        "company background",
-        "minimum stock",
-        "reorder",
-        "approval",
-        "emergency restock",
-        "receiving",
-        "inspection",
-        "reconciliation",
-        "vendor evaluation",
-        "vendor contract",
-        "procurement",
-    )
-
-    data_words = (
-        "revenue",
-        "sales",
-        "sale",
-        "cost",
-        "vendor",
-        "inventory",
-        "profit",
-        "expense",
-    )
-
-    analysis_words = (
-        "trend",
-        "analysis",
-        "analyze",
-        "analyse",
-        "breakdown",
-        "group by",
-        "segment",
-        "over time",
-        "monthly",
-        "by month",
-        "month-by-month",
-    )
-
-    calculation_words = (
-        "percentage",
-        "percent",
-        "calculate",
-        "calculation",
-        "divide",
-        "divided",
-        "multiplied",
-        "multiply",
-        "times",
-        "ratio",
-        "average",
-        "difference",
-        "subtract",
-        "add",
-        "sum",
-    )
-
-    has_policy_words = any(word in q for word in policy_words)
-    has_rag_intent = any(word in q for word in rag_words)
-    has_data_words = any(word in q for word in data_words)
-    has_analysis_intent = any(word in q for word in analysis_words)
-
-    has_calculation_words = (
-        any(word in q for word in calculation_words)
-        or any(symbol in q for symbol in ("%", "*", "/", "+", "-"))
-    )
-
-    has_company_info_intent = any(
-        phrase in q
-        for phrase in (
-            "ceo",
-            "chief executive",
-            "leadership",
-            "executive",
-            "management",
-            "company information",
-            "company background",
-        )
-    )
-
-    has_sql_aggregate = any(
-        word in q
-        for word in (
-            "average",
-            "avg",
-            "mean",
-            "total",
-            "sum",
-            "count",
-            "minimum",
-            "maximum",
-            "min",
-            "max",
-        )
-    )
-
-    # Trend analysis follows the existing test and routing contract:
-    # the data_analysis tool is selected without adding SQL.
-    has_business_trend_intent = (
-        "trend" in q
-        and has_analysis_intent
-        and has_data_words
-    )
-
-    # ---------------------------------------------------------
-    # MockProvider mode
-    # ---------------------------------------------------------
     if isinstance(provider, MockProvider):
-        plan: List[str] = []
-
-        # Policy-only questions should use documents, not SQL.
-        policy_only_question = (
-            has_policy_words
-            and not any(
-                word in q
-                for word in (
-                    "revenue",
-                    "sales",
-                    "sale",
-                    "cost",
-                    "profit",
-                    "expense",
-                )
-            )
+        return refused
+    vocabulary = load_vocabulary()
+    try:
+        reply = provider.generate(
+            _model_prompt(question, vocabulary),
+            max_completion_tokens=2000,
+            temperature=0,
+            response_format={
+                "type": "json_schema",
+                "json_schema": {"name": "query", "strict": True, "schema": _MODEL_SCHEMA},
+            },
         )
-
-        # Structured business-data questions use SQL, except for
-        # business trend analysis, which uses data_analysis alone.
-        if (
-            has_data_words
-            and not policy_only_question
-            and not has_business_trend_intent
-        ):
-            plan.append("sql")
-
-        # Inventory summaries and other inventory data questions
-        # still require SQL unless they are policy-only or trend analysis.
-        if (
-            "inventory" in q
-            and not policy_only_question
-            and not has_business_trend_intent
-            and "sql" not in plan
-        ):
-            plan.append("sql")
-
-        # Policy and document questions use RAG.
-        if has_rag_intent:
-            plan.append("rag")
-
-        # Analysis requests use data_analysis.
-        if has_analysis_intent:
-            plan.append("data_analysis")
-
-        # Calculator is reserved for mathematical operations that cannot
-        # be satisfied by a standard SQL aggregate alone.
-        if has_calculation_words and not has_sql_aggregate:
-            if (
-                has_data_words
-                and not has_business_trend_intent
-                and "sql" not in plan
-            ):
-                plan.append("sql")
-
-            plan.append("calculator")
-
-        # Remove duplicates while preserving order.
-        return list(dict.fromkeys(plan))
-
-    # ---------------------------------------------------------
-    # Production / LLM mode
-    # ---------------------------------------------------------
-    prompt = (
-        f"Produce a comma-separated list of tools to answer: "
-        f"{user_query}. "
-        "Allowed: sql, rag, calculator, data_analysis. "
-        "Rules: "
-        "Use sql for structured business data retrieval and aggregation. "
-        "Use rag for policies, SOPs, procedures, rules, and documents. "
-        "Use data_analysis for trends, breakdowns, and analysis of data. "
-        "For a request specifically asking for trend analysis, select "
-        "data_analysis without SQL unless the user explicitly requests "
-        "a data table, raw records, or a separate SQL aggregation. "
-        "Use calculator only when an actual mathematical calculation "
-        "or derived numerical result is required. "
-        "Use multiple tools only when each tool performs a necessary task. "
-        "Respond with tools only."
-    )
-
-    response = provider.generate(prompt)
-    response_text = (response or {}).get("text", "")
-
-    tools = [
-        tool.strip().lower()
-        for tool in response_text.split(",")
-        if tool.strip()
-    ]
-
-    allowed = {
-        "sql",
-        "rag",
-        "calculator",
-        "data_analysis",
-    }
-
-    tools = [tool for tool in tools if tool in allowed]
-
-    # ---------------------------------------------------------
-    # Company/document questions must not use SQL.
-    # ---------------------------------------------------------
-    if has_company_info_intent:
-        tools = [
-            tool
-            for tool in tools
-            if tool not in {"sql", "calculator", "data_analysis"}
-        ]
-
-        if "rag" not in tools:
-            tools.append("rag")
-
-    # ---------------------------------------------------------
-    # Policy/document routing
-    # ---------------------------------------------------------
-    policy_only_question = (
-        has_policy_words
-        and not any(
-            word in q
-            for word in (
-                "revenue",
-                "sales",
-                "sale",
-                "cost",
-                "profit",
-                "expense",
-            )
-        )
-    )
-
-    if policy_only_question:
-        tools = [
-            tool
-            for tool in tools
-            if tool not in {"sql", "calculator"}
-        ]
-
-        if "rag" not in tools:
-            tools.append("rag")
-
-    # RAG should only be used when the query has document/policy intent.
-    if not has_rag_intent:
-        tools = [tool for tool in tools if tool != "rag"]
-
-    # ---------------------------------------------------------
-    # Data analysis routing
-    # ---------------------------------------------------------
-    if has_analysis_intent:
-        if "data_analysis" not in tools:
-            tools.append("data_analysis")
-    else:
-        tools = [
-            tool
-            for tool in tools
-            if tool != "data_analysis"
-        ]
-
-    # Trend analysis should use data_analysis alone, unless the user
-    # explicitly asks for SQL output or raw/structured records.
-    explicitly_requests_sql_data = any(
-        phrase in q
-        for phrase in (
-            "sql query",
-            "raw records",
-            "raw data",
-            "show the table",
-            "data table",
-            "transaction records",
-        )
-    )
-
-    if has_business_trend_intent and not explicitly_requests_sql_data:
-        tools = [
-            tool
-            for tool in tools
-            if tool != "sql"
-        ]
-
-    # An analysis question with no business-data intent does not need SQL
-    # merely because the model proposed it.
-    if (
-        has_analysis_intent
-        and not has_data_words
-        and not has_calculation_words
-    ):
-        tools = [
-            tool
-            for tool in tools
-            if tool == "data_analysis" or tool == "rag"
-        ]
-
-    # ---------------------------------------------------------
-    # Calculator routing
-    # ---------------------------------------------------------
-    # SQL can directly perform standard aggregates such as sums, counts,
-    # averages, minimums, and maximums.
-    if not has_calculation_words or has_sql_aggregate:
-        tools = [
-            tool
-            for tool in tools
-            if tool != "calculator"
-        ]
-
-    # ---------------------------------------------------------
-    # Ensure SQL for calculations requiring business data
-    # ---------------------------------------------------------
-    if (
-        has_calculation_words
-        and has_data_words
-        and not policy_only_question
-        and not has_company_info_intent
-        and not has_business_trend_intent
-    ):
-        if "sql" not in tools:
-            tools.insert(0, "sql")
-
-        if not has_sql_aggregate and "calculator" not in tools:
-            tools.append("calculator")
-
-    # Remove duplicates while preserving order.
-    return list(dict.fromkeys(tools))
+        fields = json.loads(reply.get("text") or "{}")
+        if fields["unsupported"] or not fields["metrics"]:
+            return refused
+        filters: dict[str, list[str]] = {}
+        for item in fields["filters"]:
+            known = {name.lower(): name for name in vocabulary.values.get(item["field"], {})}
+            filters.setdefault(item["field"], []).append(known[item["value"].lower()])
+        periods = sorted(fields["periods"], key=lambda period: period["start"])
+        spec = QuerySpec.model_validate({
+            "metrics": fields["metrics"], "filters": filters, "group_by": fields["group_by"], "periods": periods,
+            "pairs": [(i, i + 1) for i in range(len(periods) - 1)] if fields["compare_periods"] else [],
+            "order": None if fields["order"] == "none" else fields["order"], "limit": fields["limit"] or None,
+        })
+    except Exception as error:
+        # A model failure must never be worse than having no model. Keep the refusal.
+        logger.warning("model_reading_failed category=%s", type(error).__name__)
+        return refused
+    problems = check_spec(question, spec)
+    if problems:
+        logger.info("model_reading_rejected problems=%d", len(problems))
+        return refused
+    return Reading(
+        tools=["sql", "calculator"] if spec.pairs else ["sql"], spec=spec,
+        notes=[f"A language model interpreted this question as: {describe(spec)}. Check that this is what you meant."])
 
 
-def generate_sql_query(user_query: str) -> str | None:
-    """Generate safe, read-only SQL for supported business questions."""
+def interpret(question: str) -> Reading:
+    """Read the question and, if the figure is clear, describe the query for it."""
+    reading = read_question(question)
+    if reading.unclear:
+        reading = _read_with_model(question, reading)
+    if reading.unclear:
+        # The wording may belong to a policy question. The message is used if no document answers it.
+        reading.tools = ["rag"]
+    if reading.spec:
+        problems = check_spec(question, reading.spec)
+        if problems:
+            return refuse(" ".join(problems))
+    return reading
 
-    q = user_query.lower()
 
-    # ---------------------------------------------------------
-    # Sales revenue trend over time
-    # Kept available for explicit SQL retrieval requests.
-    # ---------------------------------------------------------
-    if (
-        "revenue" in q
-        and any(
-            phrase in q
-            for phrase in (
-                "trend",
-                "over time",
-                "monthly",
-                "by month",
-                "month-by-month",
-            )
-        )
-        and not any(
-            phrase in q
-            for phrase in (
-                "inventory cost",
-                "inventory costs",
-                "stock cost",
-            )
-        )
-    ):
-        return """
-        SELECT
-            strftime('%Y-%m', date) AS sales_month,
-            SUM(revenue) AS total_revenue,
-            COUNT(*) AS transaction_count
-        FROM sales
-        GROUP BY strftime('%Y-%m', date)
-        ORDER BY sales_month
-        """.strip()
-
-    # ---------------------------------------------------------
-    # June-to-July revenue comparison
-    # ---------------------------------------------------------
-    if (
-        "june" in q
-        and "july" in q
-        and "revenue" in q
-        and any(
-            word in q
-            for word in (
-                "percentage",
-                "percent",
-                "increase",
-                "growth",
-                "compare",
-                "change",
-            )
-        )
-    ):
-        return """
-        SELECT
-            SUM(
-                CASE
-                    WHEN strftime('%m', date) = '06'
-                    THEN revenue
-                    ELSE 0
-                END
-            ) AS june_revenue,
-            SUM(
-                CASE
-                    WHEN strftime('%m', date) = '07'
-                    THEN revenue
-                    ELSE 0
-                END
-            ) AS july_revenue
-        FROM sales
-        """.strip()
-
-    # ---------------------------------------------------------
-    # July average revenue per sale
-    # ---------------------------------------------------------
-    if (
-        "july" in q
-        and "revenue" in q
-        and any(word in q for word in ("average", "avg", "mean"))
-    ):
-        return """
-        SELECT
-            AVG(revenue) AS average_revenue_per_sale
-        FROM sales
-        WHERE strftime('%m', date) = '07'
-        """.strip()
-
-    # ---------------------------------------------------------
-    # July revenue
-    # ---------------------------------------------------------
-    if "july" in q and "revenue" in q:
-        return """
-        SELECT
-            SUM(revenue) AS july_revenue
-        FROM sales
-        WHERE strftime('%m', date) = '07'
-        """.strip()
-
-    # ---------------------------------------------------------
-    # June revenue
-    # ---------------------------------------------------------
-    if "june" in q and "revenue" in q:
-        return """
-        SELECT
-            SUM(revenue) AS june_revenue
-        FROM sales
-        WHERE strftime('%m', date) = '06'
-        """.strip()
-
-    # ---------------------------------------------------------
-    # Inventory cost increase/comparison
-    # ---------------------------------------------------------
-    if (
-        "inventory" in q
-        and "cost" in q
-        and "july" in q
-        and any(
-            word in q
-            for word in (
-                "increase",
-                "increased",
-                "growth",
-                "change",
-                "compare",
-                "comparison",
-                "why",
-            )
-        )
-    ):
-        return """
-        SELECT
-            SUM(
-                CASE
-                    WHEN strftime('%m', date) = '06'
-                    THEN total_cost
-                    ELSE 0
-                END
-            ) AS june_inventory_cost,
-            SUM(
-                CASE
-                    WHEN strftime('%m', date) = '07'
-                    THEN total_cost
-                    ELSE 0
-                END
-            ) AS july_inventory_cost
-        FROM inventory
-        """.strip()
-
-    # ---------------------------------------------------------
-    # July inventory cost
-    # ---------------------------------------------------------
-    if (
-        "inventory" in q
-        and "cost" in q
-        and "july" in q
-    ):
-        return """
-        SELECT
-            SUM(total_cost) AS july_inventory_cost
-        FROM inventory
-        WHERE strftime('%m', date) = '07'
-        """.strip()
-
-    # ---------------------------------------------------------
-    # June inventory cost
-    # ---------------------------------------------------------
-    if (
-        "inventory" in q
-        and "cost" in q
-        and "june" in q
-    ):
-        return """
-        SELECT
-            SUM(total_cost) AS june_inventory_cost
-        FROM inventory
-        WHERE strftime('%m', date) = '06'
-        """.strip()
-
-    # ---------------------------------------------------------
-    # General inventory summary
-    # ---------------------------------------------------------
-    if (
-        "inventory" in q
-        and any(
-            phrase in q
-            for phrase in (
-                "summary",
-                "summarize",
-                "overview",
-                "inventory levels",
-                "stock levels",
-                "how much inventory",
-            )
-        )
-        and "cost" not in q
-        and "june" not in q
-        and "july" not in q
-    ):
-        return """
-        SELECT
-            COUNT(*) AS inventory_records,
-            COUNT(DISTINCT product_id) AS distinct_products,
-            SUM(quantity) AS total_recorded_quantity,
-            SUM(total_cost) AS total_recorded_cost
-        FROM inventory
-        """.strip()
-
-    return None
+def determine_plan(reading: Reading) -> List[str]:
+    """Return the tools to run for a question that has been read."""
+    return list(reading.tools)

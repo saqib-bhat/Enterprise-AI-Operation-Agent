@@ -49,7 +49,7 @@ def test_trend_analysis_routing(monkeypatch):
     assert st["tool_results"]["data_analysis"]["success"] is True
     assert st["verification_result"]["ok"] is True
     assert st["final_answer"]
-    assert "Data Analysis:" in st["final_answer"]
+    assert "- 2025-07: $238,493.09 (+7.49%)" in st["final_answer"]
 
 
 def test_trend_analysis_routing_with_production_planner(monkeypatch):

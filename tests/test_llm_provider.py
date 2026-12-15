@@ -149,7 +149,7 @@ def test_response_generation_remains_provider_agnostic(monkeypatch):
     assert "Evidence" in result
     assert "Limitations" in result
 
-    assert "july_revenue: 470884.04" in result["Answer"] or "mocked" in result["Answer"].lower()
+    assert "470,884.04" not in result["Answer"]  # no checked query backs this figure
 
 
 def test_groq_provider_401_is_authentication_failure():

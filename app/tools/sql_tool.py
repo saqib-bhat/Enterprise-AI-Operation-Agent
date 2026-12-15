@@ -4,7 +4,7 @@ import os
 import sqlite3
 import time
 from pathlib import Path
-from typing import Any, Dict
+from typing import Any, Dict, Sequence
 
 from app.config import settings
 
@@ -47,7 +47,9 @@ def _authorize(action: int, arg1: str | None, arg2: str | None,
     return sqlite3.SQLITE_OK
 
 
-def execute_select(query: str, database_url: str | None = None) -> Dict[str, Any]:
+def execute_select(
+    query: str, database_url: str | None = None, params: Sequence[Any] = (),
+) -> Dict[str, Any]:
     """Execute one bounded, read-only SQLite query against approved business tables."""
     if not isinstance(query, str) or not query.strip():
         return {"success": False, "error": "Query must be a non-empty string"}
@@ -64,7 +66,7 @@ def execute_select(query: str, database_url: str | None = None) -> Dict[str, Any
         conn.execute("PRAGMA query_only = ON")
         conn.set_authorizer(_authorize)
         conn.set_progress_handler(lambda: int(time.monotonic() >= deadline), 1000)
-        cursor = conn.execute(query)
+        cursor = conn.execute(query, params)
         columns = [item[0] for item in (cursor.description or [])]
         rows = cursor.fetchmany(settings.sql_max_rows + 1)
         if time.monotonic() >= deadline:

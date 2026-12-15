@@ -1,21 +1,13 @@
-from app.tools.data_analysis_tool import groupby_aggregate, compare_periods, trend_by_period
+from app.agent.query_spec import QuerySpec
+from app.tools.data_analysis_tool import trend
 
 
-def test_groupby_aggregate():
-    res = groupby_aggregate('sales', ['category'], {'revenue': 'sum'})
-    assert res['success'] is True
-    assert isinstance(res['data'], list)
+def test_trend_gives_each_month_and_its_change():
+    result = trend(QuerySpec.model_validate({"metrics": ["revenue"], "group_by": ["month"]}))
 
-
-def test_compare_periods():
-    # compare June 2026 vs July 2026 revenue
-    res = compare_periods('sales', 'date', '2026-06-01', '2026-06-30', '2026-07-01', '2026-07-31', 'revenue')
-    assert res['success'] is True
-    assert 'period_a' in res and 'period_b' in res
-
-
-def test_trend_by_period():
-    res = trend_by_period('sales', 'date', 'revenue', freq='ME')
-    assert res['success'] is True
-    assert isinstance(res['data'], list)
-    assert all(row['value'] == round(row['value'], 2) for row in res['data'])
+    assert result["success"] is True
+    rows = {row["month"]: row for row in result["data"]}
+    assert len(rows) == 24
+    assert rows["2025-01"]["percent_change"] is None
+    assert round(rows["2025-07"]["revenue"], 2) == 238493.09
+    assert round(rows["2025-07"]["percent_change"], 2) == 7.49

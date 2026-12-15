@@ -6,6 +6,8 @@ from enum import Enum
 from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.agent.query_spec import QuerySpec
+
 
 class ToolRisk(str, Enum):
     READ_ONLY = "read_only"
@@ -36,6 +38,7 @@ class CalculatorOperationInput(BaseModel):
         "ratio", "growth_rate", "percentage_of",
     ]
     args: list[float | int] = Field(default_factory=list, max_length=8)
+    label: str | None = Field(default=None, max_length=200)
     model_config = ConfigDict(extra="forbid")
 
 
@@ -44,19 +47,8 @@ class CalculatorToolInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
-class AnalysisParameters(BaseModel):
-    operation: Literal["trend", "groupby"] = "groupby"
-    source: Literal["sales", "inventory"] = "sales"
-    date_column: Literal["date"] = "date"
-    metric: Literal["revenue", "total_cost", "quantity"] = "revenue"
-    freq: Literal["ME", "M", "D", "W", "Q"] = "ME"
-    group_by: list[Literal["category", "product_id", "order_id", "vendor_id"]] = Field(default_factory=list, max_length=8)
-    aggregations: dict[Literal["revenue", "total_cost", "quantity"], Literal["sum", "mean", "min", "max", "count"]] = Field(default_factory=dict, max_length=8)
-    model_config = ConfigDict(extra="forbid")
-
-
 class AnalysisToolInput(BaseModel):
-    params: AnalysisParameters = Field(default_factory=AnalysisParameters)
+    spec: QuerySpec
     model_config = ConfigDict(extra="forbid")
 
 

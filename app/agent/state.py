@@ -15,11 +15,12 @@ class AgentState(TypedDict, total=False):
 
     # Tool execution
     tool_results: Dict[str, Any]
+    query_spec: Optional[Dict[str, Any]]
     sql_query: Optional[str]
+    sql_params: List[Any]
     sql_results: Any
     calc_ops: List[Dict[str, Any]]
     calculations: Dict[str, Any]
-    analysis_params: Dict[str, Any]
     retrieved_documents: List[Dict[str, Any]]
 
     # Evidence and verification
@@ -27,6 +28,10 @@ class AgentState(TypedDict, total=False):
     verification_result: Dict[str, Any]
 
     # Final response
+    notes: List[str]
+    refusal: Optional[str]
+    data_answer: Optional[str]
+    document_answer: Optional[str]
     final_answer: Optional[str]
     final_response: Optional[Dict[str, Any]]
 
@@ -56,11 +61,12 @@ def make_initial_state(query: str) -> AgentState:
 
         # Tool state
         tool_results={},
+        query_spec=None,
         sql_query=None,
+        sql_params=[],
         sql_results=None,
         calc_ops=[],
         calculations={},
-        analysis_params={},
         retrieved_documents=[],
 
         # Verification
@@ -68,6 +74,10 @@ def make_initial_state(query: str) -> AgentState:
         verification_result={},
 
         # Response
+        notes=[],
+        refusal=None,
+        data_answer=None,
+        document_answer=None,
         final_answer=None,
         final_response=None,
 

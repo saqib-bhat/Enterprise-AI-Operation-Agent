@@ -7,7 +7,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     llm_provider: Literal["mock", "groq"] = "mock"
     groq_api_key: str | None = None
-    groq_model: str = "llama-3.1-8b-instant"
+    groq_model: str = "openai/gpt-oss-20b"
     api_url: str = "http://127.0.0.1:8000"
     approval_database_url: str = "sqlite:///./data/approvals.db"
     approval_api_token: str | None = None

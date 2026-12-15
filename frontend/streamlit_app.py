@@ -1,6 +1,5 @@
 
 import os
-import re
 
 import httpx
 import streamlit as st
@@ -92,180 +91,32 @@ def make_table(columns, rows):
     return formatted_rows
 
 
-def get_sql_evidence(evidence):
-    """Find structured SQL results in the API evidence."""
-    for item in evidence:
-        if (
-            isinstance(item, dict)
-            and str(item.get("source", "")).lower() == "sql"
-        ):
-            columns = item.get("columns") or []
-            rows = item.get("rows") or []
-
-            if columns and rows:
-                return item
-
-    return None
-
-
 # ---------------------------------------------------------
 # Answer rendering
 # ---------------------------------------------------------
-def render_sql_answer(item):
-    """Render structured SQL output directly in the Answer section."""
-    columns = item.get("columns") or []
-    rows = item.get("rows") or []
-
-    if not columns or not rows:
-        st.info(
-            item.get(
-                "summary",
-                "The SQL tool did not return tabular results.",
-            )
-        )
-        return
-
-    # Single-row aggregate results are easier to read as Metric / Value.
-    if len(rows) == 1 and isinstance(rows[0], (list, tuple)):
-        table_rows = [
-            {
-                "Metric": format_label(column),
-                "Value": format_value(value, column),
-            }
-            for column, value in zip(columns, rows[0])
-        ]
-
-        st.dataframe(
-            table_rows,
-            hide_index=True,
-            width="stretch",
-        )
-
-    else:
-        # Trends and multi-row results retain their column structure.
-        table_rows = make_table(columns, rows)
-
-        if table_rows:
-            st.dataframe(
-                table_rows,
-                hide_index=True,
-                width="stretch",
-            )
-        else:
-            st.info("The SQL result could not be converted into a table.")
-
-    row_count = item.get("row_count")
-    if row_count is not None:
-        st.caption(f"Rows returned: {row_count:,}")
+def as_markdown(text):
+    """Escape dollar signs, because Streamlit reads the text between two of them as a formula."""
+    return str(text).replace("$", "\\$")
 
 
-def render_answer(answer, evidence, tools_used):
-    """Choose the clearest answer format based on available results."""
-    sql_item = get_sql_evidence(evidence)
-
-    if sql_item:
-        st.markdown("**Structured results**")
-        render_sql_answer(sql_item)
-
-        # Keep a separate textual explanation for combined analysis results.
-        # Avoid repeating a SQL fallback summary that merely lists table values.
-        uses_analysis = any(
-            str(tool).lower() == "data_analysis"
-            for tool in tools_used
-        )
-
-        if uses_analysis and answer:
-            normalized_answer = str(answer).strip()
-            if (
-                normalized_answer
-                and not normalized_answer.lower().startswith(
-                    "based on sql data:"
-                )
-            ):
-                st.markdown("**Analysis**")
-                st.markdown(normalized_answer)
-
-        return
-
-    # For document and policy questions, show the complete answer supplied
-    # by the backend. Do not truncate it in the frontend.
-    if answer:
-        st.markdown(str(answer))
-    else:
+def render_answer(answer, evidence):
+    """Show the answer text, then the full table when there are several rows."""
+    if not answer:
         st.info("No answer text was returned by the backend.")
+        return
+    st.markdown(as_markdown(answer))
+    for item in evidence or []:
+        if isinstance(item, dict) and len(item.get("rows") or []) > 1:
+            st.dataframe(make_table(item["columns"], item["rows"]), hide_index=True, width="stretch")
 
 
 # ---------------------------------------------------------
 # Evidence rendering
 # ---------------------------------------------------------
 
-def clean_evidence_text(value, max_chars=900):
-    """Validate evidence without altering source wording or boundaries."""
-    if not isinstance(value, str):
-        return ""
-
-    text = value.strip()
-    if not text or len(text) > max_chars:
-        return ""
-
-    if text.casefold() in {
-        "emergency restocking",
-        "escalation and emergency restocking",
-        "purchase approval",
-        "reorder thresholds",
-        "stock variance and reconciliation",
-        "inventory governance",
-        "purpose and scope",
-    }:
-        return ""
-
-    # Reject snippets that appear to be flattened warehouse or numeric tables.
-    table_markers = (
-        "current warehouse position",
-        "warehouse recorded quantity recorded cost",
-    )
-    if any(marker in text.lower() for marker in table_markers):
-        return ""
-
-    compact = re.sub(r"\s+", "", text)
-    digit_count = sum(character.isdigit() for character in compact)
-    alpha_count = sum(character.isalpha() for character in compact)
-
-    if len(compact) > 30 and digit_count > alpha_count:
-        return ""
-
-    # Malformed source is hidden, not heuristically repaired for display.
-    if re.search(
-        r"\b(?=[A-Za-z]{20,}\b)[A-Za-z]*(?:and|with|the|for|before|"
-        r"after|from|source|policy)[A-Za-z]*\b",
-        text,
-        flags=re.IGNORECASE,
-    ) or re.search(r"(?<=[,.;!?])(?=[A-Za-z])", text):
-        return ""
-
-    # Detect concatenated table values such as RawMaterials39248,751.
-    concatenated_tokens = re.findall(
-        r"\b[A-Za-z]{3,}\d{3,}[A-Za-z]?",
-        text,
-    )
-    if len(concatenated_tokens) >= 2:
-        return ""
-
-    return text
-
-
-
 def get_evidence_content(item):
-    """Return the first usable text excerpt from an evidence record."""
-    if not isinstance(item, dict):
-        return ""
-
-    for field in ("excerpt", "text", "content", "summary"):
-        cleaned = clean_evidence_text(item.get(field))
-        if cleaned:
-            return cleaned
-
-    return ""
+    """Return the quoted text or the description of an evidence record."""
+    return str(item.get("excerpt") or item.get("summary") or "").strip()
 
 
 def evidence_is_displayable(item):
@@ -320,9 +171,8 @@ def render_evidence(evidence):
             # SQL output is already shown in the Answer section. Show metadata
             # here instead of duplicating the full table.
             if source == "sql":
-                summary = clean_evidence_text(item.get("summary"))
-                if summary:
-                    st.write(summary)
+                if get_evidence_content(item):
+                    st.markdown(as_markdown(get_evidence_content(item)))
 
                 row_count = item.get("row_count")
                 if row_count is not None:
@@ -340,7 +190,7 @@ def render_evidence(evidence):
             # visibly corrupted excerpts.
             content = get_evidence_content(item)
             if content:
-                st.markdown(content)
+                st.markdown(as_markdown(content))
             else:
                 columns = item.get("columns") or []
                 rows = item.get("rows") or []
@@ -352,6 +202,9 @@ def render_evidence(evidence):
                             hide_index=True,
                             width="stretch",
                         )
+
+            if item.get("section"):
+                st.caption(f"Section: {item['section']}")
 
             page = item.get("page")
             if page is not None:
@@ -516,7 +369,6 @@ if submitted:
             render_answer(
                 answer=answer,
                 evidence=evidence,
-                tools_used=tools_used,
             )
 
             if tools_used:
@@ -538,8 +390,7 @@ if submitted:
                 st.success("Answer passed verification.")
             else:
                 st.warning(
-                    "The answer could not be fully verified. "
-                    "Review the evidence before relying on it."
+                    "No verified answer is available for this question."
                 )
 
             attempts = verification.get("attempts")

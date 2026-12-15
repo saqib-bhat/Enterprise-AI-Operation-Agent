@@ -60,7 +60,7 @@ class GroqProvider(LLMProvider):
     def __init__(
         self,
         api_key: Optional[str],
-        model: str = "llama-3.1-8b-instant",
+        model: str = "openai/gpt-oss-20b",
         timeout: float | None = None,
         max_retries: int | None = None,
         max_output_tokens: int | None = None,
@@ -115,7 +115,10 @@ class GroqProvider(LLMProvider):
             ],
             **{k: v for k, v in kwargs.items() if k not in {"stream"}},
         }
-        payload.setdefault("max_tokens", self.max_output_tokens)
+        payload.setdefault("max_completion_tokens", self.max_output_tokens)
+        if self.model.startswith("openai/gpt-oss"):
+            # Only these models accept an effort level. Reasoning tokens count towards the limit above.
+            payload.setdefault("reasoning_effort", "low")
 
         # Execute the HTTP request. Transport-level failures (DNS, connection
         # errors, timeouts) are logged internally and surfaced as a safe,

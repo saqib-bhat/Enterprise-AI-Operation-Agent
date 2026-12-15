@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from typing import Dict, Any, List
-import re
 import uuid
 import logging
 import copy
@@ -14,6 +13,7 @@ from app.tools import (
     data_analysis_tool,
 )
 from app.agent.contracts import ExecutionStatus, TOOL_DEFINITIONS, ToolExecutionRecord
+from app.agent.query_spec import METRICS, QuerySpec
 from app.config import settings
 from app.observability import request_id_var
 
@@ -23,6 +23,31 @@ try:
     from app.rag import retrieval as rag_tool
 except Exception:
     rag_tool = None  # type: ignore[assignment]
+
+
+def _comparison_operations(spec: Any, sql_results: Any) -> List[Dict[str, Any]]:
+    """Turn the rows of two compared periods into percentage-change calculations."""
+    if not spec or not isinstance(sql_results, dict) or not sql_results.get("success"):
+        return []
+    query = QuerySpec.model_validate(spec)
+    rows = [dict(zip(sql_results["columns"], row)) for row in sql_results["rows"]]
+    by_key = {(row.get("period"), *(row[name] for name in query.group_by)): row for row in rows}
+    groups = list(dict.fromkeys(key[1:] for key in by_key))
+    operations = []
+    for first, second in query.pairs:
+        before, after = query.periods[first].label, query.periods[second].label
+        for group in groups:
+            old, new = by_key.get((before, *group), {}), by_key.get((after, *group), {})
+            for metric in query.metrics:
+                if old.get(metric) and new.get(metric) is not None:
+                    label = [f"{before} to {after}", *map(str, group)]
+                    if len(query.metrics) > 1:
+                        label.append(METRICS[metric].label)
+                    operations.append({
+                        "op": "percentage_change", "args": [old[metric], new[metric]],
+                        "label": ", ".join(label), "metric": metric,
+                    })
+    return operations
 
 
 def _execute_tools_unbounded(
@@ -54,6 +79,7 @@ def _execute_tools_unbounded(
                 result = sql_tool.execute_select(
                     query,
                     None,
+                    state.get("sql_params") or (),
                 )
 
             results["sql"] = result
@@ -97,127 +123,68 @@ def _execute_tools_unbounded(
         # ---------------------------------------------------------
         elif tool == "calculator":
 
-            operations = state.get("calc_ops", [])
-
-                        # Parse direct percentage-of questions such as:
-            # "What is 15% of 470884.04?"
-            if not operations:
-                user_query = state.get("user_query", "")
-
-                match = re.search(
-                    r"(\d+(?:\.\d+)?)\s*%\s*of\s*\$?\s*([\d,]+(?:\.\d+)?)",
-                    user_query,
-                    re.IGNORECASE,
-                )
-
-                if match:
-                    percentage = float(match.group(1))
-                    value = float(match.group(2).replace(",", ""))
-
-                    operations = [
-                        {
-                            "op": "percentage_of",
-                            "args": [
-                                percentage,
-                                value,
-                            ],
-                        }
-                    ]
-
-                    state["calc_ops"] = operations
-
-            # For the June → July percentage question, construct the
-            # calculator operation from the SQL result.
-            if not operations:
-                sql_result = state.get(
-                    "sql_results",
-                    {},
-                )
-
-                if (
-                    isinstance(sql_result, dict)
-                    and sql_result.get("success")
-                    and sql_result.get("rows")
-                ):
-                    row = sql_result["rows"][0]
-                    columns = sql_result.get("columns", [])
-
-                    if (
-                        "june_revenue" in columns
-                        and "july_revenue" in columns
-                    ):
-                        june_index = columns.index("june_revenue")
-                        july_index = columns.index("july_revenue")
-
-                        operations = [
-                            {
-                                "op": "percentage_change",
-                                "args": [
-                                    row[june_index],
-                                    row[july_index],
-                                ],
-                            }
-                        ]
-
-                        state["calc_ops"] = operations
+            operations = state.get("calc_ops") or _comparison_operations(
+                state.get("query_spec"), state.get("sql_results"))
+            state["calc_ops"] = operations
 
             calculator_results: Dict[str, Any] = {}
 
             for operation in operations:
                 name = operation.get("op")
                 args = operation.get("args", [])
+                label = str(operation.get("label") or name)
 
                 try:
                     if name == "percentage_change":
-                        calculator_results[name] = (
+                        calculator_results[label] = (
                             calculator_tool.percentage_change(
                                 *args
                             )
                         )
 
                     elif name == "percentage_difference":
-                        calculator_results[name] = (
+                        calculator_results[label] = (
                             calculator_tool.percentage_difference(
                                 *args
                             )
                         )
 
                     elif name == "total":
-                        calculator_results[name] = (
+                        calculator_results[label] = (
                             calculator_tool.total(
                                 args
                             )
                         )
 
                     elif name == "average":
-                        calculator_results[name] = (
+                        calculator_results[label] = (
                             calculator_tool.average(
                                 args
                             )
                         )
 
                     elif name == "ratio":
-                        calculator_results[name] = (
+                        calculator_results[label] = (
                             calculator_tool.ratio(
                                 *args
                             )
                         )
 
                     elif name == "growth_rate":
-                        calculator_results[name] = (
+                        calculator_results[label] = (
                             calculator_tool.growth_rate(
                                 *args
                             )
                         )
                     elif name == "percentage_of":
-                        calculator_results[name] = (
+                        calculator_results[label] = (
                             calculator_tool.percentage_of(
                                 *args
                             )
                         )
 
                     else:
-                        calculator_results[name] = {
+                        calculator_results[label] = {
                             "success": False,
                             "error": (
                                 f"Unsupported calculator operation: "
@@ -226,7 +193,7 @@ def _execute_tools_unbounded(
                         }
 
                 except Exception as exc:
-                    calculator_results[name] = {
+                    calculator_results[label] = {
                         "success": False,
                         "error": str(exc),
                     }
@@ -239,25 +206,7 @@ def _execute_tools_unbounded(
         # ---------------------------------------------------------
         elif tool == "data_analysis":
 
-            params = state.get(
-                "analysis_params",
-                {},
-            )
-
-            source = params.get("source", "sales")
-            if params.get("operation") == "trend":
-                result = data_analysis_tool.trend_by_period(
-                    source,
-                    params.get("date_column", "date"),
-                    params.get("metric", "revenue"),
-                    params.get("freq", "ME"),
-                )
-            else:
-                result = data_analysis_tool.groupby_aggregate(
-                    source,
-                    params.get("group_by", []),
-                    params.get("aggregations", {}),
-                )
+            result = data_analysis_tool.trend(QuerySpec.model_validate(state.get("query_spec")))
 
             results["data_analysis"] = result
 
@@ -304,7 +253,7 @@ def execute_tools(tools: List[str], state: Dict[str, Any]) -> Dict[str, Any]:
                 "sql": {"query": state.get("sql_query")},
                 "rag": {"query": state.get("user_query", "")},
                 "calculator": {"operations": state.get("calc_ops", [])},
-                "data_analysis": {"params": state.get("analysis_params", {})},
+                "data_analysis": {"spec": state.get("query_spec")},
             }[tool]
             try:
                 definition.input_schema.model_validate(raw_input)
@@ -360,9 +309,7 @@ def execute_tools(tools: List[str], state: Dict[str, Any]) -> Dict[str, Any]:
                                     if isinstance(item, dict)],
             })
         else:
-            params = state.get("analysis_params", {})
-            summary["input_fields"] = ["params"]
-            summary["parameter_names"] = sorted(params.keys()) if isinstance(params, dict) else []
+            summary["input_fields"] = ["spec"]
         record = ToolExecutionRecord(
             execution_id=execution_id,
             request_id=None if request_id_var.get() == "-" else request_id_var.get(),
