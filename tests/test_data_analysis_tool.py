@@ -18,3 +18,4 @@ def test_trend_by_period():
     res = trend_by_period('sales', 'date', 'revenue', freq='ME')
     assert res['success'] is True
     assert isinstance(res['data'], list)
+    assert all(row['value'] == round(row['value'], 2) for row in res['data'])

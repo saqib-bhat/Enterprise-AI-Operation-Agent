@@ -1,25 +1,17 @@
 FROM python:3.12-slim
 
+COPY --from=ghcr.io/astral-sh/uv:0.13.15 /uv /bin/uv
+
 WORKDIR /app
 
-COPY requirements.txt .
-
-# Install CPU-only PyTorch first.
-# This prevents sentence-transformers from pulling CUDA/NVIDIA packages.
-RUN pip install --no-cache-dir \
-    torch==2.3.1 \
-    --index-url https://download.pytorch.org/whl/cpu
-
-# Install the remaining application dependencies.
-RUN pip install --no-cache-dir -r requirements.txt
+COPY pyproject.toml uv.lock ./
+RUN uv sync --locked --no-default-groups --no-cache
+ENV PATH="/app/.venv/bin:$PATH"
 
 COPY app ./app
 COPY data ./data
 COPY vector_store ./vector_store
-COPY frontend ./frontend
 COPY scripts ./scripts
-COPY .env.example ./.env.example
-COPY README.md ./README.md
 
 EXPOSE 8000
 

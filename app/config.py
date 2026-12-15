@@ -1,4 +1,3 @@
-from pathlib import Path
 from typing import Literal
 
 from pydantic import Field
@@ -15,7 +14,6 @@ class Settings(BaseSettings):
     approval_submit_token: str | None = None
     database_url: str = "sqlite:///./data/operations.db"
     vector_store_path: str = "./vector_store"
-    mlflow_enabled: bool = False
     log_level: Literal["CRITICAL", "ERROR", "WARNING", "INFO", "DEBUG"] = "INFO"
     log_format: Literal["json", "text"] = "json"
     max_llm_requests_per_session: int = 10
@@ -28,8 +26,8 @@ class Settings(BaseSettings):
     agent_max_steps: int = Field(default=8, ge=1, le=32)
     tool_execution_timeout: float = Field(default=60.0, gt=0, le=300)
 
-    # pydantic-settings v1+ config
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
+    # Ignore unknown keys so an .env file with a removed setting still loads.
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
 
 settings = Settings()

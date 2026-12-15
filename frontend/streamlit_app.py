@@ -138,7 +138,7 @@ def render_sql_answer(item):
         st.dataframe(
             table_rows,
             hide_index=True,
-            use_container_width=True,
+            width="stretch",
         )
 
     else:
@@ -149,7 +149,7 @@ def render_sql_answer(item):
             st.dataframe(
                 table_rows,
                 hide_index=True,
-                use_container_width=True,
+                width="stretch",
             )
         else:
             st.info("The SQL result could not be converted into a table.")
@@ -350,7 +350,7 @@ def render_evidence(evidence):
                         st.dataframe(
                             table_rows,
                             hide_index=True,
-                            use_container_width=True,
+                            width="stretch",
                         )
 
             page = item.get("page")
@@ -430,7 +430,7 @@ with st.form("question_form"):
     submitted = st.form_submit_button(
         "Submit question",
         type="primary",
-        use_container_width=True,
+        width="stretch",
     )
 
 

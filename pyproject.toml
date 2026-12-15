@@ -1,0 +1,72 @@
+[project]
+name = "enterprise-ai-operations-agent"
+version = "0.1.0"
+description = "Answers business questions with SQL analytics and policy documents, with evidence and verification"
+readme = "README.md"
+requires-python = "==3.12.*"
+dependencies = [
+    "faiss-cpu>=1.15",
+    "fastapi>=0.130",
+    "langgraph>=1.0",
+    "numpy>=2.0",
+    "pandas>=2.2.3",
+    "pydantic>=2.9",
+    "pydantic-settings>=2.15",
+    "pypdf>=7.0",
+    "reportlab>=4.4",
+    "requests>=2.34",
+    "sentence-transformers>=5.0",
+    "sqlalchemy>=2.0.35",
+    "torch>=2.8",
+    "uvicorn[standard]>=0.40",
+]
+
+[dependency-groups]
+frontend = [
+    "httpx>=0.28",
+    "streamlit>=1.54",
+]
+dev = [
+    "httpx>=0.28",
+    "mypy>=1.18",
+    "pandas-stubs>=2.2",
+    "pytest>=8.4",
+    "ruff>=0.14",
+    "types-requests>=2.32",
+]
+
+[tool.uv]
+package = false
+
+# The default PyPI build of torch pulls in CUDA libraries on Linux.
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]
+
+# These scripts add the repository root to sys.path before importing app.
+[tool.ruff.lint.per-file-ignores]
+"scripts/*.py" = ["E402"]
+
+[tool.mypy]
+python_version = "3.12"
+files = ["app", "scripts"]
+ignore_missing_imports = true
+
+# LangGraph passes AgentState, a TypedDict, to helpers that take a plain dict.
+[[tool.mypy.overrides]]
+module = "app.agent.graph"
+disable_error_code = ["arg-type", "index", "return-value"]

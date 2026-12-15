@@ -1,7 +1,6 @@
 from __future__ import annotations
 from typing import Any, Dict, List
 from pathlib import Path
-from datetime import datetime
 
 
 DATA_FILES = {
@@ -88,7 +87,7 @@ def trend_by_period(source: str, date_column: str, metric: str, freq: str = "ME"
         if date_column not in df.columns or metric not in df.columns:
             return {"success": False, "error": "Required columns not found"}
         df[date_column] = pd.to_datetime(df[date_column])
-        ts = df.set_index(date_column).resample(freq)[metric].sum()
+        ts = df.set_index(date_column).resample(freq)[metric].sum().round(2)
         # compute pct change
         pct = ts.pct_change().fillna(0)
         result = []
