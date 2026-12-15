@@ -1,7 +1,5 @@
 from __future__ import annotations
-from typing import Iterable, List
 from sqlalchemy import select
-from sqlalchemy.exc import IntegrityError
 from .connection import get_engine, get_session
 from .models import Base, Vendor, Sale, Inventory
 from pathlib import Path

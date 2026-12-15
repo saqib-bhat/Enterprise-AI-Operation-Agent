@@ -7,9 +7,7 @@ if str(ROOT) not in sys.path:
 from app.rag.ingestion import ingest_documents
 from app.rag.chunking import chunk_documents
 from app.rag.embeddings import embed_texts
-from app.rag.vector_store import build_index, save_index, load_index, index_exists
-import json
-import os
+from app.rag.vector_store import build_index, save_index
 
 
 def ensure_documents_exist():

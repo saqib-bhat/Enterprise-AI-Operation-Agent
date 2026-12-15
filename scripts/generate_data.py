@@ -1,5 +1,4 @@
 import csv
-import math
 import random
 from datetime import date, timedelta
 from pathlib import Path
@@ -83,7 +82,6 @@ def month_index(row_date: date) -> int:
 
 def generate_sales(vendors):
     rows = []
-    product_lookup = {p[0]: p for p in PRODUCTS}
     for order_idx in range(1, SALES_ROWS + 1):
         order_date = random_date(START_DATE, END_DATE)
         product_id, product_name, category, base_price, base_cost = random.choice(PRODUCTS)

@@ -100,7 +100,7 @@ class GroqProvider(LLMProvider):
         # Lazy import to avoid pulling heavy deps during tests that use MockProvider
         try:
             import requests
-        except Exception as e:
+        except Exception:
             raise ProviderError("dependency_missing", "Groq provider dependency is unavailable") from None
 
         headers = {
@@ -138,6 +138,9 @@ class GroqProvider(LLMProvider):
             if status_code not in (429, 500, 502, 503, 504) or attempt >= self.max_retries:
                 break
             time.sleep(min(0.1 * (2 ** attempt), 0.5))
+
+        if resp is None:
+            raise ProviderError("network", "Groq API request failed: network error")
 
         status = getattr(resp, "status_code", None)
         safe_error = self._classify_error(status)

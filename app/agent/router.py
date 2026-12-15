@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import List, Dict, Any
+from typing import List
 from app.config import settings
 
 ALLOWED_TOOLS = {"sql", "rag", "calculator", "data_analysis"}

@@ -1,8 +1,5 @@
-import tempfile
-import os
 from pathlib import Path
 import sqlite3
-import pytest
 
 
 def test_database_initialization_creates_db(tmp_path, monkeypatch):

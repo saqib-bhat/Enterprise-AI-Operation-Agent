@@ -4,7 +4,7 @@ This module defines a small set of representative test cases covering
 different tool routing scenarios for deterministic evaluation.
 """
 
-from typing import Dict, List, Any
+from typing import List
 
 
 class EvaluationCase:

@@ -254,12 +254,7 @@ def determine_plan(user_query: str) -> List[str]:
             plan.append("calculator")
 
         # Remove duplicates while preserving order.
-        seen = set()
-        return [
-            tool
-            for tool in plan
-            if not (tool in seen or seen.add(tool))
-        ]
+        return list(dict.fromkeys(plan))
 
     # ---------------------------------------------------------
     # Production / LLM mode
@@ -420,12 +415,7 @@ def determine_plan(user_query: str) -> List[str]:
             tools.append("calculator")
 
     # Remove duplicates while preserving order.
-    seen = set()
-    return [
-        tool
-        for tool in tools
-        if not (tool in seen or seen.add(tool))
-    ]
+    return list(dict.fromkeys(tools))
 
 
 def generate_sql_query(user_query: str) -> str | None:

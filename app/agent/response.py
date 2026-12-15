@@ -195,9 +195,9 @@ def _build_sql_summary(sql_results: Dict[str, Any]) -> str:
     summaries = []
     for row in rows:
         if isinstance(row, dict):
-            pairs = row.items()
+            pairs = list(row.items())
         elif isinstance(row, (list, tuple)):
-            pairs = zip(columns, row)
+            pairs = list(zip(columns, row))
         else:
             continue
 
@@ -536,6 +536,7 @@ def _build_policy_answer(
             "clear approval threshold to confirm the required amount."
         )
 
+    keywords: tuple[str, ...]
     if asks_emergency:
         keywords = (
             "emergency restock",

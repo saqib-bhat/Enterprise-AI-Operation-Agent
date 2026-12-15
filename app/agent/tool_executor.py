@@ -20,12 +20,9 @@ from app.observability import request_id_var
 logger = logging.getLogger(__name__)
 
 try:
-    from app.tools import rag_tool
+    from app.rag import retrieval as rag_tool
 except Exception:
-    try:
-        from app.rag import retrieval as rag_tool
-    except Exception:
-        rag_tool = None
+    rag_tool = None  # type: ignore[assignment]
 
 
 def _execute_tools_unbounded(
@@ -351,7 +348,7 @@ def execute_tools(tools: List[str], state: Dict[str, Any]) -> Dict[str, Any]:
         query = state.get("sql_query") if tool == "sql" else (
             state.get("user_query") if tool == "rag" else None
         )
-        summary = {"input_fields": [], "query_length": len(query) if isinstance(query, str) else None}
+        summary: Dict[str, Any] = {"input_fields": [], "query_length": len(query) if isinstance(query, str) else None}
         if tool in {"sql", "rag"}:
             summary["input_fields"] = ["query"]
         elif tool == "calculator":

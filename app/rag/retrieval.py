@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from typing import Dict, Any
 
-import numpy as np
 
 from .embeddings import embed_texts
 from .vector_store import load_index
@@ -51,12 +50,12 @@ def retrieve(query: str, top_k: int = 3) -> Dict[str, Any]:
         }
 
     # Search FAISS.
-    D, I = index.search(q_emb, top_k)
+    distances, indices = index.search(q_emb, top_k)
 
     results = []
     matched_indices = set()
 
-    for score, idx in zip(D[0], I[0]):
+    for score, idx in zip(distances[0], indices[0]):
 
         if idx < 0 or idx >= len(metadata):
             continue

@@ -1,9 +1,4 @@
 from pathlib import Path
-from app.rag.ingestion import extract_text_from_pdf, ingest_documents
-from app.rag.chunking import chunk_documents
-from app.rag.embeddings import get_model, embed_texts
-from app.rag.vector_store import build_index, save_index, load_index, INDEX_PATH, METADATA_PATH
-from app.rag.retrieval import retrieve
 import os
 import sys
 import json
@@ -25,10 +20,11 @@ def _embedding_model_is_cached() -> bool:
         return False
 
 
-def _run_rag_subprocess(script: str):
+def _run_rag_subprocess(script: str, store: Path):
     root = Path(__file__).resolve().parents[1]
     env = os.environ.copy()
     env['PYTHONPATH'] = str(root)
+    env['VECTOR_STORE_PATH'] = str(store)
     env['HF_HUB_OFFLINE'] = '1'
     env['TRANSFORMERS_OFFLINE'] = '1'
     result = subprocess.run(
@@ -51,6 +47,8 @@ def _run_rag_subprocess(script: str):
 
 
 def test_ingest_and_chunk(tmp_path):
+    if not _embedding_model_is_cached():
+        pytest.skip("SentenceTransformer model is not cached locally; network access is disabled")
     script = r'''
 import json
 from pathlib import Path
@@ -63,12 +61,13 @@ docs = ingest_fn(Path('data/documents'))
 chunks = chunk_documents(docs, chunk_size=50, overlap=10)
 print(json.dumps({'docs': bool(docs), 'chunks': bool(chunks)}))
 '''
-    result = _run_rag_subprocess(script)
+    result = _run_rag_subprocess(script, tmp_path)
     assert result['docs'] is True
     assert result['chunks'] is True
+    assert (tmp_path / 'index.faiss').exists()
 
 
-def test_embeddings_and_faiss():
+def test_embeddings_and_faiss(tmp_path):
     if not _embedding_model_is_cached():
         pytest.skip("SentenceTransformer model is not cached locally; network access is disabled")
     script = r'''
@@ -89,13 +88,13 @@ save_index(index, chunks[:10])
 idx, meta = load_index()
 print(json.dumps({'shape': list(embs.shape), 'idx': idx is not None, 'meta_len': len(meta)}))
 '''
-    result = _run_rag_subprocess(script)
+    result = _run_rag_subprocess(script, tmp_path)
     assert result['shape'][1] == 384
     assert result['idx'] is True
     assert isinstance(result['meta_len'], int)
 
 
-def test_retrieval_and_citations():
+def test_retrieval_and_citations(tmp_path):
     if not _embedding_model_is_cached():
         pytest.skip("SentenceTransformer model is not cached locally; network access is disabled")
     script = r'''
@@ -112,7 +111,7 @@ valid = all(
 )
 print(json.dumps({'success': res.get('success', False), 'results': len(results), 'valid': valid}))
 '''
-    result = _run_rag_subprocess(script)
+    result = _run_rag_subprocess(script, tmp_path)
     assert result['success'] is True
     assert isinstance(result['results'], int)
     assert result['valid'] is True

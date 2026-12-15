@@ -7,7 +7,7 @@ from sqlalchemy import (
     Date,
     MetaData,
 )
-from sqlalchemy.orm import declarative_base
+from sqlalchemy.orm import DeclarativeBase
 
 # Use naming convention for easier migrations later
 convention = {
@@ -18,8 +18,8 @@ convention = {
     "pk": "pk_%(table_name)s",
 }
 
-metadata = MetaData(naming_convention=convention)
-Base = declarative_base(metadata=metadata)
+class Base(DeclarativeBase):
+    metadata = MetaData(naming_convention=convention)
 
 
 class Vendor(Base):

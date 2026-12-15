@@ -1,6 +1,5 @@
 """Tests for the evaluation framework."""
 
-import pytest
 
 from app.config import settings
 from app.evaluation.dataset import (

@@ -4,7 +4,7 @@ This module provides evaluation functions that run the existing LangGraph agent
 and compare its behavior against expected outcomes in a deterministic manner.
 """
 
-from typing import Dict, List, Any, Optional
+from typing import Dict, List, Any
 
 from app.agent.graph import run_graph
 from app.evaluation.dataset import EvaluationCase
@@ -67,7 +67,7 @@ def evaluate_case(case: EvaluationCase) -> Dict[str, Any]:
             "latency": latency,
         }
         
-    except Exception as e:
+    except Exception:
         # Return structured error result
         return {
             "query": case.query,

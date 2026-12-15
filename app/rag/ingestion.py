@@ -86,7 +86,7 @@ def extract_text_from_pdf(path: Path) -> List[Dict]:
 
 def ingest_documents(folder: Path) -> List[Dict]:
     folder = Path(folder)
-    docs = []
+    docs: List[Dict] = []
     if not folder.exists():
         return docs
     for fp in sorted(folder.iterdir()):

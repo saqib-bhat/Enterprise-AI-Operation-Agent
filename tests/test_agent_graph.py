@@ -1,6 +1,5 @@
 from app.agent.graph import build_graph, run_graph
 from app.config import settings
-from app.llm.factory import get_provider
 import app.rag.retrieval as retrieval
 
 

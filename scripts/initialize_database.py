@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from app.database.connection import get_engine, get_session
+from app.database.connection import get_session
 from app.database import repository
 
 

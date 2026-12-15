@@ -7,7 +7,6 @@ from importlib.util import find_spec
 
 from typing import List
 import threading
-import numpy as np
 
 _MODEL = None
 _LOCK = threading.Lock()
