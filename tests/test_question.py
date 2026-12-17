@@ -106,6 +106,13 @@ def test_model_can_read_a_question_the_rules_cannot(monkeypatch):
     assert "language model" in reading.notes[0]
 
 
+def test_model_ranking_of_the_single_best_shows_one_row(monkeypatch):
+    monkeypatch.setattr(planner, "get_provider", lambda: _Model(
+        periods=[YEAR_2025], group_by=["category"], order="desc"))
+    reading = planner.interpret("Which category made the most money in 2025?")
+    assert reading.spec and reading.spec.limit == 1
+
+
 @pytest.mark.parametrize("fields", [
     {"periods": [YEAR_2025]},  # drops Europe
     {"filters": [{"field": "region", "value": "Europe"}]},  # drops the year
@@ -118,3 +125,18 @@ def test_model_reading_that_does_not_fit_the_question_is_refused(monkeypatch, fi
     reading = planner.interpret(UNCLEAR)
     assert reading.spec is None
     assert reading.message
+
+
+@pytest.mark.parametrize("text", [
+    # Readings a live model gave on 17 December 2026. Each answers a different question.
+    "What was the standard deviation of revenue in 2025?",
+    "What was average monthly revenue in 2025?",
+    "What percentage of revenue did Asia Pacific account for in 2025?",
+])
+def test_model_reading_that_answers_another_question_is_refused(monkeypatch, text):
+    monkeypatch.setattr(planner, "get_provider", lambda: _Model(
+        periods=[YEAR_2025], filters=[{"field": "region", "value": "Asia Pacific"}] if "Asia" in text else []))
+    reading = planner.interpret(text)
+    assert reading.spec is None
+    assert reading.message
+

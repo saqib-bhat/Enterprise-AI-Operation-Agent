@@ -7,11 +7,12 @@ may only fill in the fields of a QuerySpec: it never writes SQL or a figure.
 from __future__ import annotations
 
 import json
+import re
 import logging
 from typing import Any, List, get_args
 
 from app.agent.query_spec import TIME_DIMENSIONS, Dimension, MetricName, QuerySpec, describe
-from app.agent.question import Reading, Vocabulary, load_vocabulary, read_question, refuse
+from app.agent.question import _COUNT, _HIGH, _LOW, Reading, Vocabulary, load_vocabulary, read_question, refuse
 from app.agent.verifier import check_spec
 from app.llm.factory import get_provider
 from app.llm.providers import MockProvider
@@ -81,11 +82,16 @@ def _read_with_model(question: str, refused: Reading) -> Reading:
         for item in fields["filters"]:
             known = {name.lower(): name for name in vocabulary.values.get(item["field"], {})}
             filters.setdefault(item["field"], []).append(known[item["value"].lower()])
+        limit = fields["limit"] or None
+        if fields["order"] != "none" and not limit and re.search(rf"\b(?:{_HIGH}|{_LOW})\b", question.lower()) \
+                and not re.search(rf"\b(?:{_COUNT})\b", question.lower()):
+            # "Which category made the most" asks for one row; the model may leave the limit open.
+            limit = 1
         periods = sorted(fields["periods"], key=lambda period: period["start"])
         spec = QuerySpec.model_validate({
             "metrics": fields["metrics"], "filters": filters, "group_by": fields["group_by"], "periods": periods,
             "pairs": [(i, i + 1) for i in range(len(periods) - 1)] if fields["compare_periods"] else [],
-            "order": None if fields["order"] == "none" else fields["order"], "limit": fields["limit"] or None,
+            "order": None if fields["order"] == "none" else fields["order"], "limit": limit,
         })
     except Exception as error:
         # A model failure must never be worse than having no model. Keep the refusal.

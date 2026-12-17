@@ -8,7 +8,14 @@ from app.agent.query_spec import METRICS, QuerySpec, compile_sql, describe
 from app.agent.question import MONTH_WORDS, Reader, load_vocabulary
 from app.config import settings
 
-_EXCLUSION = re.compile(r"\b(?:exclud\w*|except|without|other than|apart from|not including|median)\b")
+_EXCLUSION = re.compile(r"\b(?:exclud\w*|except|without|other than|apart from|not including)\b")
+# Statistics the query cannot compute. A reading without them would answer a different question.
+_STATISTIC = re.compile(
+    r"\b(?:median|mode|standard deviation|std|variance|percentiles?|quartiles?|correlat\w*)\b"
+    r"|\b(?:average|mean|avg|typical)\s+(?:daily|weekly|monthly|quarterly|yearly|annual)\b"
+    r"|\b(?:daily|weekly|monthly|quarterly|yearly|annual)\s+average\b"
+    r"|\b(?:average|mean|avg)\b.*\bper\s+(?:day|week|month|quarter|year)\b")
+_SHARE = re.compile(r"\b(?:percent(?:age)?|share|proportion|fraction|account(?:s|ed)? for)\b|%")
 _METRIC_WORDS = (
     (re.compile(r"\b(?:revenues?|turnover)\b"), {"revenue", "average_order_value"}),
     (re.compile(r"\b(?:ratings?|rated)\b"), {"average_rating", "vendor_count"}),
@@ -48,6 +55,11 @@ def check_spec(question: str, spec: QuerySpec) -> List[str]:
     for words, metrics in _METRIC_WORDS:
         if words.search(text) and not metrics & set(spec.metrics):
             problems.append(f'The query does not measure "{words.search(text).group()}".')  # type: ignore[union-attr]
+    statistic = _STATISTIC.search(text)
+    if statistic:
+        problems.append(f'The query cannot compute "{statistic.group()}".')
+    if _SHARE.search(text) and not spec.share_of and not spec.pairs and not spec.threshold:
+        problems.append("The question asks for a share or a change, and the query gives neither.")
     excluded = _EXCLUSION.search(text)
     if excluded:
         problems.append(f'The condition "{excluded.group()}" is not supported.')
