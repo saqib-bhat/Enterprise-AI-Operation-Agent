@@ -112,7 +112,7 @@ ENTERPRISE AI OPERATIONS AGENT/
 
 ## Tech Stack
 
-**Python 3.12 · FastAPI · Uvicorn · LangGraph · SQLAlchemy · SQLite · NumPy · Sentence Transformers · FAISS · PyTorch CPU · Streamlit · Docker**
+**Python 3.12 · FastAPI · Uvicorn · LangGraph · SQLAlchemy · SQLite · NumPy · Sentence Transformers · FAISS · PyTorch CPU · HTML/CSS/JavaScript · Docker**
 
 ## Configuration
 
@@ -161,13 +161,7 @@ Run the API:
 uvicorn app.api.main:app --reload
 ```
 
-In a second terminal, run the Streamlit frontend:
-
-```powershell
-streamlit run frontend/streamlit_app.py
-```
-
-Open `http://127.0.0.1:8501`. The local frontend defaults to `http://127.0.0.1:8000`; override it with `API_URL` when needed.
+Open `http://127.0.0.1:8000`. The API serves the web interface from `frontend/` itself, so there is no second process and no build step.
 
 If the PDFs in `data/documents` change, rebuild the RAG index:
 
@@ -216,7 +210,7 @@ Stop:
 docker compose down
 ```
 
-The API is available at `http://127.0.0.1:8000` and Streamlit at `http://127.0.0.1:8501`. Inside Compose, Streamlit reaches the API through `http://app:8000`.
+The API and the web interface are both at `http://127.0.0.1:8000`.
 
 The Docker image installs **CPU-only PyTorch**, avoiding unnecessary CUDA/NVIDIA packages.
 
@@ -374,13 +368,7 @@ Unsupported forecasting questions are refused because the agent does not contain
 
 ## Deployment
 
-Render deployments use the same repository and `main` branch. Deploy the backend and Streamlit services after changes. Configure the Streamlit service with:
-
-```env
-API_URL=https://your-api-service.onrender.com
-```
-
-The frontend uses `http://127.0.0.1:8000` locally, `http://app:8000` in Docker Compose, and the configured `API_URL` on Render.
+Render deployments use the same repository and `main` branch. One web service runs the API and serves the interface at its root URL.
 
 ## Secure execution foundation
 

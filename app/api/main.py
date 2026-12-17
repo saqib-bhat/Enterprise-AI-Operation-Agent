@@ -2,8 +2,10 @@
 
 import logging
 import time
+from pathlib import Path
 
 from fastapi import FastAPI, Request
+from fastapi.staticfiles import StaticFiles
 
 from app.api.routes import approvals, chat
 from app.config import settings
@@ -59,3 +61,11 @@ def runtime_config():
         "vector_store_path": settings.vector_store_path,
         "provider_health": provider.health(),
     }
+
+
+# Mounted last so the API routes above take precedence over the static files.
+app.mount(
+    "/",
+    StaticFiles(directory=Path(__file__).resolve().parents[2] / "frontend", html=True),
+    name="frontend",
+)

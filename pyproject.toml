@@ -21,10 +21,6 @@ dependencies = [
 ]
 
 [dependency-groups]
-frontend = [
-    "httpx>=0.28",
-    "streamlit>=1.54",
-]
 dev = [
     "httpx>=0.28",
     "mypy>=1.18",

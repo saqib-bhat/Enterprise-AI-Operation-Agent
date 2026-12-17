@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Operations Agent</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f766e'/%3E%3Cpath d='M9 21v-5m7 5V11m7 10v-8' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32"><path d="M9 21v-5m7 5V11m7 10v-8"/></svg>
+      </span>
+      <div>
+        <div class="brand-name">Operations Agent</div>
+        <div class="brand-sub">Sales, inventory, vendors, policy</div>
+      </div>
+    </div>
+
+    <button class="new-chat" id="new-chat" type="button">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg>
+      New conversation
+    </button>
+
+    <nav class="history" aria-label="Questions in this conversation">
+      <div class="section-label">This conversation</div>
+      <ol id="history"></ol>
+      <p class="history-empty" id="history-empty">Questions you ask appear here.</p>
+    </nav>
+
+    <div class="status" id="status">
+      <span class="dot" id="status-dot"></span>
+      <div>
+        <div class="status-line" id="status-line">Connecting to the API…</div>
+        <div class="status-sub" id="status-sub"></div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <button class="menu" id="menu" type="button" aria-label="Show conversation list" aria-controls="sidebar" aria-expanded="false">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h14M3 10h14M3 14h14"/></svg>
+      </button>
+      <span class="topbar-title">Operations Agent</span>
+    </header>
+
+    <section class="thread" id="thread" aria-live="polite">
+      <div class="welcome" id="welcome">
+        <h1>Ask about the business.</h1>
+        <p>Figures come from the sales, inventory and vendor tables. Policy answers quote the PDFs word for word. Each answer is checked before it is shown, and the agent says so when the data cannot answer.</p>
+        <div class="examples" id="examples"></div>
+      </div>
+    </section>
+
+    <form class="composer" id="composer">
+      <div class="composer-box">
+        <textarea id="question" rows="1" maxlength="10000" placeholder="Ask a question, for example: What was July revenue?" aria-label="Question" required></textarea>
+        <button type="submit" id="send" aria-label="Send question">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M11 5l5 5-5 5"/></svg>
+        </button>
+      </div>
+      <p class="composer-hint">Enter sends. Shift + Enter adds a line.</p>
+    </form>
+  </main>
+
+  <template id="turn-template">
+    <article class="turn">
+      <div class="question-row"><p class="question-text"></p></div>
+      <div class="answer">
+        <div class="answer-head">
+          <div class="chips"></div>
+        </div>
+        <div class="answer-body"></div>
+      </div>
+    </article>
+  </template>
+
+  <script src="app.js"></script>
+</body>
+</html>

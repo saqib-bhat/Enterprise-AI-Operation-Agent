@@ -25,14 +25,3 @@ services:
       APPROVAL_API_TOKEN: ${APPROVAL_API_TOKEN:-}
       APPROVAL_SUBMIT_TOKEN: ${APPROVAL_SUBMIT_TOKEN:-}
 
-  frontend:
-    build:
-      context: .
-      dockerfile: Dockerfile.streamlit
-    ports:
-      - "8501:8501"
-    environment:
-      # Tells your Streamlit app where to find the FastAPI backend container inside the Docker network
-      API_URL: ${API_URL:-http://app:8000}
-    depends_on:
-      - app

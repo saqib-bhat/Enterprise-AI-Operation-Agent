@@ -12,6 +12,7 @@ COPY app ./app
 COPY data ./data
 COPY vector_store ./vector_store
 COPY scripts ./scripts
+COPY frontend ./frontend
 
 EXPOSE 8000
 

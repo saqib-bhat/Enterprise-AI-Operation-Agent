@@ -48,12 +48,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Build and start both images
+      - name: Build and start the image
         run: docker compose up --build --detach
       - name: Check that the API, database and UI respond
         run: |
           curl --fail --silent --retry 30 --retry-delay 2 --retry-all-errors http://127.0.0.1:8000/health
-          curl --fail --silent --retry 30 --retry-delay 2 --retry-all-errors http://127.0.0.1:8501/_stcore/health
+          curl --fail --silent --retry 30 --retry-delay 2 --retry-all-errors http://127.0.0.1:8000/ | grep --quiet "Operations Agent"
           curl --fail --silent --json '{"query":"Summarize recorded inventory levels."}' http://127.0.0.1:8000/chat | jq --exit-status .verification.ok
       - name: Show container logs
         if: failure()

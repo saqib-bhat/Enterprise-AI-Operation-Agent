@@ -1,9 +1,5 @@
 from __future__ import annotations
 
-import ast
-from pathlib import Path
-from types import SimpleNamespace
-
 import pytest
 from fastapi.testclient import TestClient
 
@@ -124,17 +120,12 @@ def test_verifier_rejects_figures_that_do_not_fit_the_question(monkeypatch, chan
     assert any(reason in item for item in checked["reasons"])
 
 
-def test_line_breaks_survive_the_api_and_dollar_signs_are_escaped_in_the_page(monkeypatch):
+def test_line_breaks_survive_the_api_and_the_page_is_served(monkeypatch):
     monkeypatch.setattr(settings, "llm_provider", "mock")
-    answer = TestClient(app).post("/chat", json={"query": "What was July revenue?"}).json()["answer"]
+    client = TestClient(app)
+    answer = client.post("/chat", json={"query": "What was July revenue?"}).json()["answer"]
     assert "\n\n" in answer and "\\n" not in answer
 
-    path = Path("frontend/streamlit_app.py")
-    wanted = {"as_markdown", "render_answer"}
-    functions = [node for node in ast.parse(path.read_text(encoding="utf-8")).body
-                 if isinstance(node, ast.FunctionDef) and node.name in wanted]
-    shown: list[str] = []
-    namespace = {"st": SimpleNamespace(markdown=shown.append)}
-    exec(compile(ast.Module(body=functions, type_ignores=[]), str(path), "exec"), namespace)
-    namespace["render_answer"](answer, [])
-    assert shown == [answer.replace("$", "\\$")]
+    page = client.get("/")
+    assert page.status_code == 200 and "app.js" in page.text
+    assert client.get("/app.js").status_code == 200
