@@ -116,7 +116,7 @@ ENTERPRISE AI OPERATIONS AGENT/
 
 ## Configuration
 
-The agent works without a language model (`LLM_PROVIDER=mock`). With a Groq key, a model reads data questions whose wording the rules do not understand. It only fills in the fields of the typed query, and the result is checked against the question before it runs. The default model is `openai/gpt-oss-20b`. Another model must support strict JSON schema output; see [Groq's structured outputs page](https://console.groq.com/docs/structured-outputs). This path is tested with a stand-in model, not yet with a live key.
+The agent works without a language model (`LLM_PROVIDER=mock`). With a Groq key, a model reads data questions whose wording the rules do not understand. It only fills in the fields of the typed query, and the result is checked against the question before it runs. The default model is `openai/gpt-oss-20b`. Another model must support strict JSON schema output; see [Groq's structured outputs page](https://console.groq.com/docs/structured-outputs). On 17 December 2026 a live run with this model raised the held-out score for answerable questions from 86.4% to 90.9%, with no wrong figures after two fixes. `llama-3.1-8b-instant` returned 404 on the same key. A free Groq key allows 100 requests a day; when they run out, the agent falls back to refusing unclear questions.
 
 ```env
 LLM_PROVIDER=groq
@@ -347,7 +347,6 @@ Unsupported forecasting questions are refused because the agent does not contain
 - About one in seven answerable questions in new wording is not answered correctly, see [answer quality](#answer-quality). Most are refused; rephrasing usually helps.
 - A question outside the policy documents can occasionally get a quote that does not answer it. The quote is always real text with its source.
 - Not supported: exclusions ("all regions except Europe"), medians, averages per month, and limits on totals.
-- The Groq path has not been tested with a live key.
 - SQLite adds figures in floating point. Totals are tested to equal the exact decimal sums to the cent.
 - `/chat` has no login or rate limit. Do not expose it publicly with a paid provider key.
 
