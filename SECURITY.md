@@ -2,23 +2,20 @@
 
 ## SQL tool
 
-`execute_select` opens file databases through SQLite URI `mode=ro`, enables
-`PRAGMA query_only`, and installs an authorizer before executing user/planner
-SQL. The authorizer permits SELECT/read/function/recursive actions only,
-restricts table reads to `sales`, `inventory`, and `vendors`, and allows a
-small built-in function set. This rejects writes, schema changes, PRAGMA,
-extension loading, ATTACH/DETACH, transactions, and system catalog reads.
-SQLite's `execute` API accepts one statement; additional statements fail.
-`set_progress_handler` interrupts long-running virtual-machine work and
-`fetchmany` bounds returned rows.
+Questions are answered through a separate PostgreSQL role, `ops_reader`. It
+holds `SELECT` on `sales`, `inventory` and `vendors` and no other grant, so the
+database itself refuses writes, schema changes and reads of the approval
+requests. As a second layer, every query runs in a read-only transaction with a
+statement timeout, and PostgreSQL does not allow a query to switch read-only
+off again. Each query is sent as a prepared statement, which can hold only one
+statement. `SQL_MAX_ROWS` bounds the returned rows. The tests prove each of
+these limits, including that the grants alone stop a write.
 
-Error responses intentionally do not include SQL text, database paths, or raw
-SQLite diagnostics. This is defense in depth, not a substitute for operating
-system permissions or tenant isolation. The configured DB file and its parent
-must be protected from untrusted writers. SQLite URI read-only mode does not
-provide row-level authorization; all users of this application see the same
-business tables. `:memory:` remains a special ephemeral connection for local
-use, and is not a persistent dataset. A timed-out non-SQL Python tool may
+Error responses intentionally do not include SQL text, addresses or raw
+PostgreSQL messages. The role does not provide row-level authorization: all
+users of this application see the same business tables. Like every PostgreSQL
+role, it can also read the names of tables and columns in the system catalog.
+Set strong passwords for both roles outside local development. A timed-out non-SQL Python tool may
 continue in its worker thread because Python threads cannot be forcefully
 terminated; the executor limits workers, runs each attempt against a detached
 state copy, and stops waiting, while SQL itself is interruptible. A timed-out

@@ -27,7 +27,7 @@ Question reader: rules, then an optional model for unclear wording
    |
    +-- cannot be read or not recorded -------> Refuse and say why
    |
-   +-- figures ----> typed query --> parameterised SQL --> SQLite (read-only)
+   +-- figures ----> typed query --> parameterised SQL --> PostgreSQL (read-only role)
    |                                                        |
    +-- policy -----> FAISS sections --> best sentences      |
                           |                                 |
@@ -88,8 +88,7 @@ ENTERPRISE AI OPERATIONS AGENT/
 │   ├── documents/
 │   ├── policies/            text of the sample policies
 │   ├── raw/
-│   ├── processed/
-│   └── operations.db
+│   └── processed/
 │
 ├── vector_store/
 │   ├── index.faiss
@@ -112,7 +111,7 @@ ENTERPRISE AI OPERATIONS AGENT/
 
 ## Tech Stack
 
-**Python 3.12 · FastAPI · Uvicorn · LangGraph · SQLAlchemy · SQLite · NumPy · Sentence Transformers · FAISS · PyTorch CPU · HTML/CSS/JavaScript · Docker**
+**Python 3.12 · FastAPI · Uvicorn · LangGraph · SQLAlchemy · PostgreSQL · Alembic · NumPy · Sentence Transformers · FAISS · PyTorch CPU · HTML/CSS/JavaScript · Docker**
 
 ## Configuration
 
@@ -122,7 +121,8 @@ The agent works without a language model (`LLM_PROVIDER=mock`). With a Groq key,
 LLM_PROVIDER=groq
 GROQ_API_KEY=your_api_key
 GROQ_MODEL=openai/gpt-oss-20b
-DATABASE_URL=sqlite:///./data/operations.db
+DATABASE_URL=postgresql://ops:ops@127.0.0.1:5432/operations
+READONLY_DATABASE_URL=postgresql://ops_reader:ops_reader@127.0.0.1:5432/operations
 VECTOR_STORE_PATH=./vector_store
 LOG_LEVEL=INFO
 ```
@@ -133,7 +133,6 @@ Docker Compose reads these values from `.env`. Use `mock` to run without a model
 
 ```env
 LLM_PROVIDER=mock
-DATABASE_URL=sqlite:///./data/operations.db
 VECTOR_STORE_PATH=./vector_store
 LOG_LEVEL=INFO
 ```
@@ -153,6 +152,13 @@ Activate the virtual environment:
 
 ```powershell
 .\.venv\Scripts\Activate.ps1
+```
+
+Start PostgreSQL, create the tables and load the CSV files. The second command is safe to run again:
+
+```powershell
+docker compose up -d db
+python scripts/initialize_database.py
 ```
 
 Run the API:
@@ -242,6 +248,8 @@ The API returns the query, answer, tools used, evidence, verification result, an
 
 ## Testing
 
+The tests need the PostgreSQL server from `docker compose up -d db`. They create their own database and remove it afterwards.
+
 Run all tests:
 
 ```powershell
@@ -275,14 +283,13 @@ Scores on 16 December 2026, without a language model:
 
 The held-out row is the better guide to new questions. The goal for it is 95%. Most misses are questions that were refused because of their wording. All questions were written for this project, so scores with real users may differ.
 
-`routing_eval.py` measures document retrieval alone: the right document comes first for 19 of 20 questions and is in the top three for all 20.
+`python -m app.evaluation.retrieval` measures document retrieval alone: the right document comes first for 19 of 20 questions and is in the top three for all 20.
 
 ## Human approval queue
 
-The API can record proposed `inventory_replenishment` and `purchase_order` actions for a human decision. Approval records are stored in a separate SQLite file (`APPROVAL_DATABASE_URL`, default `./data/approvals.db`) so workflow state does not share the operational analytics database. Proposal creation requires `APPROVAL_SUBMIT_TOKEN`; listing, reading, and deciding requests require the separate reviewer credential `APPROVAL_API_TOKEN`. When the required token is unset, that API operation returns `503` and remains disabled. Keep the submitter credential away from reviewers and the reviewer credential away from automated requesters.
+The API can record proposed `inventory_replenishment` and `purchase_order` actions for a human decision. Approval records are stored in PostgreSQL, in a table that the question-answering role cannot read. Proposal creation requires `APPROVAL_SUBMIT_TOKEN`; listing, reading, and deciding requests require the separate reviewer credential `APPROVAL_API_TOKEN`. When the required token is unset, that API operation returns `503` and remains disabled. Keep the submitter credential away from reviewers and the reviewer credential away from automated requesters.
 
 ```env
-APPROVAL_DATABASE_URL=sqlite:///./data/approvals.db
 APPROVAL_API_TOKEN=replace-with-a-long-random-reviewer-secret
 APPROVAL_SUBMIT_TOKEN=replace-with-a-different-long-random-submitter-secret
 ```
@@ -341,7 +348,6 @@ Unsupported forecasting questions are refused because the agent does not contain
 - About one in seven answerable questions in new wording is not answered correctly, see [answer quality](#answer-quality). Most are refused; rephrasing usually helps.
 - A question outside the policy documents can occasionally get a quote that does not answer it. The quote is always real text with its source.
 - Not supported: exclusions ("all regions except Europe"), medians, averages per month, and limits on totals.
-- SQLite adds figures in floating point. Totals are tested to equal the exact decimal sums to the cent.
 - `/chat` has no login or rate limit. Do not expose it publicly with a paid provider key.
 
 ## Current Status
@@ -350,7 +356,7 @@ Unsupported forecasting questions are refused because the agent does not contain
 |---|---|
 | FastAPI | Working |
 | Docker Compose | Built and started in CI |
-| SQL Tool | Read-only URI, SQLite authorizer, query deadline and row cap |
+| SQL Tool | Read-only database role, read-only transaction, statement timeout and row cap |
 | RAG Retrieval | Working |
 | CPU Embeddings | Working |
 | Verification | Checks dates, names, figures and quotes against the question and the evidence |
@@ -372,18 +378,17 @@ Render deployments use the same repository and `main` branch. One web service ru
 
 ## Secure execution foundation
 
-SQL queries open the configured SQLite file in read-only URI mode, set
-`query_only`, and pass through a SQLite authorizer that permits reads from the
-`sales`, `inventory`, and `vendors` tables plus a bounded set of scalar and
-aggregate functions. A single SQLite statement is executed; results are capped
-and SQLite VM execution is interrupted at the configured deadline. SQL failures
-return category-level messages without database paths or raw SQLite diagnostics.
+Questions run through the PostgreSQL role `ops_reader`, which can read `sales`,
+`inventory` and `vendors` and nothing else. Every query also runs in a read-only
+transaction with a statement timeout and a row cap, and only one statement is
+accepted. SQL failures return category-level messages without addresses or raw
+database messages.
 The implementation does not use SQL text matching as its security boundary.
 
 Every selected tool gets an execution ID, timestamps, status, and aggregate
 result metadata in agent state. Input summaries omit query text and business
 records. Tool wait time is bounded; a timed-out worker can continue only against
-an isolated state copy, and SQLite also has an interruptible deadline. Groq
+an isolated state copy, and PostgreSQL stops the query at its own deadline. Groq
 requests use configured timeouts and bounded retries; mock mode remains the
 default and requires no external service. Request logs include a validated
 correlation ID and avoid request bodies, authorization headers, and exception

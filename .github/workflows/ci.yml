@@ -11,6 +11,19 @@ jobs:
   checks:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: ops
+          POSTGRES_PASSWORD: ops
+          POSTGRES_DB: operations
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ops -d operations"
+          --health-interval 2s
+          --health-retries 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -36,6 +49,8 @@ jobs:
         run: uv run --no-sync pytest -q -rs
       - name: Rebuild the labelled questions from the CSV files
         run: uv run --no-sync python scripts/build_evaluation_set.py
+      - name: Create the tables and load the data
+        run: uv run --no-sync python scripts/initialize_database.py
       - name: Score the answers and fail if they get worse
         run: uv run --no-sync python -m app.evaluation.evaluator
       - name: Check that tests left tracked files unchanged

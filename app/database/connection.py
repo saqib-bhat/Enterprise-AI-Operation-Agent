@@ -1,23 +1,28 @@
+"""Connections to PostgreSQL. Each address gets one pooled engine."""
 from __future__ import annotations
 
-import os
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
+from functools import lru_cache
+
+from sqlalchemy import Engine, create_engine
+from sqlalchemy.orm import Session
+
 from app.config import settings
 
-DEFAULT_DATABASE_URL = settings.database_url
+
+@lru_cache
+def _engine(url: str) -> Engine:
+    # prepare_threshold=0 prepares every query, and PostgreSQL prepares only one statement at a time.
+    # That is what stops a second statement after a semicolon.
+    return create_engine(url, pool_pre_ping=True, connect_args={"prepare_threshold": 0, "connect_timeout": 10})
 
 
-def get_engine(database_url: str | None = None):
-    url = database_url or os.environ.get("DATABASE_URL") or settings.database_url or DEFAULT_DATABASE_URL
-    return create_engine(url, future=True)
+def get_engine(database_url: str | None = None) -> Engine:
+    return _engine(database_url or settings.database_url)
 
 
-def get_session_factory(engine=None, database_url: str | None = None):
-    eng = engine or get_engine(database_url)
-    return sessionmaker(bind=eng, expire_on_commit=False, future=True)
+def get_readonly_engine() -> Engine:
+    return _engine(settings.readonly_database_url)
 
 
-def get_session(engine=None, database_url: str | None = None):
-    Session = get_session_factory(engine=engine, database_url=database_url)
-    return Session()
+def get_session(engine: Engine | None = None) -> Session:
+    return Session(engine or get_engine(), expire_on_commit=False)

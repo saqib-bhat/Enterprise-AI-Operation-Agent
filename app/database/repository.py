@@ -16,8 +16,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_valida
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .connection import get_engine
-from .models import Base, Inventory, Sale, Vendor
+from .models import Inventory, Sale, Vendor
 
 Text = Annotated[str, Field(min_length=1, max_length=255)]
 Quantity = Annotated[int, Field(gt=0)]
@@ -35,7 +34,7 @@ class VendorRow(_Row):
     location: Text
     contract_type: Text
     payment_terms: Text
-    rating: Annotated[float, Field(ge=0, le=5)]
+    rating: Annotated[Decimal, Field(ge=0, le=5, decimal_places=2)]
 
 
 class SaleRow(_Row):
@@ -80,12 +79,6 @@ class LoadReport:
     """What happened to the rows of one CSV file."""
     loaded: int = 0
     rejected: list[str] = field(default_factory=list)
-
-
-def create_database_tables(database_url: str | None = None):
-    engine = get_engine(database_url)
-    Base.metadata.create_all(engine)
-    return engine
 
 
 def _reason(error: ValidationError) -> str:

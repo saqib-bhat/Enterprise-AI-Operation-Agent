@@ -23,7 +23,7 @@ def trend(spec: QuerySpec) -> Dict[str, Any]:
     if time is None:
         return {"success": False, "error": "A trend needs a month, quarter or year"}
     query, params = compile_sql(spec)
-    result = sql_tool.execute_select(query, None, params)
+    result = sql_tool.execute_select(query, params)
     if not result.get("success"):
         return result
     if result.get("truncated"):

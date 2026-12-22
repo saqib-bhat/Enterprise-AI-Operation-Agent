@@ -1,130 +1,56 @@
-"""SQLite persistence for approval requests, isolated from operational data."""
+"""Storage for approval requests."""
 
 from __future__ import annotations
 
-import json
-import os
-import sqlite3
-from contextlib import contextmanager
 from datetime import datetime, timezone
-from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
-from app.config import settings
+from sqlalchemy import select, update
+
+from app.database.connection import get_session
+from app.database.models import ApprovalRequest
+
+_FIELDS = [column.name for column in ApprovalRequest.__table__.columns]
 
 
-def _database_path(database_url: str | None = None) -> str:
-    url = database_url or os.environ.get("APPROVAL_DATABASE_URL") or settings.approval_database_url
-    if url == "sqlite:///:memory:":
-        return ":memory:"
-    if url.startswith("sqlite:///"):
-        return url.removeprefix("sqlite:///")
-    raise ValueError("Approval storage requires a sqlite:/// database URL")
+def _serialize(item: ApprovalRequest) -> dict[str, Any]:
+    values = {name: getattr(item, name) for name in _FIELDS}
+    return {name: value.isoformat() if isinstance(value, datetime) else value for name, value in values.items()}
 
 
-def _connect(database_url: str | None = None) -> sqlite3.Connection:
-    path = _database_path(database_url)
-    if path != ":memory:":
-        Path(path).parent.mkdir(parents=True, exist_ok=True)
-    connection = sqlite3.connect(path, timeout=10)
-    connection.row_factory = sqlite3.Row
-    connection.execute("PRAGMA busy_timeout = 10000")
-    connection.execute(
-        """CREATE TABLE IF NOT EXISTS approval_requests (
-            id TEXT PRIMARY KEY,
-            action_type TEXT NOT NULL,
-            title TEXT NOT NULL,
-            payload_json TEXT NOT NULL,
-            status TEXT NOT NULL CHECK (status IN ('pending', 'approved', 'rejected')),
-            requested_by TEXT NOT NULL,
-            created_at TEXT NOT NULL,
-            decided_by TEXT,
-            decision_reason TEXT,
-            decided_at TEXT
-        )"""
-    )
-    return connection
+def create_request(*, action_type: str, title: str, payload: dict[str, Any], requested_by: str) -> dict[str, Any]:
+    item = ApprovalRequest(
+        id=str(uuid4()), action_type=action_type, title=title, payload=payload, status="pending",
+        requested_by=requested_by, created_at=datetime.now(timezone.utc))
+    with get_session() as session, session.begin():
+        session.add(item)
+    return _serialize(item)
 
 
-@contextmanager
-def _session(database_url: str | None = None):
-    connection = _connect(database_url)
-    try:
-        yield connection
-        connection.commit()
-    except Exception:
-        connection.rollback()
-        raise
-    finally:
-        connection.close()
+def get_request(request_id: str) -> dict[str, Any] | None:
+    with get_session() as session:
+        item = session.get(ApprovalRequest, request_id)
+        return _serialize(item) if item else None
 
 
-def _serialize(row: sqlite3.Row) -> dict[str, Any]:
-    item = dict(row)
-    item["payload"] = json.loads(item.pop("payload_json"))
-    return item
+def list_requests(status_filter: str | None = None) -> list[dict[str, Any]]:
+    query = select(ApprovalRequest).order_by(ApprovalRequest.created_at.desc(), ApprovalRequest.id)
+    if status_filter:
+        query = query.where(ApprovalRequest.status == status_filter)
+    with get_session() as session:
+        return [_serialize(item) for item in session.scalars(query)]
 
 
-def create_request(
-    *, action_type: str, title: str, payload: dict[str, Any], requested_by: str,
-    database_url: str | None = None,
-) -> dict[str, Any]:
-    request_id = str(uuid4())
-    created_at = datetime.now(timezone.utc).isoformat()
-    with _session(database_url) as connection:
-        connection.execute(
-            """INSERT INTO approval_requests
-               (id, action_type, title, payload_json, status, requested_by, created_at)
-               VALUES (?, ?, ?, ?, 'pending', ?, ?)""",
-            (request_id, action_type, title, json.dumps(payload, allow_nan=False), requested_by, created_at),
-        )
-        row = connection.execute(
-            "SELECT * FROM approval_requests WHERE id = ?", (request_id,)
-        ).fetchone()
-    return _serialize(row)
-
-
-def get_request(request_id: str, database_url: str | None = None) -> dict[str, Any] | None:
-    with _session(database_url) as connection:
-        row = connection.execute(
-            "SELECT * FROM approval_requests WHERE id = ?", (request_id,)
-        ).fetchone()
-    return _serialize(row) if row else None
-
-
-def list_requests(status_filter: str | None = None, database_url: str | None = None) -> list[dict[str, Any]]:
-    with _session(database_url) as connection:
-        if status_filter:
-            rows = connection.execute(
-                "SELECT * FROM approval_requests WHERE status = ? ORDER BY created_at DESC, id",
-                (status_filter,),
-            ).fetchall()
-        else:
-            rows = connection.execute(
-                "SELECT * FROM approval_requests ORDER BY created_at DESC, id"
-            ).fetchall()
-    return [_serialize(row) for row in rows]
-
-
-def decide_request(
-    request_id: str, *, decision: str, reviewer: str, reason: str,
-    database_url: str | None = None,
-) -> dict[str, Any] | None:
-    decided_at = datetime.now(timezone.utc).isoformat()
-    with _session(database_url) as connection:
-        cursor = connection.execute(
-            """UPDATE approval_requests
-               SET status = ?, decided_by = ?, decision_reason = ?, decided_at = ?
-               WHERE id = ? AND status = 'pending'""",
-            (decision, reviewer, reason, decided_at, request_id),
-        )
-        if cursor.rowcount == 0:
-            exists = connection.execute(
-                "SELECT 1 FROM approval_requests WHERE id = ?", (request_id,)
-            ).fetchone()
-            return None if not exists else {"conflict": True}
-        row = connection.execute(
-            "SELECT * FROM approval_requests WHERE id = ?", (request_id,)
-        ).fetchone()
-    return _serialize(row)
+def decide_request(request_id: str, *, decision: str, reviewer: str, reason: str) -> dict[str, Any] | None:
+    """Record one decision. Of two reviewers who decide at the same time, only the first succeeds."""
+    with get_session() as session, session.begin():
+        item = session.scalar(
+            update(ApprovalRequest)
+            .where(ApprovalRequest.id == request_id, ApprovalRequest.status == "pending")
+            .values(status=decision, decided_by=reviewer, decision_reason=reason,
+                    decided_at=datetime.now(timezone.utc))
+            .returning(ApprovalRequest))
+        if item is None:
+            return {"conflict": True} if session.get(ApprovalRequest, request_id) else None
+        return _serialize(item)

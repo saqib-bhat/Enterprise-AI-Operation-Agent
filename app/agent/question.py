@@ -8,8 +8,8 @@ over, the question is marked unclear instead of being answered without it, so
 from __future__ import annotations
 
 import calendar
-import os
 import re
+import time
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from typing import Any, Callable, Iterable, Literal, cast
@@ -17,6 +17,7 @@ from typing import Any, Callable, Iterable, Literal, cast
 from pydantic import ValidationError
 
 from app.agent.query_spec import METRICS, TIME_DIMENSIONS, Period, QuerySpec, SpecError, Threshold
+from app.config import settings
 from app.tools import sql_tool
 
 MONTH_WORDS = {
@@ -194,18 +195,20 @@ _SYNONYMS = {
     "vietnam": r"vietnam(?:ese)?", "electronics": r"electronics?", "raw materials": r"raw materials?",
     "components": r"components?", "finished goods": r"finished goods?|finished products?",
 }
-_vocabulary_cache: dict[tuple[str, float], Vocabulary] = {}
+# A data load in another process shows up after this many seconds.
+_VOCABULARY_SECONDS = 300
+_vocabulary_cache: dict[str, tuple[float, Vocabulary]] = {}
 
 
 def load_vocabulary() -> Vocabulary:
-    """Read the known names and date ranges from the database, once per database version."""
-    path = sql_tool._get_sqlite_path(None)
-    try:
-        key = (os.path.abspath(path), os.path.getmtime(path))
-    except OSError:
-        return Vocabulary()
-    if key in _vocabulary_cache:
-        return _vocabulary_cache[key]
+    """Read the known names and date ranges from the database, and keep them for a few minutes."""
+    key = settings.readonly_database_url
+    loaded, cached = _vocabulary_cache.get(key, (0.0, None))
+    if cached and time.monotonic() - loaded < _VOCABULARY_SECONDS:
+        return cached
+    if not sql_tool.execute_select("SELECT 1")["success"]:
+        # Without the names, a question would be misread instead of refused.
+        raise RuntimeError("The business data cannot be read")
 
     def rows(query: str) -> list[tuple]:
         result = sql_tool.execute_select(query)
@@ -248,7 +251,7 @@ def load_vocabulary() -> Vocabulary:
             vocabulary.coverage[table] = (date.fromisoformat(found[0][0]), date.fromisoformat(found[0][1]))
     if products:
         _vocabulary_cache.clear()
-        _vocabulary_cache[key] = vocabulary
+        _vocabulary_cache[key] = (time.monotonic(), vocabulary)
     return vocabulary
 
 

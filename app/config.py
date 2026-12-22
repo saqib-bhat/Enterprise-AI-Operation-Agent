@@ -1,6 +1,6 @@
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -9,10 +9,12 @@ class Settings(BaseSettings):
     groq_api_key: str | None = None
     groq_model: str = "openai/gpt-oss-20b"
     api_url: str = "http://127.0.0.1:8000"
-    approval_database_url: str = "sqlite:///./data/approvals.db"
     approval_api_token: str | None = None
     approval_submit_token: str | None = None
-    database_url: str = "sqlite:///./data/operations.db"
+    # The application role: owns the tables, loads data and stores approvals.
+    database_url: str = "postgresql+psycopg://ops:ops@127.0.0.1:5432/operations"
+    # The role that answers questions. It can only read the three business tables.
+    readonly_database_url: str = "postgresql+psycopg://ops_reader:ops_reader@127.0.0.1:5432/operations"
     vector_store_path: str = "./vector_store"
     log_level: Literal["CRITICAL", "ERROR", "WARNING", "INFO", "DEBUG"] = "INFO"
     log_format: Literal["json", "text"] = "json"
@@ -25,6 +27,15 @@ class Settings(BaseSettings):
     sql_execution_timeout_ms: int = Field(default=5000, ge=10, le=60000)
     agent_max_steps: int = Field(default=8, ge=1, le=32)
     tool_execution_timeout: float = Field(default=60.0, gt=0, le=300)
+
+    @field_validator("database_url", "readonly_database_url")
+    @classmethod
+    def use_postgres(cls, value: str) -> str:
+        """Hosts hand out postgres:// or postgresql:// addresses; SQLAlchemy needs the driver name too."""
+        scheme, separator, rest = value.partition("://")
+        if not separator or scheme not in {"postgres", "postgresql", "postgresql+psycopg"}:
+            raise ValueError("must be a postgresql:// address")
+        return f"postgresql+psycopg://{rest}"
 
     # Ignore unknown keys so an .env file with a removed setting still loads.
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")

@@ -1,5 +1,9 @@
+import pytest
+from sqlalchemy import text
+from sqlalchemy.exc import ProgrammingError
+
+from app.database.connection import get_readonly_engine
 from app.tools.sql_tool import execute_select
-import sqlite3
 
 
 def test_valid_select():
@@ -41,53 +45,41 @@ def test_quoted_identifiers_are_supported():
     assert res['success'] is True
 
 
-def test_readonly_database_and_authorizer_deny_operations():
+def test_the_reader_role_cannot_change_anything_or_read_other_tables():
     for query in (
-        'PRAGMA user_version',
-        "ATTACH DATABASE ':memory:' AS extra",
-        'CREATE TABLE bypass(id INTEGER)',
-        'BEGIN',
-        'SELECT * FROM sqlite_master',
-        'SELECT load_extension(\'x\')',
-        'SELECT * FROM customer_secrets',
+        "INSERT INTO sales(order_id) VALUES ('x')",
+        "UPDATE sales SET quantity = 0",
+        "DELETE FROM sales",
+        "/* benign */ DELETE FROM sales",
+        "WITH gone AS (DELETE FROM sales RETURNING *) SELECT * FROM gone",
+        "TRUNCATE sales",
+        "DROP TABLE sales",
+        "ALTER TABLE sales RENAME TO renamed",
+        "CREATE TABLE bypass (id INTEGER)",
+        "CREATE TEMP TABLE bypass (id INTEGER)",
+        "SELECT * FROM approval_requests",
+        "SELECT * FROM alembic_version",
+        "SELECT rolpassword FROM pg_authid",
+        "SELECT pg_read_file('/etc/passwd')",
+        "COPY sales TO PROGRAM 'cat'",
+        "SET ROLE ops",
     ):
-        result = execute_select(query)
-        assert result['success'] is False, query
+        assert execute_select(query)["success"] is False, query
+    assert execute_select("SELECT COUNT(*) FROM sales")["rows"] == [(5000,)]
 
 
-def test_mutation_hidden_by_cte_or_comments_is_denied():
-    queries = (
-        'WITH x AS (SELECT 1) DELETE FROM sales',
-        '/* benign */ UPDATE sales SET quantity = 0',
-        'REPLACE INTO sales(order_id) VALUES (\'x\')',
-        'VACUUM',
-    )
-    for query in queries:
-        assert execute_select(query)['success'] is False
+def test_the_grants_alone_stop_writes_without_the_read_only_setting():
+    with get_readonly_engine().connect() as connection:
+        with pytest.raises(ProgrammingError, match="permission denied"):
+            connection.execute(text("DELETE FROM sales"))
 
 
-def test_denied_operations_do_not_change_the_database(tmp_path):
-    database = tmp_path / 'readonly-operations.sqlite'
-    with sqlite3.connect(database) as connection:
-        connection.execute('CREATE TABLE sales (order_id TEXT)')
-        connection.execute('CREATE TABLE customer_secrets (value TEXT)')
-        connection.execute("INSERT INTO sales VALUES ('original')")
-        connection.execute("INSERT INTO customer_secrets VALUES ('private')")
-
-    before = execute_select('SELECT COUNT(*) FROM sales', str(database))
-    assert before['success'] is True and before['rows'][0][0] == 1
-    for query in (
-        "INSERT INTO sales VALUES ('changed')",
-        "UPDATE sales SET order_id = 'changed'",
-        'DELETE FROM sales',
-        'DROP TABLE sales',
-        'ALTER TABLE sales RENAME TO renamed',
-        'SELECT 1; DELETE FROM sales',
-    ):
-        assert execute_select(query, str(database))['success'] is False
-    after = execute_select('SELECT order_id FROM sales', str(database))
-    assert after['success'] is True
-    assert after['rows'] == [('original',)]
+def test_a_query_cannot_lift_its_own_limits():
+    lifted = execute_select("SELECT set_config('transaction_read_only', 'off', false)")
+    assert lifted["success"] is False
+    execute_select("SELECT set_config('statement_timeout', '0', false)")
+    # The pool hands the same connection to the next query, so nothing may stick to it.
+    assert execute_select("SELECT current_setting('statement_timeout')")["rows"] == [("5s",)]
 
 
 def test_row_limit_is_enforced(monkeypatch):
@@ -108,8 +100,13 @@ def test_query_timeout_is_enforced(monkeypatch):
     assert result['error'] == 'Query execution timed out'
 
 
-def test_errors_do_not_expose_database_path(tmp_path):
-    missing = tmp_path / 'private-business.sqlite'
-    result = execute_select('SELECT * FROM sales', str(missing))
-    assert result['success'] is False
-    assert str(missing) not in result['error']
+def test_values_come_back_as_plain_numbers_and_text():
+    result = execute_select("SELECT revenue, date FROM sales WHERE order_id = %s", ["SO000001"])
+    assert result["rows"] == [(432.64, "2025-09-25")]
+
+
+def test_errors_do_not_expose_the_database_address(monkeypatch):
+    from app.config import settings
+    monkeypatch.setattr(settings, "readonly_database_url", "postgresql+psycopg://someone:secret@127.0.0.1:1/private")
+    result = execute_select("SELECT * FROM sales")
+    assert result == {"success": False, "error": "Query could not be executed"}

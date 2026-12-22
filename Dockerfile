@@ -8,6 +8,7 @@ COPY pyproject.toml uv.lock ./
 RUN uv sync --locked --no-default-groups --no-cache
 ENV PATH="/app/.venv/bin:$PATH"
 
+COPY alembic.ini ./
 COPY app ./app
 COPY data ./data
 COPY vector_store ./vector_store

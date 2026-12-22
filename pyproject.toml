@@ -5,10 +5,12 @@ description = "Answers business questions with SQL analytics and policy document
 readme = "README.md"
 requires-python = "==3.12.*"
 dependencies = [
+    "alembic>=1.16",
     "faiss-cpu>=1.15",
     "fastapi>=0.130",
     "langgraph>=1.0",
     "numpy>=2.0",
+    "psycopg[binary]>=3.2",
     "pydantic>=2.9",
     "pydantic-settings>=2.15",
     "pypdf>=7.0",

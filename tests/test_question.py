@@ -1,6 +1,5 @@
 """How questions are read, and how the query is built from the reading."""
 import json
-import sqlite3
 from datetime import date
 
 import pytest
@@ -10,6 +9,7 @@ from app.agent import planner, question
 from app.agent.graph import run_graph
 from app.agent.query_spec import QuerySpec, compile_sql
 from app.agent.question import read_question
+from app.tools.sql_tool import execute_select
 
 
 def _periods(text):
@@ -66,7 +66,7 @@ def test_values_are_bound_as_parameters_and_never_written_into_the_sql():
     attack = "Europe' OR 1=1 --"
     sql, params = compile_sql(QuerySpec.model_validate({"metrics": ["revenue"], "filters": {"region": [attack]}}))
     assert attack in params and attack not in sql
-    assert sqlite3.connect("data/operations.db").execute(sql, params).fetchall() == [(None,)]
+    assert execute_select(sql, params)["rows"] == [(None,)]
 
 
 @pytest.mark.parametrize("fields", [

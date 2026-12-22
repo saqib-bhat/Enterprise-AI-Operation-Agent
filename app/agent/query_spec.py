@@ -20,7 +20,7 @@ class MetricInfo(NamedTuple):
     additive: bool = True
 
 
-# Sums are rounded because SQLite stores decimals as floating-point numbers.
+# Money is stored as exact decimals, so sums are exact. Rounding matters for averages.
 METRICS: dict[str, MetricInfo] = {
     "revenue": MetricInfo("sales", "ROUND(SUM(revenue), 2)", "Revenue", money=True),
     "units_sold": MetricInfo("sales", "SUM(quantity)", "Units sold"),
@@ -45,9 +45,9 @@ METRICS: dict[str, MetricInfo] = {
 }
 
 _TIME = {
-    "month": "strftime('%Y-%m', date)",
-    "quarter": "strftime('%Y', date) || '-Q' || ((CAST(strftime('%m', date) AS INTEGER) + 2) / 3)",
-    "year": "strftime('%Y', date)",
+    "month": "to_char(date, 'YYYY-MM')",
+    "quarter": "to_char(date, 'YYYY-\"Q\"Q')",
+    "year": "to_char(date, 'YYYY')",
 }
 DIMENSIONS: dict[str, dict[str, str]] = {
     "sales": {**_TIME, "category": "category", "product": "product_name", "region": "region"},
@@ -162,43 +162,45 @@ def compile_sql(spec: QuerySpec) -> tuple[str, list[Any]]:
         for name, values in spec.filters.items():
             if name == skip:
                 continue
-            conditions.append(f"{dimensions[name]} IN ({', '.join('?' * len(values))})")
+            conditions.append(f"{dimensions[name]} IN ({', '.join(['%s'] * len(values))})")
             params.extend(values)
         if spec.threshold:
             column = THRESHOLD_COLUMNS[spec.threshold.field][1]
-            conditions.append(f"{column} {spec.threshold.op} ?")
+            conditions.append(f"{column} {spec.threshold.op} %s")
             params.append(spec.threshold.value)
         if period:
-            conditions.append("date BETWEEN ? AND ?")
+            conditions.append("date BETWEEN %s AND %s")
             params.extend([period.start.isoformat(), period.end.isoformat()])
         return f" WHERE {' AND '.join(conditions)}" if conditions else ""
 
     def select(period: Period | None) -> str:
         columns = []
         if len(spec.periods) > 1 and period:
-            columns.append("? AS period")
+            columns.append("%s::text AS period")
             params.append(period.label)
         columns.extend(f"{dimensions[name]} AS {name}" for name in spec.group_by)
         columns.extend(f"{METRICS[name].sql} AS {name}" for name in spec.metrics)
         if spec.share_of:
             raw = METRICS[spec.metrics[0]].sql.removeprefix("ROUND(").removesuffix(", 2)")
             columns.append(
-                f"ROUND(100.0 * {raw} / (SELECT {raw} FROM {spec.table}"
-                f"{where(period, skip=spec.share_of)}), 2) AS share_percent"
+                f"ROUND(100.0 * {raw} / NULLIF((SELECT {raw} FROM {spec.table}"
+                f"{where(period, skip=spec.share_of)}), 0), 2) AS share_percent"
             )
         sql = f"SELECT {', '.join(columns)} FROM {spec.table}{where(period)}"
         if spec.group_by:
             sql += f" GROUP BY {', '.join(dimensions[name] for name in spec.group_by)}"
             ranking = [f"{spec.metrics[0]} {spec.order.upper()}"] if spec.order else []
-            sql += f" ORDER BY {', '.join([*ranking, *spec.group_by])}"
+            # The "C" collation gives the same order on every server, whatever its language settings.
+            sql += f" ORDER BY {', '.join([*ranking, *(f'{dimensions[name]} COLLATE \"C\"' for name in spec.group_by)])}"
         if spec.limit:
-            sql += " LIMIT ?"
+            sql += " LIMIT %s"
             params.append(spec.limit)
         return sql
 
     if len(spec.periods) <= 1:
         return select(spec.periods[0] if spec.periods else None), params
-    return " UNION ALL ".join(f"SELECT * FROM ({select(period)})" for period in spec.periods), params
+    return " UNION ALL ".join(
+        f"SELECT * FROM ({select(period)}) AS part{index}" for index, period in enumerate(spec.periods)), params
 
 
 def describe(spec: QuerySpec) -> str:

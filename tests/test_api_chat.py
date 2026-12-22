@@ -114,3 +114,10 @@ def test_chat_agent_error_handling(monkeypatch):
     assert "traceback" not in response_text
     assert "exception" not in response_text
     assert "stack" not in response_text
+
+
+def test_an_unreachable_database_is_an_error_and_not_a_wrong_answer(monkeypatch):
+    monkeypatch.setattr(settings, "readonly_database_url", "postgresql+psycopg://a:b@127.0.0.1:1/none")
+    response = client.post("/chat", json={"query": "Top 3 regions by revenue in 2025"})
+    assert response.status_code == 500
+    assert response.json() == {"detail": "Internal server error"}

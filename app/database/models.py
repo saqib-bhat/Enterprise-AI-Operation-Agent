@@ -1,11 +1,14 @@
 from __future__ import annotations
 from sqlalchemy import (
+    JSON,
+    CheckConstraint,
     Column,
     Integer,
     String,
-    Float,
     Numeric,
     Date,
+    DateTime,
+    Text,
     MetaData,
 )
 from sqlalchemy.orm import DeclarativeBase
@@ -25,13 +28,13 @@ class Base(DeclarativeBase):
 
 class Vendor(Base):
     __tablename__ = "vendors"
-    vendor_id = Column(String(32), primary_key=True, index=True)
+    vendor_id = Column(String(32), primary_key=True)
     vendor_name = Column(String(255), nullable=False)
     category = Column(String(100))
     location = Column(String(100))
     contract_type = Column(String(50))
     payment_terms = Column(String(50))
-    rating = Column(Float)
+    rating = Column(Numeric(3, 2))
 
 
 class Sale(Base):
@@ -61,3 +64,18 @@ class Inventory(Base):
     total_cost = Column(Numeric(14, 2), nullable=False)
     warehouse = Column(String(50))
     vendor_id = Column(String(32), nullable=False, index=True)
+
+
+class ApprovalRequest(Base):
+    __tablename__ = "approval_requests"
+    __table_args__ = (CheckConstraint("status IN ('pending', 'approved', 'rejected')", name="status"),)
+    id = Column(String(36), primary_key=True)
+    action_type = Column(String(50), nullable=False)
+    title = Column(String(200), nullable=False)
+    payload = Column(JSON, nullable=False)
+    status = Column(String(20), nullable=False)
+    requested_by = Column(String(120), nullable=False)
+    created_at = Column(DateTime(timezone=True), nullable=False, index=True)
+    decided_by = Column(String(120))
+    decision_reason = Column(Text)
+    decided_at = Column(DateTime(timezone=True))

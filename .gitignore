@@ -23,12 +23,10 @@ dist/
 *.egg-info/
 *.egg
 
-# SQLite
+# Local databases
 *.db
 *.sqlite
 *.sqlite3
-
-!data/operations.db
 
 # Vector store
 vector_store/

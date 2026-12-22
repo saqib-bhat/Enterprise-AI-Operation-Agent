@@ -78,7 +78,6 @@ def _execute_tools_unbounded(
             else:
                 result = sql_tool.execute_select(
                     query,
-                    None,
                     state.get("sql_params") or (),
                 )
 

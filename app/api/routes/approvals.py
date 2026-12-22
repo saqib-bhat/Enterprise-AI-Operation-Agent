@@ -4,15 +4,16 @@ from __future__ import annotations
 
 import hmac
 import json
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Header, HTTPException, Query, status
+from fastapi import APIRouter, Header, HTTPException, Path, Query, status
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app.approvals import store
 from app.config import settings
 
 router = APIRouter(prefix="/approvals", tags=["approvals"])
+RequestId = Annotated[str, Path(max_length=36, pattern=r"^[A-Za-z0-9-]+$")]
 
 
 class ApprovalCreate(BaseModel):
@@ -27,6 +28,8 @@ class ApprovalCreate(BaseModel):
         value = value.strip()
         if not value:
             raise ValueError("Value cannot be blank")
+        if "\x00" in value:
+            raise ValueError("Value contains a character that cannot be stored")
         return value
 
     @model_validator(mode="after")
@@ -51,6 +54,8 @@ class ApprovalDecision(BaseModel):
         value = value.strip()
         if not value:
             raise ValueError("Value cannot be blank")
+        if "\x00" in value:
+            raise ValueError("Value contains a character that cannot be stored")
         return value
 
 
@@ -90,7 +95,7 @@ def list_approvals(
 
 
 @router.get("/{request_id}")
-def get_approval(request_id: str, authorization: str | None = Header(default=None)):
+def get_approval(request_id: RequestId, authorization: str | None = Header(default=None)):
     _require_token(authorization, settings.approval_api_token, "reviewer")
     item = store.get_request(request_id)
     if item is None:
@@ -100,7 +105,7 @@ def get_approval(request_id: str, authorization: str | None = Header(default=Non
 
 @router.post("/{request_id}/decision")
 def decide_approval(
-    request_id: str,
+    request_id: RequestId,
     decision: ApprovalDecision,
     authorization: str | None = Header(default=None),
 ):
