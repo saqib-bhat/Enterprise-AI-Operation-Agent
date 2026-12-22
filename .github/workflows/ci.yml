@@ -38,7 +38,9 @@ jobs:
       - name: Type check
         run: uv run --no-sync mypy
       - name: Scan dependencies for known vulnerabilities
-        run: uv audit --locked --preview-features audit-command
+        # GHSA-rr9w-vmjp-9cg9 is in Pillow's ImageMath, which this app never calls. No fix exists yet;
+        # the scan fails again as soon as one does.
+        run: uv audit --locked --preview-features audit-command --ignore-until-fixed GHSA-rr9w-vmjp-9cg9
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/huggingface
