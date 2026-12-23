@@ -1,7 +1,7 @@
 name: Uptime
 
 # Asks the live demo whether its database and search work. GitHub sends an email when this fails.
-# It does nothing until the repository variable DEMO_URL is set.
+# Copies of this repository skip it.
 on:
   schedule:
     - cron: "7,37 * * * *"
@@ -11,7 +11,7 @@ permissions: {}
 
 jobs:
   ready:
-    if: vars.DEMO_URL != ''
+    if: github.repository == 'saqib-bhat/Enterprise-AI-Operation-Agent'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -21,4 +21,4 @@ jobs:
           curl --silent --show-error --fail-with-body --max-time 90 --retry 3 --retry-delay 15 --retry-all-errors \
             "$DEMO_URL/ready"
         env:
-          DEMO_URL: ${{ vars.DEMO_URL }}
+          DEMO_URL: https://entopsaiagent-musf.onrender.com

@@ -4,6 +4,8 @@
 
 An AI operations assistant that answers business questions from a sales, inventory and vendor database and from company policy documents. It shows the evidence for every answer and refuses when it cannot check one.
 
+**[Open the live demo](https://entopsaiagent-musf.onrender.com)** and choose a demo role, no account needed. It runs on a free server that sleeps when nobody uses it, so the first page can take about a minute.
+
 ## Features
 
 - Questions about figures become a typed, validated query. Code turns that into parameterised SQL, so no model ever writes SQL or a number
@@ -384,6 +386,8 @@ python scripts/load_test.py http://127.0.0.1:8000 --users 20
 
 On 23 December 2026, with the server held to a tenth of a CPU core and 512 MB, which is what Render's free plan offers, 20 visitors at once made 140 requests and none failed. A question took 3.7 seconds in the median and 15.6 seconds at the 95th percentile. The process used at most 342 MB. The database ran outside this limit. CI repeats a shorter test in the container on every push.
 
+The same test against the live demo that day also had no failures in 140 requests. A question took 2.0 seconds in the median and 5.5 seconds at the 95th percentile.
+
 ## API
 
 ### `GET /health` and `GET /ready`
@@ -478,7 +482,7 @@ Unsupported forecasting questions are refused because the agent does not contain
 - The container updates the tables before the server starts. If that fails, Render keeps the previous version running.
 - `DEMO_RESET=true` clears all orders and restores the sample stock after midnight UTC. Never set it on a system with real orders.
 - Use Supabase's session pooler address (port 5432) for both database settings, because Render has no IPv6. The user names are `postgres.<project>` and `ops_reader.<project>`.
-- To turn on the uptime check, set the repository variable `DEMO_URL` to the address of the demo.
+- `.github/workflows/uptime.yml` holds the address of the demo for the uptime check. Change it if the demo moves.
 
 ## Secure execution foundation
 
