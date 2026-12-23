@@ -26,6 +26,8 @@ const input = $("question");
 const send = $("send");
 let turnCount = 0;
 let busy = false;
+// What the last answer measured. The server needs it to understand "and for Europe?".
+let context = null;
 
 // ---------- answer text ----------
 
@@ -294,7 +296,7 @@ async function ask(question) {
     const response = await fetch("/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ query: question }),
+      body: JSON.stringify({ query: question, context }),
       signal: controller.signal,
     });
     if (response.status === 401) return toLogin();
@@ -307,6 +309,9 @@ async function ask(question) {
       return showError(turn, "The backend returned a response that is not valid JSON.");
     }
     showAnswer(turn, data, performance.now() - started);
+    // A refused question keeps the context, so that it can be asked again in other words.
+    if (data.verification?.ok) context = data.context || null;
+    input.placeholder = context ? "Ask a follow-up, for example: and for Europe?" : "Ask a question, for example: What was July revenue?";
   } catch (error) {
     showError(turn, error.name === "AbortError"
       ? "The request timed out after 60 seconds. Try again, or check the backend."

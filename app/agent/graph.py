@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from functools import lru_cache
+from typing import Any
 
 from langgraph.graph import StateGraph
 
@@ -46,7 +47,8 @@ def build_graph() -> StateGraph:
     # Planner
     # ---------------------------------------------------------
     def node_planner(state: AgentState) -> AgentState:
-        reading = planner.interpret(state.get("user_query", ""))
+        reading = planner.interpret(state.get("user_query", ""), state.get("context"))
+        state["follow_up"] = reading.follow_up
         state["plan"] = planner.determine_plan(reading)
         state["calc_ops"] = reading.calc_ops
         state["notes"] = reading.notes
@@ -230,11 +232,11 @@ def _record_outcome(state: AgentState, trace: monitoring.Trace) -> None:
         trace.outcome = "ok"
 
 
-def run_graph(query: str) -> AgentState:
-    """Run the compiled LangGraph agent for a user query."""
+def run_graph(query: str, context: dict[str, Any] | None = None) -> AgentState:
+    """Answer a question. `context` is the query of the question before, which a follow-up may change."""
 
     trace = monitoring.current()
-    state = make_initial_state(query)
+    state = make_initial_state(query, context)
     AgentStateContract.model_validate(state)
 
     result = _compiled_graph().invoke(state)

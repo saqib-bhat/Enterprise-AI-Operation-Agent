@@ -41,8 +41,9 @@ def test_relative_dates_use_the_current_day(monkeypatch):
 
 
 @pytest.mark.parametrize(("text", "words"), [
-    ("revenue excluding Europe", "excluding"),
-    ("revenue for Europe but not for Electronics", "not"),
+    ("revenue excluding Atlantis", "excluding"),
+    ("revenue for Europe except on weekends", "except"),
+    ("revenue for Europe excluding Europe", "leaves it out"),
     ("revenue for Widget X", "widget"),
     ("revenue in 2023", "records cover"),
     ("What will revenue be next month?", "does not forecast"),
@@ -139,3 +140,75 @@ def test_model_reading_that_answers_another_question_is_refused(monkeypatch, tex
     assert reading.spec is None
     assert reading.message
 
+
+
+@pytest.mark.parametrize(("text", "filters", "exclude"), [
+    ("Revenue excluding Europe", {}, {"region": ["Europe"]}),
+    ("Revenue for Europe but not for Electronics", {"region": ["Europe"]}, {"category": ["Electronics"]}),
+    ("Revenue without Europe, EMEA or Asia Pacific in 2025", {}, {"region": ["Europe", "EMEA", "Asia Pacific"]}),
+])
+def test_names_after_except_are_left_out(text, filters, exclude):
+    spec = read_question(text).spec
+    assert spec and (spec.filters, spec.exclude) == (filters, exclude)
+
+
+def test_a_model_that_ignores_an_exclusion_is_not_believed(monkeypatch):
+    question = "Kindly enlighten me regarding revenue without Europe"
+    assert read_question(question).unclear
+    europe = [{"field": "region", "value": "Europe"}]
+    for wrong in ({}, {"filters": europe}, {"exclude": [{"field": "region", "value": "EMEA"}]}):
+        monkeypatch.setattr(planner, "get_provider", lambda wrong=wrong: _Model(**wrong))
+        assert planner.interpret(question).spec is None
+    monkeypatch.setattr(planner, "get_provider", lambda: _Model(exclude=europe))
+    reading = planner.interpret(question)
+    assert reading.spec and reading.spec.exclude == {"region": ["Europe"]}
+
+
+def test_rows_without_a_value_are_kept_by_an_exclusion():
+    sql, params = compile_sql(QuerySpec.model_validate({"metrics": ["revenue"], "exclude": {"region": ["Europe"]}}))
+    assert "COALESCE(region, '') NOT IN (%s)" in sql and params == ["Europe"]
+
+
+def _talk(*questions):
+    """Ask questions in one conversation and return the last state."""
+    context = state = None
+    for text in questions:
+        state = run_graph(text, context)
+        assert state["verification_result"]["ok"] is True, text
+        context = state["query_spec"]
+    return state
+
+
+@pytest.mark.parametrize(("before", "after", "same_as"), [
+    ("Revenue for Europe in June 2025", "and for Asia Pacific?", "Revenue for Asia Pacific in June 2025"),
+    ("Revenue for Europe in June 2025", "And in July?", "Revenue for Europe in July 2025"),
+    ("Revenue for Europe in June 2025", "what about units sold?", "Units sold for Europe in June 2025"),
+    ("Revenue for Europe in June 2025", "by category", "Revenue by category for Europe in June 2025"),
+    ("Revenue by region", "only Electronics", "Revenue by region for Electronics"),
+    ("Revenue by region", "except Europe", "Revenue by region except Europe"),
+    ("Revenue excluding Europe", "and for Europe?", "Revenue for Europe"),
+    ("Which region had the highest revenue in 2026?", "and the lowest?", "Which region had the lowest revenue in 2026?"),
+    ("Which region had the highest revenue in 2026?", "and for Europe?", "Revenue for Europe in 2026"),
+    ("Inventory cost for WH-A", "and units?", "Inventory quantity for WH-A"),
+    ("How did revenue change from July 2025 to July 2026?", "and for EMEA?",
+     "How did EMEA revenue change from July 2025 to July 2026?"),
+])
+def test_follow_up_changes_only_what_it_names(before, after, same_as):
+    follow_up, alone = _talk(before, after), run_graph(same_as)
+    assert follow_up["sql_results"]["rows"] == alone["sql_results"]["rows"]
+    assert follow_up["follow_up"] is True and "follow-up" in follow_up["final_answer"]
+
+
+@pytest.mark.parametrize("text", [
+    "What was inventory cost in 2025?", "And what was inventory cost in 2025?", "How many vendors are there?",
+])
+def test_a_complete_question_is_not_read_as_a_follow_up(text):
+    state = _talk("Revenue for Europe in June 2025", text)
+    assert state["follow_up"] is False and "Europe" not in state["final_answer"]
+
+
+@pytest.mark.parametrize("text", ["and for Atlantis?", "and compared to 2024?", "and in 2019?", "and next year?"])
+def test_a_follow_up_that_is_not_understood_gives_no_figure(text):
+    context = run_graph("Revenue for Europe in June 2025")["query_spec"]
+    state = run_graph(text, context)
+    assert state["verification_result"]["ok"] is False and "$" not in state["final_answer"]

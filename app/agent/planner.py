@@ -12,7 +12,9 @@ import logging
 from typing import Any, List, get_args
 
 from app.agent.query_spec import TIME_DIMENSIONS, Dimension, MetricName, QuerySpec, describe
-from app.agent.question import _COUNT, _HIGH, _LOW, Reading, Vocabulary, load_vocabulary, read_question, refuse
+from app.agent.question import (
+    _COUNT, _HIGH, _LOW, Reading, Vocabulary, load_vocabulary, read_follow_up, read_question, refuse,
+)
 from app.agent.verifier import check_spec
 from app.llm.factory import get_provider
 from app.llm.providers import MockProvider
@@ -36,6 +38,7 @@ _TEXT = {"type": "string"}
 _MODEL_SCHEMA = _object({
     "metrics": _array({"type": "string", "enum": list(get_args(MetricName))}),
     "filters": _array(_object({"field": {"type": "string", "enum": _FILTERS}, "value": _TEXT})),
+    "exclude": _array(_object({"field": {"type": "string", "enum": _FILTERS}, "value": _TEXT})),
     "group_by": _array({"type": "string", "enum": _DIMENSIONS}),
     "periods": _array(_object({"start": _TEXT, "end": _TEXT, "label": _TEXT})),
     "compare_periods": {"type": "boolean"},
@@ -54,8 +57,9 @@ def _model_prompt(question: str, vocabulary: Vocabulary) -> str:
         f"Dates on record: {json.dumps(covered)}. Vendor records have no dates.\n"
         "Rules: use only the allowed values. Write dates as YYYY-MM-DD and label each period, such as July 2025. "
         "Leave periods empty when the question names no date. Use limit 0 for no limit. "
+        "Put names that the question leaves out, such as everything except Europe, in exclude and not in filters. "
         "List every condition in the question that these fields cannot express in unsupported, "
-        "for example an exclusion, a median or a field that is not listed.\n"
+        "for example a median or a field that is not listed.\n"
         f"Question: {json.dumps(question)}"
     )
 
@@ -80,10 +84,11 @@ def _read_with_model(question: str, refused: Reading) -> Reading:
         fields = json.loads(reply.get("text") or "{}")
         if fields["unsupported"] or not fields["metrics"]:
             return refused
-        filters: dict[str, list[str]] = {}
-        for item in fields["filters"]:
-            known = {name.lower(): name for name in vocabulary.values.get(item["field"], {})}
-            filters.setdefault(item["field"], []).append(known[item["value"].lower()])
+        names: dict[str, dict[str, list[str]]] = {"filters": {}, "exclude": {}}
+        for kind, chosen in names.items():
+            for item in fields.get(kind, []):
+                known = {name.lower(): name for name in vocabulary.values.get(item["field"], {})}
+                chosen.setdefault(item["field"], []).append(known[item["value"].lower()])
         limit = fields["limit"] or None
         if fields["order"] != "none" and not limit and re.search(rf"\b(?:{_HIGH}|{_LOW})\b", question.lower()) \
                 and not re.search(rf"\b(?:{_COUNT})\b", question.lower()):
@@ -91,7 +96,7 @@ def _read_with_model(question: str, refused: Reading) -> Reading:
             limit = 1
         periods = sorted(fields["periods"], key=lambda period: period["start"])
         spec = QuerySpec.model_validate({
-            "metrics": fields["metrics"], "filters": filters, "group_by": fields["group_by"], "periods": periods,
+            "metrics": fields["metrics"], **names, "group_by": fields["group_by"], "periods": periods,
             "pairs": [(i, i + 1) for i in range(len(periods) - 1)] if fields["compare_periods"] else [],
             "order": None if fields["order"] == "none" else fields["order"], "limit": limit,
         })
@@ -109,16 +114,18 @@ def _read_with_model(question: str, refused: Reading) -> Reading:
         notes=[f"A language model interpreted this question as: {describe(spec)}. Check that this is what you meant."])
 
 
-def interpret(question: str) -> Reading:
+def interpret(question: str, context: dict[str, Any] | None = None) -> Reading:
     """Read the question and, if the figure is clear, describe the query for it."""
     reading = read_question(question)
+    if context:
+        reading = read_follow_up(question, QuerySpec.model_validate(context), reading)
     if reading.unclear:
         reading = _read_with_model(question, reading)
     if reading.unclear:
         # The wording may belong to a policy question. The message is used if no document answers it.
         reading.tools = ["rag"]
     if reading.spec:
-        problems = check_spec(question, reading.spec)
+        problems = check_spec(question, reading.spec, reading.follow_up)
         if problems:
             return refuse(" ".join(problems), reason="reading_not_confirmed")
     return reading

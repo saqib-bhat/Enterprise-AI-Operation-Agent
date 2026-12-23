@@ -11,6 +11,8 @@ MIN_MATCH = 0.6
 # Sentences this close to the best one are quoted with it.
 _MARGIN = 0.2
 _MAX_SENTENCES = 5
+# Sentences about the document itself. They are true but never the point, so they do not lead an answer.
+_ABOUT_ITSELF = ("The supplied ", "This policy ", "This SOP ")
 
 
 def _document_evidence(result: Dict[str, Any]) -> List[Dict[str, Any]]:
@@ -27,6 +29,8 @@ def _document_evidence(result: Dict[str, Any]) -> List[Dict[str, Any]]:
     texts = [sentence["text"] for sentence in section["sentences"]]
     following = texts[texts.index(best) + 1:][:1]
     chosen += [(0.0, section, text) for text in following if text not in {entry[2] for entry in chosen}]
+
+    chosen.sort(key=lambda entry: entry[2].startswith(_ABOUT_ITSELF))
 
     evidence: List[Dict[str, Any]] = []
     quoted: Dict[str, Dict[str, Any]] = {}

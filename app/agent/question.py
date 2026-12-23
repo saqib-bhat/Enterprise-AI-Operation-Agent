@@ -3,7 +3,7 @@
 The reader removes every phrase it understands from the question. Whatever is
 left must be ordinary filler words. If a word with possible meaning is left
 over, the question is marked unclear instead of being answered without it, so
-"revenue excluding Europe" can never return revenue including Europe.
+"revenue excluding Atlantis" can never return all revenue.
 """
 from __future__ import annotations
 
@@ -40,6 +40,9 @@ _POLICY = re.compile(
     r"steps|handled?|responsib\w*|audit\w*|retain\w*|retention|minimum stock|maximum stock|workflow|"
     r"governance|conflicts? of interest|safety|incident\w*|damaged|defect\w*|return(?:s|ed)?|refunds?|"
     r"onboard\w*|access|how (?:long|soon|often)|what happens|can (?:we|i) (?!see|get|have|view|know)\w+|can [a-z -]+ be|password\w*|hazard\w*|protective equipment|ppe)\b")
+_EXCLUDING = re.compile(
+    r"\b(?:excluding|exclude|except(?: for)?|without|other than|apart from|not including|but not(?: for| in| from)?|minus)\b")
+_LIST_GAP = re.compile(r"(?:\s|,|&|\b(?:and|or|nor|the|any)\b)*")
 _CLAUSE = re.compile(
     r"[?;]+|,?\s+(?:and|also|then)\s+(?=(?:does|do|did|is|are|was|were|what|which|who|how|should|can|must|when|"
     r"explain|summari[sz]e|tell)\b)", re.IGNORECASE)
@@ -93,7 +96,7 @@ a an the of in on at by for from to with and or is are was were be been do does 
 i me my you your it its this that these those there they them their what whats which how much many
 show tell who give list display find get calculate compute work out report provide see know want need like can could would
 please total overall combined altogether sum amount amounts value values figure figures number numbers count
-all entire whole full company business data database records recorded record table
+all everything entire whole full company business data database records recorded record table
 during over period time date dates within between through throughout across each respectively both same
 made make makes making generated generate earned earn brought bring came come coming held hold holds holding kept
 place places placed supply supplies supplied go goes went gone achieve achieved contribute contributed book booked
@@ -124,6 +127,8 @@ class Reading:
     message: str | None = None
     # True when the wording, not missing data, was the problem. A model may try again.
     unclear: bool = False
+    # True when the question changed the query of the question before it.
+    follow_up: bool = False
     # The kind of refusal, for the dashboard. The message itself may repeat words of the question.
     reason: str = ""
 
@@ -295,6 +300,28 @@ class Reader:
 
     def blank(self, start: int, end: int) -> None:
         self.text = self.text[:start] + " " * (end - start) + self.text[end:]
+
+    def take_exclusions(self) -> dict[str, list[str]]:
+        """Take the names that follow "except", "without" and so on. A word without a known name stays in the text."""
+        names: dict[str, list[str]] = {}
+        position = 0
+        while match := _EXCLUDING.search(self.text, position):
+            position, end = match.end(), match.end()
+            while True:
+                gap = _LIST_GAP.match(self.text, end)
+                start = gap.end() if gap else end
+                known = [
+                    (found.end(), dimension, value)
+                    for dimension in ("vendor", "product", "warehouse", "region", "category", "location")
+                    for value, pattern in self.vocabulary.values.get(dimension, {}).items()
+                    if (found := _flexible(pattern).match(self.text, start))]
+                if not known:
+                    break
+                end, dimension, value = max(known)
+                names.setdefault(dimension, []).append(value)
+            if end > position:
+                self.blank(match.start(), end)
+        return names
 
     def take_names(self) -> dict[str, list[str]]:
         """Take the products, regions, vendors and so on that the question names."""
@@ -781,6 +808,7 @@ def _read_arithmetic(question: str) -> Reading | None:
 def _read_data(clause: str, vocabulary: Vocabulary) -> Reading | None:
     """Read one clause as a data question. None means that it names no figure."""
     reader = Reader(clause, vocabulary)
+    exclude = reader.take_exclusions()
     names = reader.take_names()
     threshold_words = reader.take_threshold()
     trending = bool(reader.find(r"trends?|trending|over time"))
@@ -797,7 +825,7 @@ def _read_data(clause: str, vocabulary: Vocabulary) -> Reading | None:
     if unrecorded and (metrics or re.search(r"\bhow (?:much|many)\b|\btotal\b|\baverage\b|\bour\b", reader.text)):
         return refuse(f"The business data has no record of {unrecorded[1]}.")
     if not metrics:
-        if names or reader.find(rf"{_HIGH}|{_LOW}|average|median") or reader.take_dates():
+        if names or exclude or reader.find(rf"{_HIGH}|{_LOW}|average|median") or reader.take_dates():
             return refuse("Say which figure you want, for example revenue, units sold, orders or inventory cost.",
                           unclear=True)
         return None
@@ -838,7 +866,7 @@ def _read_data(clause: str, vocabulary: Vocabulary) -> Reading | None:
         # A ranking of one period would hide the comparison, so every group is listed.
         order, limit = None, None
 
-    leftover = _leftover(reader, table, names, groups)
+    leftover = _leftover(reader, table, {**names, **exclude}, groups)
     if leftover:
         words = ", ".join(f'"{word}"' for word in dict.fromkeys(leftover))
         return refuse(f"I could not match {words} to the recorded data, so I have not given a figure.", unclear=True)
@@ -862,7 +890,7 @@ def _read_data(clause: str, vocabulary: Vocabulary) -> Reading | None:
         threshold = Threshold.model_validate({"field": target, "op": op, "value": value})
 
     spec = QuerySpec.model_validate({
-        "metrics": metrics, "filters": names, "threshold": threshold, "group_by": groups, "periods": periods,
+        "metrics": metrics, "filters": names, "exclude": exclude, "threshold": threshold, "group_by": groups, "periods": periods,
         "pairs": pairs, "share_of": share_of, "order": order, "limit": limit,
     })
     tools = ["data_analysis"] if trending else ["sql", "calculator"] if pairs else ["sql"]
@@ -914,3 +942,84 @@ def read_question(question: str, vocabulary: Vocabulary | None = None) -> Readin
     if documents:
         reading.tools = [tool for tool in reading.tools if tool != "calculator"] + ["rag"]
     return reading
+
+
+_FOLLOW_UP = re.compile(
+    r"\s*(?:(?:and|also|now|but|ok(?:ay)?|then|what about|how about|only|just|(?:the )?same(?: thing)?(?: again)?|instead)\b[\s,]*)+",
+    re.IGNORECASE)
+_SHORT = 6
+
+
+def read_follow_up(question: str, before: QuerySpec, alone: Reading) -> Reading:
+    """Read "and for Europe?" as a change to the query before it.
+
+    `alone` is the question read by itself. It stays the answer if the question is complete, or if one of its words
+    is not understood here.
+    """
+    cue = _FOLLOW_UP.match(question)
+    if not cue and (alone.spec or alone.calc_ops or len(question.split()) > _SHORT):
+        return alone
+    text = question[cue.end():] if cue else question
+    lowered = text.lower()
+    if any(words.search(lowered) for words in (_POLICY, _UNRECORDED, _FUTURE, _STATUS, _CHANGE)):
+        return alone
+
+    vocabulary, table = load_vocabulary(), before.table
+    years = {period.start.year for period in before.periods} | {period.end.year for period in before.periods}
+    if len(years) == 1 and any(m.year is None and not m.fixed for m in Reader(text, vocabulary).take_dates()):
+        # "And in June?" after a question about 2025 means June 2025.
+        text += f" {years.pop()}"
+    if table != "sales" and re.search(r"\b(?:units|quantit\w+|costs?|average|records|ratings?|how many)\b", lowered):
+        text += " inventory" if table == "inventory" else " vendors"
+    reader = Reader(text, vocabulary)
+    exclude = reader.take_exclusions()
+    names = reader.take_names()
+    if reader.take_threshold():
+        return alone
+    try:
+        metrics = _read_metrics(reader, names)
+        if any(METRICS[name].table != table for name in metrics):
+            return alone
+        periods: list[Period] = []
+        if table in vocabulary.coverage:
+            periods, _ = _read_periods(reader, vocabulary.coverage[table], False)
+        groups, order, limit = _read_groups(reader)
+        if _leftover(reader, table, {**names, **exclude}, groups) or not (
+                exclude or names or metrics or periods or groups or order):
+            return alone
+
+        fields = before.model_dump()
+        for name, values in names.items():
+            fields["filters"][name] = values
+            fields["exclude"].pop(name, None)
+            # "Electronics" after a question about one product asks for the whole category.
+            fields["filters"].pop({"category": "product", "product": "category"}.get(name, ""), None)
+            if len(values) == 1 and name in fields["group_by"] and name != fields["share_of"]:
+                fields["group_by"].remove(name)
+            elif len(values) > 1 and name not in (groups or fields["group_by"]):
+                (groups or fields["group_by"]).append(name)
+        for name, values in exclude.items():
+            fields["exclude"][name] = values
+            fields["filters"].pop(name, None)
+        if metrics:
+            fields["metrics"] = metrics
+        if periods:
+            fields["periods"], fields["pairs"] = periods, []
+        if groups:
+            fields.update(group_by=groups, order=order, limit=limit)
+        elif order:
+            fields.update(order=order, limit=limit or before.limit or 1)
+        if fields["share_of"] not in fields["group_by"]:
+            fields["share_of"] = None
+        if not fields["group_by"]:
+            fields.update(order=None, limit=None)
+        spec = QuerySpec.model_validate(fields)
+    except SpecError as error:
+        return refuse(str(error))
+    except ValidationError as error:
+        return refuse(str(error.errors()[0]["msg"]).removeprefix("Value error, ") + ".")
+    over_time = len(spec.group_by) == 1 and spec.group_by[0] in TIME_DIMENSIONS and len(spec.metrics) == 1
+    tools = ["sql", "calculator"] if spec.pairs else \
+        ["data_analysis"] if over_time and not spec.order and len(spec.periods) <= 1 else ["sql"]
+    return Reading(tools=tools, spec=spec, follow_up=True,
+                   notes=["I read this as a follow-up to your last question.", *reader.notes])

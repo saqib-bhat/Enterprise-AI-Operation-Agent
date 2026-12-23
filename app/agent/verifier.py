@@ -9,7 +9,7 @@ from app.agent.question import MONTH_WORDS, Reader, load_vocabulary
 from app.agent.summary import derived_figures, problems
 from app.config import settings
 
-_EXCLUSION = re.compile(r"\b(?:exclud\w*|except|without|other than|apart from|not including)\b")
+_EXCLUSION = re.compile(r"\b(?:exclud\w*|except|without|other than|apart from|not including|but not|minus)\b")
 # Statistics the query cannot compute. A reading without them would answer a different question.
 _STATISTIC = re.compile(
     r"\b(?:median|mode|standard deviation|std|variance|percentiles?|quartiles?|correlat\w*)\b"
@@ -25,11 +25,11 @@ _METRIC_WORDS = (
 )
 
 
-def check_spec(question: str, spec: QuerySpec) -> List[str]:
+def check_spec(question: str, spec: QuerySpec, follow_up: bool = False) -> List[str]:
     """Compare a query with the question again, without using how the query was read.
 
     This catches a dropped filter, a wrong year or a different figure, whether
-    the rules or a language model read the question.
+    the rules or a language model read the question. A follow-up may keep an exclusion of the question before it.
     """
     problems = []
     text = question.lower()
@@ -49,7 +49,14 @@ def check_spec(question: str, spec: QuerySpec) -> List[str]:
         if not covered and word not in labels:
             problems.append(f"The query does not cover {word.capitalize()}.")
 
-    for dimension, values in Reader(question, load_vocabulary()).take_names().items():
+    reader = Reader(question, load_vocabulary())
+    excluded = reader.take_exclusions()
+    for dimension, values in excluded.items():
+        if set(values) != set(spec.exclude.get(dimension, [])):  # type: ignore[call-overload]
+            problems.append(f"The query does not leave out {' and '.join(values)}.")
+    if not follow_up and set(spec.exclude) - set(excluded):
+        problems.append("The query leaves out more than the question does.")
+    for dimension, values in reader.take_names().items():
         for value in values:
             if value not in spec.filters.get(dimension, []):  # type: ignore[call-overload]
                 problems.append(f"The query leaves out {value}.")
@@ -61,9 +68,9 @@ def check_spec(question: str, spec: QuerySpec) -> List[str]:
         problems.append(f'The query cannot compute "{statistic.group()}".')
     if _SHARE.search(text) and not spec.share_of and not spec.pairs and not spec.threshold:
         problems.append("The question asks for a share or a change, and the query gives neither.")
-    excluded = _EXCLUSION.search(text)
-    if excluded:
-        problems.append(f'The condition "{excluded.group()}" is not supported.')
+    condition = _EXCLUSION.search(reader.text)
+    if condition:
+        problems.append(f'The condition "{condition.group()}" is not supported.')
     return problems
 
 
@@ -94,6 +101,9 @@ def check_figures(state: Dict[str, Any]) -> List[str]:
     for dimension in set(spec.group_by) & set(spec.filters):
         if not {row.get(dimension) for row in rows} <= set(spec.filters[dimension]):
             problems.append("The result includes rows outside the requested filter")
+    for dimension in set(spec.group_by) & set(spec.exclude):
+        if {row.get(dimension) for row in rows} & set(spec.exclude[dimension]):
+            problems.append("The result includes rows that the question leaves out")
 
     allowed = _numbers(" ".join([describe(spec), str(len(rows)), *(state.get("notes") or [])]))
     for row in rows:
@@ -162,7 +172,8 @@ def verify_answer(state: Dict[str, Any]) -> Dict[str, Any]:
         return result
     reasons = list(result.get("reasons", []))
     if state.get("query_spec"):
-        reasons += check_spec(str(state.get("user_query") or ""), QuerySpec.model_validate(state["query_spec"]))
+        reasons += check_spec(str(state.get("user_query") or ""), QuerySpec.model_validate(state["query_spec"]),
+                              bool(state.get("follow_up")))
         reasons += check_figures(state)
     if "rag" in (state.get("selected_tools") or []):
         reasons += _check_documents(state)

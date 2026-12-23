@@ -8,8 +8,9 @@ An AI operations assistant that answers business questions from a sales, invento
 
 ## Features
 
-- Questions about figures become a typed, validated query. Code turns that into parameterised SQL, so no model ever writes SQL or a number
-- A word the agent does not understand, such as "excluding", leads to a refusal, not to an answer that ignores it
+- Questions about figures become a typed, validated query. Code turns that into parameterised SQL, so no model ever writes SQL or works out a figure
+- Exclusions such as "all regions except Europe", and follow-ups such as "and for Asia Pacific?" or "by month"
+- A word the agent does not understand leads to a refusal, not to an answer that ignores it
 - Every answer opens with its main point. Code works out each figure, and the page shows the rows as a chart or a table
 - Policy answers name the document, section and page, and the exact sentences are always one click away
 - A second check compares every answer with the dates, names and figure in the question
@@ -21,7 +22,7 @@ An AI operations assistant that answers business questions from a sales, invento
 - A monitoring page for response times, failures, refusals and model cost ([details](#monitoring))
 - Docker / Docker Compose
 - CI on every push: tests, answer scores, lint, type checks, a dependency vulnerability scan and Docker builds
-- Scored on 356 labelled questions ([results](#answer-quality))
+- Scored on 358 labelled questions ([results](#answer-quality))
 
 ## Architecture
 
@@ -134,7 +135,7 @@ ENTERPRISE AI OPERATIONS AGENT/
 
 The agent works without a language model (`LLM_PROVIDER=mock`). With a Groq key, a model reads data questions whose wording the rules do not understand. It only fills in the fields of the typed query, and the result is checked against the question before it runs. The default model is `openai/gpt-oss-20b`. Another model must support strict JSON schema output; see [Groq's structured outputs page](https://console.groq.com/docs/structured-outputs). On 17 December 2026 a live run with this model raised the held-out score for answerable questions from 86.4% to 90.9%, with no wrong figures after two fixes. `llama-3.1-8b-instant` returned 404 on the same key. A free Groq key allows 100 requests a day; when they run out, the agent falls back to refusing unclear questions. Replies are saved for reuse, so a repeated question does not count again. The saved row holds a hash of the request, not the question.
 
-The model also puts policy answers into plain words. Its text is shown only if it adds no number, limit, negation or option that the quoted sentences lack, and drops no negation from the best sentence. These checks catch common mistakes, not every possible one, so the answer says that a model wrote it and links the exact wording. Without a model, or when a check fails, the answer quotes the sentences.
+The model also puts policy answers into plain words. Its text is shown only if it adds no number, limit, negation or option that the quoted sentences lack, and drops no negation from a sentence it repeats. These checks catch common mistakes, not every possible one, so the answer says that a model wrote it and links the exact wording. Without a model, or when a check fails, the answer quotes the sentences.
 
 ```env
 LLM_PROVIDER=groq
@@ -329,16 +330,16 @@ uv audit --locked
 uv run python -m app.evaluation.evaluator
 ```
 
-The agent is scored on 356 labelled questions about figures, policies and things it cannot know. `scripts/build_evaluation_set.py` computes the expected figures from the CSV files with exact decimals and does not use the agent's code. An answer passes only if it shows exactly the expected figures, or cites the right document and quotes the right sentence. CI fails when a score drops below its limit or when one wrong figure is shown as verified.
+The agent is scored on 358 labelled questions about figures, policies and things it cannot know. `scripts/build_evaluation_set.py` computes the expected figures from the CSV files with exact decimals and does not use the agent's code. An answer passes only if it shows exactly the expected figures, or cites the right document with the right sentence among its sources. CI fails when a score drops below its limit or when one wrong figure is shown as verified.
 
-Scores on 16 December 2026, without a language model:
+Scores on 23 December 2026, without a language model:
 
 | Questions | Answerable, correct | Unanswerable, refused | Wrong figures shown as verified |
 |---|---|---|---|
-| 292 used during development | 98.1% | 100% | 0 |
-| 64 held out, never used for tuning | 86.4% | 90% | 0 |
+| 294 used during development | 98.1% | 100% | 0 |
+| 64 held out, never used for tuning | 86.7% | 89.5% | 0 |
 
-The held-out row is the better guide to new questions. The goal for it is 95%. Most misses are questions that were refused because of their wording. All questions were written for this project, so scores with real users may differ.
+The held-out row is the better guide to new questions. The goal for it is 95%. Most misses are questions that were refused because of their wording. All questions were written for this project, so scores with real users may differ. When exclusions became supported, the one held-out question about them moved from the unanswerable to the answerable group.
 
 `python -m app.evaluation.retrieval` measures document retrieval alone: the right document comes first for 19 of 20 questions and is in the top three for all 20.
 
@@ -434,6 +435,8 @@ Request:
 }
 ```
 
+For a follow-up, also send the `context` of the last answer. It is the typed query of that answer. The server checks it like any other query, so an edited one can only ask for figures the user may see anyway.
+
 Response includes:
 
 ```json
@@ -452,7 +455,8 @@ Response includes:
    ],
    "verification": {"ok": true, "attempts": 1},
    "errors": [],
-   "latency": {"understand": 0.004, "sql": 0.006, "evidence": 0.001, "verify": 0.001, "write_answer": 0.003}
+   "latency": {"understand": 0.004, "sql": 0.006, "evidence": 0.001, "verify": 0.001, "write_answer": 0.003},
+   "context": null
 }
 ```
 
@@ -461,8 +465,10 @@ Unsupported forecasting questions are refused because the agent does not contain
 ## Known limitations
 
 - About one in seven answerable questions in new wording is not answered correctly, see [answer quality](#answer-quality). Most are refused; rephrasing usually helps.
-- A question outside the policy documents can occasionally get a quote that does not answer it. The quote is always real text with its source.
-- Not supported: exclusions ("all regions except Europe"), medians, averages per month, and limits on totals.
+- A question outside the policy documents can occasionally get a quote that does not answer it. The exact source text is always listed.
+- A plain-language policy answer is written by a language model. Automatic checks catch changed numbers, limits and negations, not every possible change of meaning.
+- Follow-ups cannot add a comparison ("and compared to 2025?") and work only after an answer with figures.
+- Not supported: medians, averages per month, and limits on totals.
 - Orders go to a sandbox, and deliveries are not recorded.
 
 ## Current Status
@@ -479,7 +485,7 @@ Unsupported forecasting questions are refused because the agent does not contain
 | Login and roles | Four roles, tested against every route |
 | Verification | Checks dates, names, figures and quotes against the question and the evidence |
 | Tests | Run in CI on every push |
-| Answer quality | Scored in CI on 356 labelled questions |
+| Answer quality | Scored in CI on 358 labelled questions |
 
 ## Design Goals
 

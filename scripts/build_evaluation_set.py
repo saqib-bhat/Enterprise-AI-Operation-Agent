@@ -168,6 +168,16 @@ def development() -> None:
     policy(d, "What is the operations SOP?", "operations_sop.pdf", "This SOP defines the operating workflow")
     policy(d, "What is the escalation procedure?", "operations_sop.pdf", "Escalate inventory shortages")
     policy(d, "What approval is required for large inventory orders?", "inventory_policy.pdf", "$10,000")
+    # Exclusions were refused until December 2026. These are the refused questions of every set, with their figures.
+    data(d, "Revenue excluding Europe", [revenue() - revenue(region="Europe")])
+    data(d, "Revenue for all regions except EMEA in 2025",
+         {name: value for name, value in by(pick(SALES, "2025"), "region", "revenue").items() if name != "EMEA"})
+    data(d, "Show revenue for everything other than Electronics", [revenue() - revenue(category="Electronics")])
+    data(d, "Show 2025 revenue without Packaging", [revenue("2025") - revenue("2025", category="Packaging")])
+    data(d, "Units sold by region except Europe and EMEA",
+         {name: value for name, value in by(SALES, "region", "quantity").items() if name not in ("Europe", "EMEA")})
+    data(d, "Inventory cost in 2026 excluding WH-A and WH-B",
+         [stock_cost("2026", warehouse="WH-C") + stock_cost("2026", warehouse="WH-D")])
     policy(d, "How many quotes do we need for a purchase over $5,000?", "vendor_policy.pdf", "three vendor quotes")
     policy(d, "How are emergency restocks handled?", "operations_sop.pdf", "document the shortage")
     policy(d, "What are the receiving and inspection steps?", "operations_sop.pdf", "Match the incoming delivery")
@@ -180,7 +190,7 @@ def development() -> None:
 
     for question in (
         "Forecast revenue for next quarter", "What will revenue be in 2027?", "What was our profit in July 2025?",
-        "What was revenue in 2023?", "Revenue excluding Europe", "What was the median order value in 2025?",
+        "What was revenue in 2023?", "What was the median order value in 2025?",
         "How many customers do we have?", "Show revenue by vendor", "How much revenue did Germany bring in?",
         "Revenue for Widget X in 2025", "What was average monthly revenue in 2025?", "Who is the CEO?",
         "What is the parental leave policy?", "What is the remote work policy?", "What is the dress code?",
@@ -262,7 +272,7 @@ def studied_first_set() -> None:
 
     for question in (
         "Predict sales for January 2027", "How much revenue will we make next year?", "What was our gross margin in 2025?",
-        "What was revenue in March 2022?", "How many employees work in WH-A?", "Revenue for all regions except EMEA in 2025",
+        "What was revenue in March 2022?", "How many employees work in WH-A?",
         "What was the revenue in Germany in 2026?", "Which vendor generated the most revenue?",
         "How many solar panels did we sell in 2025?", "What was the daily average revenue in July 2025?",
         "How many orders were cancelled in 2025?", "What is the delivery time for Battery Packs?",
@@ -353,7 +363,7 @@ def studied_second_set() -> None:
     for question in (
         "What sales do you expect in the first quarter of 2027?", "Will inventory cost go up next month?",
         "What was the net revenue after returns in 2025?", "What was EBITDA in 2026?", "Revenue in 2019",
-        "Show revenue for everything other than Electronics", "How many units did we sell in France?",
+        "How many units did we sell in France?",
         "Which salesperson sold the most in 2025?", "What is the revenue per customer?",
         "What was the weekly revenue in July 2025?", "What was the most popular colour sold in 2025?",
         "How many orders were shipped late in 2026?", "What is the phone number of our best vendor?",
@@ -435,7 +445,7 @@ def studied_third_set() -> None:
 
     for question in (
         "What is the expected revenue for July 2027?", "How much net income did we make in 2026?",
-        "Revenue in December 2024", "Show 2025 revenue without Packaging", "How much revenue came from Japan in 2025?",
+        "Revenue in December 2024", "How much revenue came from Japan in 2025?",
         "How many laptops did we sell in 2026?", "Which customer bought the most in 2025?",
         "What was the hourly revenue on 3 June 2025?", "How much tax did we pay in 2025?",
         "How many orders were refunded in 2026?", "What was the standard deviation of revenue in 2025?",
@@ -497,6 +507,7 @@ def held_out() -> None:
     policy(h, "Who issues return authorization numbers?", "returns_policy.pdf", "The sales team issues the number")
     policy(h, "Who do I tell about a serious injury?", "warehouse_safety.pdf", "site manager immediately")
     policy(h, "Do visitors have to be escorted in the warehouse?", "warehouse_safety.pdf", "Visitors must be escorted")
+    data(h, "Revenue without Europe in 2026", [revenue("2026") - revenue("2026", region="Europe")])
     policy(h, "How long are system logs retained?", "data_access_policy.pdf", "12 months")
     policy(h, "Is multi-factor authentication required?", "data_access_policy.pdf", "multi-factor authentication")
     policy(h, "How long does procurement take to check a vendor application?", "vendor_onboarding.pdf", "within five business days")
@@ -509,7 +520,7 @@ def held_out() -> None:
 
     for question in (
         "What will our revenue be in December 2027?", "What was our operating profit in Q1 2026?", "Revenue in 2021",
-        "Revenue without Europe in 2026", "How much did we sell in Australia in 2025?", "How many bicycles were sold in 2026?",
+        "How much did we sell in Australia in 2025?", "How many bicycles were sold in 2026?",
         "What was average weekly revenue in 2026?", "How many orders were delivered late in 2025?",
         "How much do we spend on salaries?", "Which customers returned goods in 2025?",
         "What is the variance of order value in 2025?", "What is the paternity leave policy?",

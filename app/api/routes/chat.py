@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field, field_validator
 
 from app.agent.graph import run_graph
+from app.agent.query_spec import QuerySpec
 from app.api.access import may_chat
 from app.auth.store import CurrentUser
 from app.monitoring import current, step
@@ -17,6 +18,8 @@ router = APIRouter()
 class ChatRequest(BaseModel):
     """Request model for chat endpoint."""
     query: str = Field(..., min_length=1, max_length=10000, description="User query")
+
+    context: QuerySpec | None = Field(default=None, description="The context of the last answer, for a follow-up")
 
     @field_validator("query")
     @classmethod
@@ -38,6 +41,8 @@ class ChatResponse(BaseModel):
     latency: dict[str, float]
     # Purchase orders that this message drafted.
     order_ids: list[int] = []
+    # Send this back with the next question, so that it can be a follow-up.
+    context: dict | None = None
 
 
 class ErrorResponse(BaseModel):
@@ -72,7 +77,7 @@ def chat(request: ChatRequest, user: Annotated[CurrentUser, Depends(may_chat)]):
             current().outcome, current().reason = "refused", "unknown_warehouse"
         return ChatResponse(query=request.query, **reply)
 
-    state = run_graph(request.query)
+    state = run_graph(request.query, request.context.model_dump(mode="json") if request.context else None)
     return ChatResponse(
         query=state.get("user_query", request.query),
         answer=(state.get("final_response") or {}).get(
@@ -84,4 +89,5 @@ def chat(request: ChatRequest, user: Annotated[CurrentUser, Depends(may_chat)]):
         verification=state.get("verification_result", {}),
         errors=state.get("errors", []),
         latency=state.get("latency", {}),
+        context=state.get("query_spec") if state.get("verification_result", {}).get("ok") else None,
     )

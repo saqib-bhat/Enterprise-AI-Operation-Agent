@@ -8,6 +8,9 @@ class AgentState(TypedDict, total=False):
     agent_steps: int
     execution_records: List[Dict[str, Any]]
     user_query: str
+    # The query of the question before, for a follow-up such as "and for Europe?".
+    context: Optional[Dict[str, Any]]
+    follow_up: bool
 
     # Planning and routing
     plan: List[str]
@@ -52,12 +55,14 @@ class AgentStateContract(BaseModel):
     execution_records: List[Dict[str, Any]] = Field(default_factory=list)
 
 
-def make_initial_state(query: str) -> AgentState:
+def make_initial_state(query: str, context: Optional[Dict[str, Any]] = None) -> AgentState:
     return AgentState(
         run_id=str(uuid.uuid4()),
         agent_steps=0,
         execution_records=[],
         user_query=query,
+        context=context,
+        follow_up=False,
         plan=[],
         selected_tools=[],
 

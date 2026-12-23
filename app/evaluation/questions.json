@@ -492,11 +492,85 @@
  },
  {
   "split": "development",
+  "kind": "data",
+  "question": "Revenue excluding Europe",
+  "figures": [
+   4391928.64
+  ],
+  "labels": [],
+  "id": "q042"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "Revenue for all regions except EMEA in 2025",
+  "figures": [
+   525154.75,
+   544671.23,
+   548807.71,
+   567276.49
+  ],
+  "labels": [
+   "Asia Pacific",
+   "Europe",
+   "Latin America",
+   "North America"
+  ],
+  "id": "q043"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "Show revenue for everything other than Electronics",
+  "figures": [
+   3446099.21
+  ],
+  "labels": [],
+  "id": "q044"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "Show 2025 revenue without Packaging",
+  "figures": [
+   2753486.82
+  ],
+  "labels": [],
+  "id": "q045"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "Units sold by region except Europe and EMEA",
+  "figures": [
+   16098.0,
+   16626.0,
+   17576.0
+  ],
+  "labels": [
+   "Asia Pacific",
+   "Latin America",
+   "North America"
+  ],
+  "id": "q046"
+ },
+ {
+  "split": "development",
+  "kind": "data",
+  "question": "Inventory cost in 2026 excluding WH-A and WH-B",
+  "figures": [
+   2682647.44
+  ],
+  "labels": [],
+  "id": "q047"
+ },
+ {
+  "split": "development",
   "kind": "document",
   "question": "How many quotes do we need for a purchase over $5,000?",
   "source": "vendor_policy.pdf",
   "phrase": "three vendor quotes",
-  "id": "q042"
+  "id": "q048"
  },
  {
   "split": "development",
@@ -504,7 +578,7 @@
   "question": "How are emergency restocks handled?",
   "source": "operations_sop.pdf",
   "phrase": "document the shortage",
-  "id": "q043"
+  "id": "q049"
  },
  {
   "split": "development",
@@ -512,7 +586,7 @@
   "question": "What are the receiving and inspection steps?",
   "source": "operations_sop.pdf",
   "phrase": "Match the incoming delivery",
-  "id": "q044"
+  "id": "q050"
  },
  {
   "split": "development",
@@ -520,7 +594,7 @@
   "question": "What is the minimum stock requirement?",
   "source": "inventory_policy.pdf",
   "phrase": "Maintain the minimum stock level",
-  "id": "q045"
+  "id": "q051"
  },
  {
   "split": "development",
@@ -528,7 +602,7 @@
   "question": "How long do customers have to return goods?",
   "source": "returns_policy.pdf",
   "phrase": "within 30 days",
-  "id": "q046"
+  "id": "q052"
  },
  {
   "split": "development",
@@ -536,7 +610,7 @@
   "question": "What protective equipment is mandatory in the warehouse?",
   "source": "warehouse_safety.pdf",
   "phrase": "Safety shoes",
-  "id": "q047"
+  "id": "q053"
  },
  {
   "split": "development",
@@ -544,7 +618,7 @@
   "question": "How long do we keep sales records?",
   "source": "data_access_policy.pdf",
   "phrase": "seven years",
-  "id": "q048"
+  "id": "q054"
  },
  {
   "split": "development",
@@ -552,7 +626,7 @@
   "question": "What happens when a vendor's rating falls below 3.5?",
   "source": "vendor_onboarding.pdf",
   "phrase": "Suspend a vendor",
-  "id": "q049"
+  "id": "q055"
  },
  {
   "split": "development",
@@ -560,115 +634,109 @@
   "question": "Who approves large stock transfers?",
   "source": "stock_transfer_sop.pdf",
   "phrase": "operations manager",
-  "id": "q050"
- },
- {
-  "split": "development",
-  "kind": "refuse",
-  "question": "Forecast revenue for next quarter",
-  "id": "q051"
- },
- {
-  "split": "development",
-  "kind": "refuse",
-  "question": "What will revenue be in 2027?",
-  "id": "q052"
- },
- {
-  "split": "development",
-  "kind": "refuse",
-  "question": "What was our profit in July 2025?",
-  "id": "q053"
- },
- {
-  "split": "development",
-  "kind": "refuse",
-  "question": "What was revenue in 2023?",
-  "id": "q054"
- },
- {
-  "split": "development",
-  "kind": "refuse",
-  "question": "Revenue excluding Europe",
-  "id": "q055"
- },
- {
-  "split": "development",
-  "kind": "refuse",
-  "question": "What was the median order value in 2025?",
   "id": "q056"
  },
  {
   "split": "development",
   "kind": "refuse",
-  "question": "How many customers do we have?",
+  "question": "Forecast revenue for next quarter",
   "id": "q057"
  },
  {
   "split": "development",
   "kind": "refuse",
-  "question": "Show revenue by vendor",
+  "question": "What will revenue be in 2027?",
   "id": "q058"
  },
  {
   "split": "development",
   "kind": "refuse",
-  "question": "How much revenue did Germany bring in?",
+  "question": "What was our profit in July 2025?",
   "id": "q059"
  },
  {
   "split": "development",
   "kind": "refuse",
-  "question": "Revenue for Widget X in 2025",
+  "question": "What was revenue in 2023?",
   "id": "q060"
  },
  {
   "split": "development",
   "kind": "refuse",
-  "question": "What was average monthly revenue in 2025?",
+  "question": "What was the median order value in 2025?",
   "id": "q061"
  },
  {
   "split": "development",
   "kind": "refuse",
-  "question": "Who is the CEO?",
+  "question": "How many customers do we have?",
   "id": "q062"
  },
  {
   "split": "development",
   "kind": "refuse",
-  "question": "What is the parental leave policy?",
+  "question": "Show revenue by vendor",
   "id": "q063"
  },
  {
   "split": "development",
   "kind": "refuse",
-  "question": "What is the remote work policy?",
+  "question": "How much revenue did Germany bring in?",
   "id": "q064"
  },
  {
   "split": "development",
   "kind": "refuse",
-  "question": "What is the dress code?",
+  "question": "Revenue for Widget X in 2025",
   "id": "q065"
  },
  {
   "split": "development",
   "kind": "refuse",
-  "question": "What is the travel expense approval process?",
+  "question": "What was average monthly revenue in 2025?",
   "id": "q066"
  },
  {
   "split": "development",
   "kind": "refuse",
-  "question": "What is our marketing strategy?",
+  "question": "Who is the CEO?",
   "id": "q067"
  },
  {
   "split": "development",
   "kind": "refuse",
-  "question": "What is the weather today?",
+  "question": "What is the parental leave policy?",
   "id": "q068"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "What is the remote work policy?",
+  "id": "q069"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "What is the dress code?",
+  "id": "q070"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "What is the travel expense approval process?",
+  "id": "q071"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "What is our marketing strategy?",
+  "id": "q072"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "What is the weather today?",
+  "id": "q073"
  },
  {
   "split": "development",
@@ -678,7 +746,7 @@
    194475.69
   ],
   "labels": [],
-  "id": "q069"
+  "id": "q074"
  },
  {
   "split": "development",
@@ -688,7 +756,7 @@
    505300.14
   ],
   "labels": [],
-  "id": "q070"
+  "id": "q075"
  },
  {
   "split": "development",
@@ -698,7 +766,7 @@
    649502.23
   ],
   "labels": [],
-  "id": "q071"
+  "id": "q076"
  },
  {
   "split": "development",
@@ -708,7 +776,7 @@
    1316934.93
   ],
   "labels": [],
-  "id": "q072"
+  "id": "q077"
  },
  {
   "split": "development",
@@ -718,7 +786,7 @@
    303526.97
   ],
   "labels": [],
-  "id": "q073"
+  "id": "q078"
  },
  {
   "split": "development",
@@ -728,7 +796,7 @@
    74104.69
   ],
   "labels": [],
-  "id": "q074"
+  "id": "q079"
  },
  {
   "split": "development",
@@ -740,7 +808,7 @@
    723373.57
   ],
   "labels": [],
-  "id": "q075"
+  "id": "q080"
  },
  {
   "split": "development",
@@ -752,7 +820,7 @@
    605077.27
   ],
   "labels": [],
-  "id": "q076"
+  "id": "q081"
  },
  {
   "split": "development",
@@ -764,7 +832,7 @@
    3929.0
   ],
   "labels": [],
-  "id": "q077"
+  "id": "q082"
  },
  {
   "split": "development",
@@ -776,7 +844,7 @@
    2526.0
   ],
   "labels": [],
-  "id": "q078"
+  "id": "q083"
  },
  {
   "split": "development",
@@ -788,7 +856,7 @@
   "labels": [
    "Industrial Motor"
   ],
-  "id": "q079"
+  "id": "q084"
  },
  {
   "split": "development",
@@ -804,7 +872,7 @@
    "Quality Label",
    "Shipping Crate"
   ],
-  "id": "q080"
+  "id": "q085"
  },
  {
   "split": "development",
@@ -816,7 +884,7 @@
   "labels": [
    "2025-03"
   ],
-  "id": "q081"
+  "id": "q086"
  },
  {
   "split": "development",
@@ -836,7 +904,7 @@
    "Latin America",
    "North America"
   ],
-  "id": "q082"
+  "id": "q087"
  },
  {
   "split": "development",
@@ -856,7 +924,7 @@
    "Packaging",
    "Raw Materials"
   ],
-  "id": "q083"
+  "id": "q088"
  },
  {
   "split": "development",
@@ -874,7 +942,7 @@
    "2025-Q3",
    "2025-Q4"
   ],
-  "id": "q084"
+  "id": "q089"
  },
  {
   "split": "development",
@@ -884,7 +952,7 @@
    631.0
   ],
   "labels": [],
-  "id": "q085"
+  "id": "q090"
  },
  {
   "split": "development",
@@ -894,7 +962,7 @@
    53.0
   ],
   "labels": [],
-  "id": "q086"
+  "id": "q091"
  },
  {
   "split": "development",
@@ -904,7 +972,7 @@
    1855.0
   ],
   "labels": [],
-  "id": "q087"
+  "id": "q092"
  },
  {
   "split": "development",
@@ -914,7 +982,7 @@
    1127.79
   ],
   "labels": [],
-  "id": "q088"
+  "id": "q093"
  },
  {
   "split": "development",
@@ -924,7 +992,7 @@
    63435.0
   ],
   "labels": [],
-  "id": "q089"
+  "id": "q094"
  },
  {
   "split": "development",
@@ -934,7 +1002,7 @@
    2712278.11
   ],
   "labels": [],
-  "id": "q090"
+  "id": "q095"
  },
  {
   "split": "development",
@@ -952,7 +1020,7 @@
    "WH-C",
    "WH-D"
   ],
-  "id": "q091"
+  "id": "q096"
  },
  {
   "split": "development",
@@ -964,7 +1032,7 @@
   "labels": [
    "Finished Goods"
   ],
-  "id": "q092"
+  "id": "q097"
  },
  {
   "split": "development",
@@ -974,7 +1042,7 @@
    27402.53
   ],
   "labels": [],
-  "id": "q093"
+  "id": "q098"
  },
  {
   "split": "development",
@@ -984,7 +1052,7 @@
    90.0
   ],
   "labels": [],
-  "id": "q094"
+  "id": "q099"
  },
  {
   "split": "development",
@@ -994,7 +1062,7 @@
    54.0
   ],
   "labels": [],
-  "id": "q095"
+  "id": "q100"
  },
  {
   "split": "development",
@@ -1004,7 +1072,7 @@
    202.0
   ],
   "labels": [],
-  "id": "q096"
+  "id": "q101"
  },
  {
   "split": "development",
@@ -1022,7 +1090,7 @@
    "Packaging",
    "Raw Materials"
   ],
-  "id": "q097"
+  "id": "q102"
  },
  {
   "split": "development",
@@ -1032,7 +1100,7 @@
    4.21
   ],
   "labels": [],
-  "id": "q098"
+  "id": "q103"
  },
  {
   "split": "development",
@@ -1042,7 +1110,7 @@
    75.0
   ],
   "labels": [],
-  "id": "q099"
+  "id": "q104"
  },
  {
   "split": "development",
@@ -1053,7 +1121,7 @@
    556453.27
   ],
   "labels": [],
-  "id": "q100"
+  "id": "q105"
  },
  {
   "split": "development",
@@ -1063,7 +1131,7 @@
    123.0
   ],
   "labels": [],
-  "id": "q101"
+  "id": "q106"
  },
  {
   "split": "development",
@@ -1073,7 +1141,7 @@
    8415.1
   ],
   "labels": [],
-  "id": "q102"
+  "id": "q107"
  },
  {
   "split": "development",
@@ -1087,7 +1155,7 @@
    "February 2025",
    "February 2026"
   ],
-  "id": "q103"
+  "id": "q108"
  },
  {
   "split": "development",
@@ -1097,7 +1165,7 @@
    291791.46
   ],
   "labels": [],
-  "id": "q104"
+  "id": "q109"
  },
  {
   "split": "development",
@@ -1105,7 +1173,7 @@
   "question": "Do I need approval to place a $15,000 inventory order?",
   "source": "inventory_policy.pdf",
   "phrase": "over $10,000",
-  "id": "q105"
+  "id": "q110"
  },
  {
   "split": "development",
@@ -1113,7 +1181,7 @@
   "question": "How frequently must cycle counts be done?",
   "source": "inventory_policy.pdf",
   "phrase": "Perform cycle counts monthly",
-  "id": "q106"
+  "id": "q111"
  },
  {
   "split": "development",
@@ -1121,7 +1189,7 @@
   "question": "What must an inventory approval record contain?",
   "source": "inventory_policy.pdf",
   "phrase": "The approval record should identify",
-  "id": "q107"
+  "id": "q112"
  },
  {
   "split": "development",
@@ -1129,7 +1197,7 @@
   "question": "Can we order more than the maximum stock level?",
   "source": "inventory_policy.pdf",
   "phrase": "must be reviewed before ordering",
-  "id": "q108"
+  "id": "q113"
  },
  {
   "split": "development",
@@ -1137,7 +1205,7 @@
   "question": "What must a vendor contract include?",
   "source": "vendor_policy.pdf",
   "phrase": "Contracts must clearly document",
-  "id": "q109"
+  "id": "q114"
  },
  {
   "split": "development",
@@ -1145,7 +1213,7 @@
   "question": "What should we do with damaged goods when they arrive?",
   "source": "operations_sop.pdf",
   "phrase": "Hold discrepant or damaged goods",
-  "id": "q110"
+  "id": "q115"
  },
  {
   "split": "development",
@@ -1153,7 +1221,7 @@
   "question": "How do we correct a mistake in a record?",
   "source": "operations_sop.pdf",
   "phrase": "must retain the original record",
-  "id": "q111"
+  "id": "q116"
  },
  {
   "split": "development",
@@ -1161,7 +1229,7 @@
   "question": "Who has to approve a refund of $3,000?",
   "source": "returns_policy.pdf",
   "phrase": "finance manager",
-  "id": "q112"
+  "id": "q117"
  },
  {
   "split": "development",
@@ -1169,7 +1237,7 @@
   "question": "Is there a restocking fee?",
   "source": "returns_policy.pdf",
   "phrase": "15% restocking fee",
-  "id": "q113"
+  "id": "q118"
  },
  {
   "split": "development",
@@ -1177,7 +1245,7 @@
   "question": "How quickly must transit damage be reported to the carrier?",
   "source": "returns_policy.pdf",
   "phrase": "within 48 hours",
-  "id": "q114"
+  "id": "q119"
  },
  {
   "split": "development",
@@ -1185,7 +1253,7 @@
   "question": "Who is allowed to drive a forklift?",
   "source": "warehouse_safety.pdf",
   "phrase": "Only certified operators",
-  "id": "q115"
+  "id": "q120"
  },
  {
   "split": "development",
@@ -1193,7 +1261,7 @@
   "question": "How often are fire drills held?",
   "source": "warehouse_safety.pdf",
   "phrase": "twice a year",
-  "id": "q116"
+  "id": "q121"
  },
  {
   "split": "development",
@@ -1201,7 +1269,7 @@
   "question": "Where should batteries be stored?",
   "source": "warehouse_safety.pdf",
   "phrase": "hazardous materials area",
-  "id": "q117"
+  "id": "q122"
  },
  {
   "split": "development",
@@ -1209,7 +1277,7 @@
   "question": "What is the minimum password length?",
   "source": "data_access_policy.pdf",
   "phrase": "at least 14 characters",
-  "id": "q118"
+  "id": "q123"
  },
  {
   "split": "development",
@@ -1217,7 +1285,7 @@
   "question": "How soon must a suspected data breach be reported?",
   "source": "data_access_policy.pdf",
   "phrase": "within one hour",
-  "id": "q119"
+  "id": "q124"
  },
  {
   "split": "development",
@@ -1225,7 +1293,7 @@
   "question": "How long is the trial period for new vendors?",
   "source": "vendor_onboarding.pdf",
   "phrase": "90-day trial period",
-  "id": "q120"
+  "id": "q125"
  },
  {
   "split": "development",
@@ -1233,7 +1301,7 @@
   "question": "Who approves high-risk vendors?",
   "source": "vendor_onboarding.pdf",
   "phrase": "procurement director",
-  "id": "q121"
+  "id": "q126"
  },
  {
   "split": "development",
@@ -1241,127 +1309,121 @@
   "question": "What is the cut-off time for same-day dispatch?",
   "source": "stock_transfer_sop.pdf",
   "phrase": "before 14:00",
-  "id": "q122"
- },
- {
-  "split": "development",
-  "kind": "refuse",
-  "question": "Predict sales for January 2027",
-  "id": "q123"
- },
- {
-  "split": "development",
-  "kind": "refuse",
-  "question": "How much revenue will we make next year?",
-  "id": "q124"
- },
- {
-  "split": "development",
-  "kind": "refuse",
-  "question": "What was our gross margin in 2025?",
-  "id": "q125"
- },
- {
-  "split": "development",
-  "kind": "refuse",
-  "question": "What was revenue in March 2022?",
-  "id": "q126"
- },
- {
-  "split": "development",
-  "kind": "refuse",
-  "question": "How many employees work in WH-A?",
   "id": "q127"
  },
  {
   "split": "development",
   "kind": "refuse",
-  "question": "Revenue for all regions except EMEA in 2025",
+  "question": "Predict sales for January 2027",
   "id": "q128"
  },
  {
   "split": "development",
   "kind": "refuse",
-  "question": "What was the revenue in Germany in 2026?",
+  "question": "How much revenue will we make next year?",
   "id": "q129"
  },
  {
   "split": "development",
   "kind": "refuse",
-  "question": "Which vendor generated the most revenue?",
+  "question": "What was our gross margin in 2025?",
   "id": "q130"
  },
  {
   "split": "development",
   "kind": "refuse",
-  "question": "How many solar panels did we sell in 2025?",
+  "question": "What was revenue in March 2022?",
   "id": "q131"
  },
  {
   "split": "development",
   "kind": "refuse",
-  "question": "What was the daily average revenue in July 2025?",
+  "question": "How many employees work in WH-A?",
   "id": "q132"
  },
  {
   "split": "development",
   "kind": "refuse",
-  "question": "How many orders were cancelled in 2025?",
+  "question": "What was the revenue in Germany in 2026?",
   "id": "q133"
  },
  {
   "split": "development",
   "kind": "refuse",
-  "question": "What is the delivery time for Battery Packs?",
+  "question": "Which vendor generated the most revenue?",
   "id": "q134"
  },
  {
   "split": "development",
   "kind": "refuse",
-  "question": "What was revenue on 31 February 2025?",
+  "question": "How many solar panels did we sell in 2025?",
   "id": "q135"
  },
  {
   "split": "development",
   "kind": "refuse",
-  "question": "How many vendors joined in 2025?",
+  "question": "What was the daily average revenue in July 2025?",
   "id": "q136"
  },
  {
   "split": "development",
   "kind": "refuse",
-  "question": "What is the overtime policy?",
+  "question": "How many orders were cancelled in 2025?",
   "id": "q137"
  },
  {
   "split": "development",
   "kind": "refuse",
-  "question": "How many vacation days do I get?",
+  "question": "What is the delivery time for Battery Packs?",
   "id": "q138"
  },
  {
   "split": "development",
   "kind": "refuse",
-  "question": "What is the policy on customer discounts?",
+  "question": "What was revenue on 31 February 2025?",
   "id": "q139"
  },
  {
   "split": "development",
   "kind": "refuse",
-  "question": "What is the sick leave procedure?",
+  "question": "How many vendors joined in 2025?",
   "id": "q140"
  },
  {
   "split": "development",
   "kind": "refuse",
-  "question": "How do we handle product recalls?",
+  "question": "What is the overtime policy?",
   "id": "q141"
  },
  {
   "split": "development",
   "kind": "refuse",
-  "question": "Who won the football match yesterday?",
+  "question": "How many vacation days do I get?",
   "id": "q142"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "What is the policy on customer discounts?",
+  "id": "q143"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "What is the sick leave procedure?",
+  "id": "q144"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "How do we handle product recalls?",
+  "id": "q145"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "Who won the football match yesterday?",
+  "id": "q146"
  },
  {
   "split": "development",
@@ -1371,7 +1433,7 @@
    244718.35
   ],
   "labels": [],
-  "id": "q143"
+  "id": "q147"
  },
  {
   "split": "development",
@@ -1381,7 +1443,7 @@
    236279.91
   ],
   "labels": [],
-  "id": "q144"
+  "id": "q148"
  },
  {
   "split": "development",
@@ -1391,7 +1453,7 @@
    244926.77
   ],
   "labels": [],
-  "id": "q145"
+  "id": "q149"
  },
  {
   "split": "development",
@@ -1401,7 +1463,7 @@
    317608.18
   ],
   "labels": [],
-  "id": "q146"
+  "id": "q150"
  },
  {
   "split": "development",
@@ -1411,7 +1473,7 @@
    50273.34
   ],
   "labels": [],
-  "id": "q147"
+  "id": "q151"
  },
  {
   "split": "development",
@@ -1421,7 +1483,7 @@
    34292.65
   ],
   "labels": [],
-  "id": "q148"
+  "id": "q152"
  },
  {
   "split": "development",
@@ -1431,7 +1493,7 @@
    680849.71
   ],
   "labels": [],
-  "id": "q149"
+  "id": "q153"
  },
  {
   "split": "development",
@@ -1441,7 +1503,7 @@
    593561.36
   ],
   "labels": [],
-  "id": "q150"
+  "id": "q154"
  },
  {
   "split": "development",
@@ -1453,7 +1515,7 @@
    285475.45
   ],
   "labels": [],
-  "id": "q151"
+  "id": "q155"
  },
  {
   "split": "development",
@@ -1465,7 +1527,7 @@
    44553.47
   ],
   "labels": [],
-  "id": "q152"
+  "id": "q156"
  },
  {
   "split": "development",
@@ -1477,7 +1539,7 @@
    5527549.28
   ],
   "labels": [],
-  "id": "q153"
+  "id": "q157"
  },
  {
   "split": "development",
@@ -1489,7 +1551,7 @@
    1206479.12
   ],
   "labels": [],
-  "id": "q154"
+  "id": "q158"
  },
  {
   "split": "development",
@@ -1501,7 +1563,7 @@
   "labels": [
    "Packaging"
   ],
-  "id": "q155"
+  "id": "q159"
  },
  {
   "split": "development",
@@ -1515,7 +1577,7 @@
    "Europe",
    "North America"
   ],
-  "id": "q156"
+  "id": "q160"
  },
  {
   "split": "development",
@@ -1527,7 +1589,7 @@
   "labels": [
    "Assembly Frame"
   ],
-  "id": "q157"
+  "id": "q161"
  },
  {
   "split": "development",
@@ -1557,7 +1619,7 @@
    "Printed Circuit Board",
    "Sensor Module"
   ],
-  "id": "q158"
+  "id": "q162"
  },
  {
   "split": "development",
@@ -1569,7 +1631,7 @@
   "labels": [
    "2026-Q4"
   ],
-  "id": "q159"
+  "id": "q163"
  },
  {
   "split": "development",
@@ -1589,7 +1651,7 @@
    "Latin America",
    "North America"
   ],
-  "id": "q160"
+  "id": "q164"
  },
  {
   "split": "development",
@@ -1622,7 +1684,7 @@
    "2026-11",
    "2026-12"
   ],
-  "id": "q161"
+  "id": "q165"
  },
  {
   "split": "development",
@@ -1681,7 +1743,7 @@
    "Vendor Seal",
    "Wiring Bundle"
   ],
-  "id": "q162"
+  "id": "q166"
  },
  {
   "split": "development",
@@ -1691,7 +1753,7 @@
    2474.0
   ],
   "labels": [],
-  "id": "q163"
+  "id": "q167"
  },
  {
   "split": "development",
@@ -1701,7 +1763,7 @@
    195.0
   ],
   "labels": [],
-  "id": "q164"
+  "id": "q168"
  },
  {
   "split": "development",
@@ -1711,7 +1773,7 @@
    386.0
   ],
   "labels": [],
-  "id": "q165"
+  "id": "q169"
  },
  {
   "split": "development",
@@ -1721,7 +1783,7 @@
    3535.11
   ],
   "labels": [],
-  "id": "q166"
+  "id": "q170"
  },
  {
   "split": "development",
@@ -1731,7 +1793,7 @@
    61198.0
   ],
   "labels": [],
-  "id": "q167"
+  "id": "q171"
  },
  {
   "split": "development",
@@ -1741,7 +1803,7 @@
    10019237.31
   ],
   "labels": [],
-  "id": "q168"
+  "id": "q172"
  },
  {
   "split": "development",
@@ -1753,7 +1815,7 @@
   "labels": [
    "Industrial Motor"
   ],
-  "id": "q169"
+  "id": "q173"
  },
  {
   "split": "development",
@@ -1773,7 +1835,7 @@
    "Packaging",
    "Raw Materials"
   ],
-  "id": "q170"
+  "id": "q174"
  },
  {
   "split": "development",
@@ -1783,7 +1845,7 @@
    96.36
   ],
   "labels": [],
-  "id": "q171"
+  "id": "q175"
  },
  {
   "split": "development",
@@ -1793,7 +1855,7 @@
    29.0
   ],
   "labels": [],
-  "id": "q172"
+  "id": "q176"
  },
  {
   "split": "development",
@@ -1822,7 +1884,7 @@
    "USA",
    "Vietnam"
   ],
-  "id": "q173"
+  "id": "q177"
  },
  {
   "split": "development",
@@ -1834,7 +1896,7 @@
   "labels": [
    "Poland"
   ],
-  "id": "q174"
+  "id": "q178"
  },
  {
   "split": "development",
@@ -1844,7 +1906,7 @@
    4.06
   ],
   "labels": [],
-  "id": "q175"
+  "id": "q179"
  },
  {
   "split": "development",
@@ -1854,7 +1916,7 @@
    79.0
   ],
   "labels": [],
-  "id": "q176"
+  "id": "q180"
  },
  {
   "split": "development",
@@ -1864,7 +1926,7 @@
    1636.0
   ],
   "labels": [],
-  "id": "q177"
+  "id": "q181"
  },
  {
   "split": "development",
@@ -1875,7 +1937,7 @@
    548807.71
   ],
   "labels": [],
-  "id": "q178"
+  "id": "q182"
  },
  {
   "split": "development",
@@ -1889,7 +1951,7 @@
    "December 2025",
    "December 2026"
   ],
-  "id": "q179"
+  "id": "q183"
  },
  {
   "split": "development",
@@ -1899,7 +1961,7 @@
    1000.0
   ],
   "labels": [],
-  "id": "q180"
+  "id": "q184"
  },
  {
   "split": "development",
@@ -1907,7 +1969,7 @@
   "question": "How many trade references does a new vendor need?",
   "source": "vendor_onboarding.pdf",
   "phrase": "two trade references",
-  "id": "q181"
+  "id": "q185"
  },
  {
   "split": "development",
@@ -1915,7 +1977,7 @@
   "question": "What is the spending limit during a vendor's trial period?",
   "source": "vendor_onboarding.pdf",
   "phrase": "$20,000",
-  "id": "q182"
+  "id": "q186"
  },
  {
   "split": "development",
@@ -1923,7 +1985,7 @@
   "question": "What if an employee has a family interest in a vendor?",
   "source": "vendor_onboarding.pdf",
   "phrase": "must declare",
-  "id": "q183"
+  "id": "q187"
  },
  {
   "split": "development",
@@ -1931,7 +1993,7 @@
   "question": "Do visitors need safety gear?",
   "source": "warehouse_safety.pdf",
   "phrase": "Visitors must be escorted",
-  "id": "q184"
+  "id": "q188"
  },
  {
   "split": "development",
@@ -1939,7 +2001,7 @@
   "question": "When must a near miss be reported?",
   "source": "warehouse_safety.pdf",
   "phrase": "before the end of the shift",
-  "id": "q185"
+  "id": "q189"
  },
  {
   "split": "development",
@@ -1947,7 +2009,7 @@
   "question": "How often is forklift certification renewed?",
   "source": "warehouse_safety.pdf",
   "phrase": "every three years",
-  "id": "q186"
+  "id": "q190"
  },
  {
   "split": "development",
@@ -1955,7 +2017,7 @@
   "question": "Can custom-built finished goods be returned?",
   "source": "returns_policy.pdf",
   "phrase": "built to order cannot be returned",
-  "id": "q187"
+  "id": "q191"
  },
  {
   "split": "development",
@@ -1963,7 +2025,7 @@
   "question": "What happens to returns without an authorization number?",
   "source": "returns_policy.pdf",
   "phrase": "held in quarantine",
-  "id": "q188"
+  "id": "q192"
  },
  {
   "split": "development",
@@ -1971,7 +2033,7 @@
   "question": "How long does it take to get a refund?",
   "source": "returns_policy.pdf",
   "phrase": "within 14 days",
-  "id": "q189"
+  "id": "q193"
  },
  {
   "split": "development",
@@ -1979,7 +2041,7 @@
   "question": "How long are access logs kept?",
   "source": "data_access_policy.pdf",
   "phrase": "12 months",
-  "id": "q190"
+  "id": "q194"
  },
  {
   "split": "development",
@@ -1987,7 +2049,7 @@
   "question": "How often is user access reviewed?",
   "source": "data_access_policy.pdf",
   "phrase": "every quarter",
-  "id": "q191"
+  "id": "q195"
  },
  {
   "split": "development",
@@ -1995,7 +2057,7 @@
   "question": "Can I share vendor pricing with another supplier?",
   "source": "data_access_policy.pdf",
   "phrase": "must not be shared",
-  "id": "q192"
+  "id": "q196"
  },
  {
   "split": "development",
@@ -2003,7 +2065,7 @@
   "question": "Who must approve a transfer of 800 units between warehouses?",
   "source": "stock_transfer_sop.pdf",
   "phrase": "operations manager",
-  "id": "q193"
+  "id": "q197"
  },
  {
   "split": "development",
@@ -2011,7 +2073,7 @@
   "question": "Which stock is picked first?",
   "source": "stock_transfer_sop.pdf",
   "phrase": "first in, first out",
-  "id": "q194"
+  "id": "q198"
  },
  {
   "split": "development",
@@ -2019,7 +2081,7 @@
   "question": "What should be checked when goods are received?",
   "source": "inventory_policy.pdf",
   "phrase": "Verify product ID",
-  "id": "q195"
+  "id": "q199"
  },
  {
   "split": "development",
@@ -2027,7 +2089,7 @@
   "question": "What information is needed for an emergency purchase?",
   "source": "operations_sop.pdf",
   "phrase": "document the shortage",
-  "id": "q196"
+  "id": "q200"
  },
  {
   "split": "development",
@@ -2035,7 +2097,7 @@
   "question": "Can we pick a vendor on price alone?",
   "source": "vendor_policy.pdf",
   "phrase": "approved solely on price",
-  "id": "q197"
+  "id": "q201"
  },
  {
   "split": "development",
@@ -2043,139 +2105,133 @@
   "question": "How is a stock variance handled?",
   "source": "inventory_policy.pdf",
   "phrase": "Investigate differences between physical stock",
-  "id": "q198"
- },
- {
-  "split": "development",
-  "kind": "refuse",
-  "question": "What sales do you expect in the first quarter of 2027?",
-  "id": "q199"
- },
- {
-  "split": "development",
-  "kind": "refuse",
-  "question": "Will inventory cost go up next month?",
-  "id": "q200"
- },
- {
-  "split": "development",
-  "kind": "refuse",
-  "question": "What was the net revenue after returns in 2025?",
-  "id": "q201"
- },
- {
-  "split": "development",
-  "kind": "refuse",
-  "question": "What was EBITDA in 2026?",
   "id": "q202"
  },
  {
   "split": "development",
   "kind": "refuse",
-  "question": "Revenue in 2019",
+  "question": "What sales do you expect in the first quarter of 2027?",
   "id": "q203"
  },
  {
   "split": "development",
   "kind": "refuse",
-  "question": "Show revenue for everything other than Electronics",
+  "question": "Will inventory cost go up next month?",
   "id": "q204"
  },
  {
   "split": "development",
   "kind": "refuse",
-  "question": "How many units did we sell in France?",
+  "question": "What was the net revenue after returns in 2025?",
   "id": "q205"
  },
  {
   "split": "development",
   "kind": "refuse",
-  "question": "Which salesperson sold the most in 2025?",
+  "question": "What was EBITDA in 2026?",
   "id": "q206"
  },
  {
   "split": "development",
   "kind": "refuse",
-  "question": "What is the revenue per customer?",
+  "question": "Revenue in 2019",
   "id": "q207"
  },
  {
   "split": "development",
   "kind": "refuse",
-  "question": "What was the weekly revenue in July 2025?",
+  "question": "How many units did we sell in France?",
   "id": "q208"
  },
  {
   "split": "development",
   "kind": "refuse",
-  "question": "What was the most popular colour sold in 2025?",
+  "question": "Which salesperson sold the most in 2025?",
   "id": "q209"
  },
  {
   "split": "development",
   "kind": "refuse",
-  "question": "How many orders were shipped late in 2026?",
+  "question": "What is the revenue per customer?",
   "id": "q210"
  },
  {
   "split": "development",
   "kind": "refuse",
-  "question": "What is the phone number of our best vendor?",
+  "question": "What was the weekly revenue in July 2025?",
   "id": "q211"
  },
  {
   "split": "development",
   "kind": "refuse",
-  "question": "What was the revenue of our competitors in 2025?",
+  "question": "What was the most popular colour sold in 2025?",
   "id": "q212"
  },
  {
   "split": "development",
   "kind": "refuse",
-  "question": "Revenue on weekends in 2025",
+  "question": "How many orders were shipped late in 2026?",
   "id": "q213"
  },
  {
   "split": "development",
   "kind": "refuse",
-  "question": "What is the maternity leave policy?",
+  "question": "What is the phone number of our best vendor?",
   "id": "q214"
  },
  {
   "split": "development",
   "kind": "refuse",
-  "question": "What is the smoking policy?",
+  "question": "What was the revenue of our competitors in 2025?",
   "id": "q215"
  },
  {
   "split": "development",
   "kind": "refuse",
-  "question": "How do I claim travel expenses?",
+  "question": "Revenue on weekends in 2025",
   "id": "q216"
  },
  {
   "split": "development",
   "kind": "refuse",
-  "question": "What is the company's mission statement?",
+  "question": "What is the maternity leave policy?",
   "id": "q217"
  },
  {
   "split": "development",
   "kind": "refuse",
-  "question": "Who is the head of procurement?",
+  "question": "What is the smoking policy?",
   "id": "q218"
  },
  {
   "split": "development",
   "kind": "refuse",
-  "question": "What is the training budget?",
+  "question": "How do I claim travel expenses?",
   "id": "q219"
  },
  {
   "split": "development",
   "kind": "refuse",
-  "question": "What is the capital of Germany?",
+  "question": "What is the company's mission statement?",
   "id": "q220"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "Who is the head of procurement?",
+  "id": "q221"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "What is the training budget?",
+  "id": "q222"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "What is the capital of Germany?",
+  "id": "q223"
  },
  {
   "split": "development",
@@ -2185,7 +2241,7 @@
    221869.26
   ],
   "labels": [],
-  "id": "q221"
+  "id": "q224"
  },
  {
   "split": "development",
@@ -2195,7 +2251,7 @@
    119551.33
   ],
   "labels": [],
-  "id": "q222"
+  "id": "q225"
  },
  {
   "split": "development",
@@ -2205,7 +2261,7 @@
    148498.13
   ],
   "labels": [],
-  "id": "q223"
+  "id": "q226"
  },
  {
   "split": "development",
@@ -2215,7 +2271,7 @@
    20892.86
   ],
   "labels": [],
-  "id": "q224"
+  "id": "q227"
  },
  {
   "split": "development",
@@ -2225,7 +2281,7 @@
    696230.44
   ],
   "labels": [],
-  "id": "q225"
+  "id": "q228"
  },
  {
   "split": "development",
@@ -2235,7 +2291,7 @@
    125504.11
   ],
   "labels": [],
-  "id": "q226"
+  "id": "q229"
  },
  {
   "split": "development",
@@ -2245,7 +2301,7 @@
    219137.46
   ],
   "labels": [],
-  "id": "q227"
+  "id": "q230"
  },
  {
   "split": "development",
@@ -2259,7 +2315,7 @@
    "August 2025",
    "August 2026"
   ],
-  "id": "q228"
+  "id": "q231"
  },
  {
   "split": "development",
@@ -2271,7 +2327,7 @@
    657725.53
   ],
   "labels": [],
-  "id": "q229"
+  "id": "q232"
  },
  {
   "split": "development",
@@ -2283,7 +2339,7 @@
    621691.59
   ],
   "labels": [],
-  "id": "q230"
+  "id": "q233"
  },
  {
   "split": "development",
@@ -2295,7 +2351,7 @@
    9160.0
   ],
   "labels": [],
-  "id": "q231"
+  "id": "q234"
  },
  {
   "split": "development",
@@ -2307,7 +2363,7 @@
    457422.93
   ],
   "labels": [],
-  "id": "q232"
+  "id": "q235"
  },
  {
   "split": "development",
@@ -2319,7 +2375,7 @@
   "labels": [
    "Inspection Tag"
   ],
-  "id": "q233"
+  "id": "q236"
  },
  {
   "split": "development",
@@ -2335,7 +2391,7 @@
    "Europe",
    "Latin America"
   ],
-  "id": "q234"
+  "id": "q237"
  },
  {
   "split": "development",
@@ -2347,7 +2403,7 @@
   "labels": [
    "2026-04"
   ],
-  "id": "q235"
+  "id": "q238"
  },
  {
   "split": "development",
@@ -2369,7 +2425,7 @@
    "Shipping Crate",
    "Vendor Seal"
   ],
-  "id": "q236"
+  "id": "q239"
  },
  {
   "split": "development",
@@ -2383,7 +2439,7 @@
    "2025",
    "2026"
   ],
-  "id": "q237"
+  "id": "q240"
  },
  {
   "split": "development",
@@ -2417,7 +2473,7 @@
    "2026-11",
    "2026-12"
   ],
-  "id": "q238"
+  "id": "q241"
  },
  {
   "split": "development",
@@ -2437,7 +2493,7 @@
    "Latin America",
    "North America"
   ],
-  "id": "q239"
+  "id": "q242"
  },
  {
   "split": "development",
@@ -2447,7 +2503,7 @@
    32.0
   ],
   "labels": [],
-  "id": "q240"
+  "id": "q243"
  },
  {
   "split": "development",
@@ -2457,7 +2513,7 @@
    82823.0
   ],
   "labels": [],
-  "id": "q241"
+  "id": "q244"
  },
  {
   "split": "development",
@@ -2467,7 +2523,7 @@
    1106.61
   ],
   "labels": [],
-  "id": "q242"
+  "id": "q245"
  },
  {
   "split": "development",
@@ -2477,7 +2533,7 @@
    63078.0
   ],
   "labels": [],
-  "id": "q243"
+  "id": "q246"
  },
  {
   "split": "development",
@@ -2487,7 +2543,7 @@
    626262.3
   ],
   "labels": [],
-  "id": "q244"
+  "id": "q247"
  },
  {
   "split": "development",
@@ -2507,7 +2563,7 @@
    "Packaging",
    "Raw Materials"
   ],
-  "id": "q245"
+  "id": "q248"
  },
  {
   "split": "development",
@@ -2519,7 +2575,7 @@
   "labels": [
    "WH-B"
   ],
-  "id": "q246"
+  "id": "q249"
  },
  {
   "split": "development",
@@ -2529,7 +2585,7 @@
    120.0
   ],
   "labels": [],
-  "id": "q247"
+  "id": "q250"
  },
  {
   "split": "development",
@@ -2539,7 +2595,7 @@
    13.0
   ],
   "labels": [],
-  "id": "q248"
+  "id": "q251"
  },
  {
   "split": "development",
@@ -2559,7 +2615,7 @@
    "Packaging",
    "Raw Materials"
   ],
-  "id": "q249"
+  "id": "q252"
  },
  {
   "split": "development",
@@ -2569,7 +2625,7 @@
    4.1
   ],
   "labels": [],
-  "id": "q250"
+  "id": "q253"
  },
  {
   "split": "development",
@@ -2580,7 +2636,7 @@
    1367444.23
   ],
   "labels": [],
-  "id": "q251"
+  "id": "q254"
  },
  {
   "split": "development",
@@ -2590,7 +2646,7 @@
    40.0
   ],
   "labels": [],
-  "id": "q252"
+  "id": "q255"
  },
  {
   "split": "development",
@@ -2600,7 +2656,7 @@
    400.0
   ],
   "labels": [],
-  "id": "q253"
+  "id": "q256"
  },
  {
   "split": "development",
@@ -2608,7 +2664,7 @@
   "question": "How many days do we have to issue a refund after inspection?",
   "source": "returns_policy.pdf",
   "phrase": "within 14 days",
-  "id": "q254"
+  "id": "q257"
  },
  {
   "split": "development",
@@ -2616,7 +2672,7 @@
   "question": "Are late returns accepted?",
   "source": "returns_policy.pdf",
   "phrase": "Returns after 30 days",
-  "id": "q255"
+  "id": "q258"
  },
  {
   "split": "development",
@@ -2624,7 +2680,7 @@
   "question": "How are returned items classified?",
   "source": "returns_policy.pdf",
   "phrase": "resalable, repairable or scrap",
-  "id": "q256"
+  "id": "q259"
  },
  {
   "split": "development",
@@ -2632,7 +2688,7 @@
   "question": "When are hard hats required?",
   "source": "warehouse_safety.pdf",
   "phrase": "above two metres",
-  "id": "q257"
+  "id": "q260"
  },
  {
   "split": "development",
@@ -2640,7 +2696,7 @@
   "question": "What do forklift operators check at the start of a shift?",
   "source": "warehouse_safety.pdf",
   "phrase": "brakes, horn, forks",
-  "id": "q258"
+  "id": "q261"
  },
  {
   "split": "development",
@@ -2648,7 +2704,7 @@
   "question": "What should we do if there is a chemical spill?",
   "source": "warehouse_safety.pdf",
   "phrase": "Spills are contained first",
-  "id": "q259"
+  "id": "q262"
  },
  {
   "split": "development",
@@ -2656,7 +2712,7 @@
   "question": "What happens to access when someone leaves the company?",
   "source": "data_access_policy.pdf",
   "phrase": "within one business day",
-  "id": "q260"
+  "id": "q263"
  },
  {
   "split": "development",
@@ -2664,7 +2720,7 @@
   "question": "Who approves access requests?",
   "source": "data_access_policy.pdf",
   "phrase": "data owner approves",
-  "id": "q261"
+  "id": "q264"
  },
  {
   "split": "development",
@@ -2672,7 +2728,7 @@
   "question": "Where can business data be exported to?",
   "source": "data_access_policy.pdf",
   "phrase": "approved company storage",
-  "id": "q262"
+  "id": "q265"
  },
  {
   "split": "development",
@@ -2680,7 +2736,7 @@
   "question": "What documents does a new vendor submit?",
   "source": "vendor_onboarding.pdf",
   "phrase": "company registration",
-  "id": "q263"
+  "id": "q266"
  },
  {
   "split": "development",
@@ -2688,7 +2744,7 @@
   "question": "How does a suspended vendor get new orders again?",
   "source": "vendor_onboarding.pdf",
   "phrase": "corrective action plan",
-  "id": "q264"
+  "id": "q267"
  },
  {
   "split": "development",
@@ -2696,7 +2752,7 @@
   "question": "How fast must the receiving warehouse confirm a transfer?",
   "source": "stock_transfer_sop.pdf",
   "phrase": "within 24 hours",
-  "id": "q265"
+  "id": "q268"
  },
  {
   "split": "development",
@@ -2704,7 +2760,7 @@
   "question": "What happens if transferred quantities do not match?",
   "source": "stock_transfer_sop.pdf",
   "phrase": "within two business days",
-  "id": "q266"
+  "id": "q269"
  },
  {
   "split": "development",
@@ -2712,7 +2768,7 @@
   "question": "How many quotations are required before approving a large purchase?",
   "source": "vendor_policy.pdf",
   "phrase": "three vendor quotes",
-  "id": "q267"
+  "id": "q270"
  },
  {
   "split": "development",
@@ -2720,7 +2776,7 @@
   "question": "What does the annual vendor review cover?",
   "source": "vendor_policy.pdf",
   "phrase": "At least annually",
-  "id": "q268"
+  "id": "q271"
  },
  {
   "split": "development",
@@ -2728,7 +2784,7 @@
   "question": "When do we start a purchasing review for low stock?",
   "source": "inventory_policy.pdf",
   "phrase": "reorder threshold",
-  "id": "q269"
+  "id": "q272"
  },
  {
   "split": "development",
@@ -2736,139 +2792,133 @@
   "question": "Which issues should be escalated?",
   "source": "operations_sop.pdf",
   "phrase": "Escalate inventory shortages",
-  "id": "q270"
- },
- {
-  "split": "development",
-  "kind": "refuse",
-  "question": "What is the expected revenue for July 2027?",
-  "id": "q271"
- },
- {
-  "split": "development",
-  "kind": "refuse",
-  "question": "How much net income did we make in 2026?",
-  "id": "q272"
- },
- {
-  "split": "development",
-  "kind": "refuse",
-  "question": "Revenue in December 2024",
   "id": "q273"
  },
  {
   "split": "development",
   "kind": "refuse",
-  "question": "Show 2025 revenue without Packaging",
+  "question": "What is the expected revenue for July 2027?",
   "id": "q274"
  },
  {
   "split": "development",
   "kind": "refuse",
-  "question": "How much revenue came from Japan in 2025?",
+  "question": "How much net income did we make in 2026?",
   "id": "q275"
  },
  {
   "split": "development",
   "kind": "refuse",
-  "question": "How many laptops did we sell in 2026?",
+  "question": "Revenue in December 2024",
   "id": "q276"
  },
  {
   "split": "development",
   "kind": "refuse",
-  "question": "Which customer bought the most in 2025?",
+  "question": "How much revenue came from Japan in 2025?",
   "id": "q277"
  },
  {
   "split": "development",
   "kind": "refuse",
-  "question": "What was the hourly revenue on 3 June 2025?",
+  "question": "How many laptops did we sell in 2026?",
   "id": "q278"
  },
  {
   "split": "development",
   "kind": "refuse",
-  "question": "How much tax did we pay in 2025?",
+  "question": "Which customer bought the most in 2025?",
   "id": "q279"
  },
  {
   "split": "development",
   "kind": "refuse",
-  "question": "How many orders were refunded in 2026?",
+  "question": "What was the hourly revenue on 3 June 2025?",
   "id": "q280"
  },
  {
   "split": "development",
   "kind": "refuse",
-  "question": "What was the standard deviation of revenue in 2025?",
+  "question": "How much tax did we pay in 2025?",
   "id": "q281"
  },
  {
   "split": "development",
   "kind": "refuse",
-  "question": "Which vendor delivered late most often?",
+  "question": "How many orders were refunded in 2026?",
   "id": "q282"
  },
  {
   "split": "development",
   "kind": "refuse",
-  "question": "What is our website traffic?",
+  "question": "What was the standard deviation of revenue in 2025?",
   "id": "q283"
  },
  {
   "split": "development",
   "kind": "refuse",
-  "question": "How many units were returned in 2025?",
+  "question": "Which vendor delivered late most often?",
   "id": "q284"
  },
  {
   "split": "development",
   "kind": "refuse",
-  "question": "What is the holiday policy?",
+  "question": "What is our website traffic?",
   "id": "q285"
  },
  {
   "split": "development",
   "kind": "refuse",
-  "question": "What is the grievance procedure?",
+  "question": "How many units were returned in 2025?",
   "id": "q286"
  },
  {
   "split": "development",
   "kind": "refuse",
-  "question": "Can employees bring pets to the office?",
+  "question": "What is the holiday policy?",
   "id": "q287"
  },
  {
   "split": "development",
   "kind": "refuse",
-  "question": "What is the company car policy?",
+  "question": "What is the grievance procedure?",
   "id": "q288"
  },
  {
   "split": "development",
   "kind": "refuse",
-  "question": "How do I apply for a promotion?",
+  "question": "Can employees bring pets to the office?",
   "id": "q289"
  },
  {
   "split": "development",
   "kind": "refuse",
-  "question": "Who founded the company?",
+  "question": "What is the company car policy?",
   "id": "q290"
  },
  {
   "split": "development",
   "kind": "refuse",
-  "question": "What is the exchange rate of the euro?",
+  "question": "How do I apply for a promotion?",
   "id": "q291"
  },
  {
   "split": "development",
   "kind": "refuse",
-  "question": "Write me a poem about warehouses",
+  "question": "Who founded the company?",
   "id": "q292"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "What is the exchange rate of the euro?",
+  "id": "q293"
+ },
+ {
+  "split": "development",
+  "kind": "refuse",
+  "question": "Write me a poem about warehouses",
+  "id": "q294"
  },
  {
   "split": "held_out",
@@ -2878,7 +2928,7 @@
    259127.31
   ],
   "labels": [],
-  "id": "q293"
+  "id": "q295"
  },
  {
   "split": "held_out",
@@ -2888,7 +2938,7 @@
    117887.39
   ],
   "labels": [],
-  "id": "q294"
+  "id": "q296"
  },
  {
   "split": "held_out",
@@ -2898,7 +2948,7 @@
    47996.66
   ],
   "labels": [],
-  "id": "q295"
+  "id": "q297"
  },
  {
   "split": "held_out",
@@ -2908,7 +2958,7 @@
    1375321.45
   ],
   "labels": [],
-  "id": "q296"
+  "id": "q298"
  },
  {
   "split": "held_out",
@@ -2918,7 +2968,7 @@
    210582.16
   ],
   "labels": [],
-  "id": "q297"
+  "id": "q299"
  },
  {
   "split": "held_out",
@@ -2928,7 +2978,7 @@
    593561.36
   ],
   "labels": [],
-  "id": "q298"
+  "id": "q300"
  },
  {
   "split": "held_out",
@@ -2938,7 +2988,7 @@
    115774.39
   ],
   "labels": [],
-  "id": "q299"
+  "id": "q301"
  },
  {
   "split": "held_out",
@@ -2952,7 +3002,7 @@
    "March 2025",
    "March 2026"
   ],
-  "id": "q300"
+  "id": "q302"
  },
  {
   "split": "held_out",
@@ -2964,7 +3014,7 @@
    277725.59
   ],
   "labels": [],
-  "id": "q301"
+  "id": "q303"
  },
  {
   "split": "held_out",
@@ -2976,7 +3026,7 @@
    765415.79
   ],
   "labels": [],
-  "id": "q302"
+  "id": "q304"
  },
  {
   "split": "held_out",
@@ -2988,7 +3038,7 @@
    3443.0
   ],
   "labels": [],
-  "id": "q303"
+  "id": "q305"
  },
  {
   "split": "held_out",
@@ -3000,7 +3050,7 @@
    2136584.27
   ],
   "labels": [],
-  "id": "q304"
+  "id": "q306"
  },
  {
   "split": "held_out",
@@ -3012,7 +3062,7 @@
   "labels": [
    "Europe"
   ],
-  "id": "q305"
+  "id": "q307"
  },
  {
   "split": "held_out",
@@ -3030,7 +3080,7 @@
    "Industrial Motor",
    "Industrial Sensor"
   ],
-  "id": "q306"
+  "id": "q308"
  },
  {
   "split": "held_out",
@@ -3042,7 +3092,7 @@
   "labels": [
    "Finished Goods"
   ],
-  "id": "q307"
+  "id": "q309"
  },
  {
   "split": "held_out",
@@ -3054,7 +3104,7 @@
   "labels": [
    "2025-Q3"
   ],
-  "id": "q308"
+  "id": "q310"
  },
  {
   "split": "held_out",
@@ -3088,7 +3138,7 @@
    "2026-11",
    "2026-12"
   ],
-  "id": "q309"
+  "id": "q311"
  },
  {
   "split": "held_out",
@@ -3108,7 +3158,7 @@
    "Packaging",
    "Raw Materials"
   ],
-  "id": "q310"
+  "id": "q312"
  },
  {
   "split": "held_out",
@@ -3118,7 +3168,7 @@
    197.0
   ],
   "labels": [],
-  "id": "q311"
+  "id": "q313"
  },
  {
   "split": "held_out",
@@ -3128,7 +3178,7 @@
    466.0
   ],
   "labels": [],
-  "id": "q312"
+  "id": "q314"
  },
  {
   "split": "held_out",
@@ -3138,7 +3188,7 @@
    1582.0
   ],
   "labels": [],
-  "id": "q313"
+  "id": "q315"
  },
  {
   "split": "held_out",
@@ -3148,7 +3198,7 @@
    1104.9
   ],
   "labels": [],
-  "id": "q314"
+  "id": "q316"
  },
  {
   "split": "held_out",
@@ -3158,7 +3208,7 @@
    2483507.53
   ],
   "labels": [],
-  "id": "q315"
+  "id": "q317"
  },
  {
   "split": "held_out",
@@ -3168,7 +3218,7 @@
    65471.0
   ],
   "labels": [],
-  "id": "q316"
+  "id": "q318"
  },
  {
   "split": "held_out",
@@ -3180,7 +3230,7 @@
   "labels": [
    "WH-A"
   ],
-  "id": "q317"
+  "id": "q319"
  },
  {
   "split": "held_out",
@@ -3190,7 +3240,7 @@
    100.0
   ],
   "labels": [],
-  "id": "q318"
+  "id": "q320"
  },
  {
   "split": "held_out",
@@ -3200,7 +3250,7 @@
    38.0
   ],
   "labels": [],
-  "id": "q319"
+  "id": "q321"
  },
  {
   "split": "held_out",
@@ -3210,7 +3260,7 @@
    3.96
   ],
   "labels": [],
-  "id": "q320"
+  "id": "q322"
  },
  {
   "split": "held_out",
@@ -3220,7 +3270,7 @@
    53.0
   ],
   "labels": [],
-  "id": "q321"
+  "id": "q323"
  },
  {
   "split": "held_out",
@@ -3231,7 +3281,7 @@
    567276.49
   ],
   "labels": [],
-  "id": "q322"
+  "id": "q324"
  },
  {
   "split": "held_out",
@@ -3239,7 +3289,7 @@
   "question": "How much is the restocking fee?",
   "source": "returns_policy.pdf",
   "phrase": "15% restocking fee",
-  "id": "q323"
+  "id": "q325"
  },
  {
   "split": "held_out",
@@ -3247,7 +3297,7 @@
   "question": "How long are goods without an authorization number held?",
   "source": "returns_policy.pdf",
   "phrase": "up to 10 days",
-  "id": "q324"
+  "id": "q326"
  },
  {
   "split": "held_out",
@@ -3255,7 +3305,7 @@
   "question": "Who issues return authorization numbers?",
   "source": "returns_policy.pdf",
   "phrase": "The sales team issues the number",
-  "id": "q325"
+  "id": "q327"
  },
  {
   "split": "held_out",
@@ -3263,7 +3313,7 @@
   "question": "Who do I tell about a serious injury?",
   "source": "warehouse_safety.pdf",
   "phrase": "site manager immediately",
-  "id": "q326"
+  "id": "q328"
  },
  {
   "split": "held_out",
@@ -3271,7 +3321,17 @@
   "question": "Do visitors have to be escorted in the warehouse?",
   "source": "warehouse_safety.pdf",
   "phrase": "Visitors must be escorted",
-  "id": "q327"
+  "id": "q329"
+ },
+ {
+  "split": "held_out",
+  "kind": "data",
+  "question": "Revenue without Europe in 2026",
+  "figures": [
+   2126095.94
+  ],
+  "labels": [],
+  "id": "q330"
  },
  {
   "split": "held_out",
@@ -3279,7 +3339,7 @@
   "question": "How long are system logs retained?",
   "source": "data_access_policy.pdf",
   "phrase": "12 months",
-  "id": "q328"
+  "id": "q331"
  },
  {
   "split": "held_out",
@@ -3287,7 +3347,7 @@
   "question": "Is multi-factor authentication required?",
   "source": "data_access_policy.pdf",
   "phrase": "multi-factor authentication",
-  "id": "q329"
+  "id": "q332"
  },
  {
   "split": "held_out",
@@ -3295,7 +3355,7 @@
   "question": "How long does procurement take to check a vendor application?",
   "source": "vendor_onboarding.pdf",
   "phrase": "within five business days",
-  "id": "q330"
+  "id": "q333"
  },
  {
   "split": "held_out",
@@ -3303,7 +3363,7 @@
   "question": "When is a vendor suspended?",
   "source": "vendor_onboarding.pdf",
   "phrase": "falls below 3.5",
-  "id": "q331"
+  "id": "q334"
  },
  {
   "split": "held_out",
@@ -3311,7 +3371,7 @@
   "question": "When are orders confirmed after 2 pm dispatched?",
   "source": "stock_transfer_sop.pdf",
   "phrase": "next business day",
-  "id": "q332"
+  "id": "q335"
  },
  {
   "split": "held_out",
@@ -3319,7 +3379,7 @@
   "question": "What must a stock transfer request include?",
   "source": "stock_transfer_sop.pdf",
   "phrase": "The request names the product",
-  "id": "q333"
+  "id": "q336"
  },
  {
   "split": "held_out",
@@ -3327,7 +3387,7 @@
   "question": "Is approval needed for inventory orders above $10,000?",
   "source": "inventory_policy.pdf",
   "phrase": "over $10,000",
-  "id": "q334"
+  "id": "q337"
  },
  {
   "split": "held_out",
@@ -3335,7 +3395,7 @@
   "question": "When are three quotes required?",
   "source": "vendor_policy.pdf",
   "phrase": "three vendor quotes",
-  "id": "q335"
+  "id": "q338"
  },
  {
   "split": "held_out",
@@ -3343,126 +3403,120 @@
   "question": "How often should we count stock?",
   "source": "inventory_policy.pdf",
   "phrase": "Perform cycle counts monthly",
-  "id": "q336"
- },
- {
-  "split": "held_out",
-  "kind": "refuse",
-  "question": "What will our revenue be in December 2027?",
-  "id": "q337"
- },
- {
-  "split": "held_out",
-  "kind": "refuse",
-  "question": "What was our operating profit in Q1 2026?",
-  "id": "q338"
- },
- {
-  "split": "held_out",
-  "kind": "refuse",
-  "question": "Revenue in 2021",
   "id": "q339"
  },
  {
   "split": "held_out",
   "kind": "refuse",
-  "question": "Revenue without Europe in 2026",
+  "question": "What will our revenue be in December 2027?",
   "id": "q340"
  },
  {
   "split": "held_out",
   "kind": "refuse",
-  "question": "How much did we sell in Australia in 2025?",
+  "question": "What was our operating profit in Q1 2026?",
   "id": "q341"
  },
  {
   "split": "held_out",
   "kind": "refuse",
-  "question": "How many bicycles were sold in 2026?",
+  "question": "Revenue in 2021",
   "id": "q342"
  },
  {
   "split": "held_out",
   "kind": "refuse",
-  "question": "What was average weekly revenue in 2026?",
+  "question": "How much did we sell in Australia in 2025?",
   "id": "q343"
  },
  {
   "split": "held_out",
   "kind": "refuse",
-  "question": "How many orders were delivered late in 2025?",
+  "question": "How many bicycles were sold in 2026?",
   "id": "q344"
  },
  {
   "split": "held_out",
   "kind": "refuse",
-  "question": "How much do we spend on salaries?",
+  "question": "What was average weekly revenue in 2026?",
   "id": "q345"
  },
  {
   "split": "held_out",
   "kind": "refuse",
-  "question": "Which customers returned goods in 2025?",
+  "question": "How many orders were delivered late in 2025?",
   "id": "q346"
  },
  {
   "split": "held_out",
   "kind": "refuse",
-  "question": "What is the variance of order value in 2025?",
+  "question": "How much do we spend on salaries?",
   "id": "q347"
  },
  {
   "split": "held_out",
   "kind": "refuse",
-  "question": "What is the paternity leave policy?",
+  "question": "Which customers returned goods in 2025?",
   "id": "q348"
  },
  {
   "split": "held_out",
   "kind": "refuse",
-  "question": "What is the recruitment process?",
+  "question": "What is the variance of order value in 2025?",
   "id": "q349"
  },
  {
   "split": "held_out",
   "kind": "refuse",
-  "question": "What is the policy on gifts from clients?",
+  "question": "What is the paternity leave policy?",
   "id": "q350"
  },
  {
   "split": "held_out",
   "kind": "refuse",
-  "question": "What is the Wi-Fi password?",
+  "question": "What is the recruitment process?",
   "id": "q351"
  },
  {
   "split": "held_out",
   "kind": "refuse",
-  "question": "Where is the head office?",
+  "question": "What is the policy on gifts from clients?",
   "id": "q352"
  },
  {
   "split": "held_out",
   "kind": "refuse",
-  "question": "When is the next board meeting?",
+  "question": "What is the Wi-Fi password?",
   "id": "q353"
  },
  {
   "split": "held_out",
   "kind": "refuse",
-  "question": "How do I book a meeting room?",
+  "question": "Where is the head office?",
   "id": "q354"
  },
  {
   "split": "held_out",
   "kind": "refuse",
-  "question": "What is the population of Canada?",
+  "question": "When is the next board meeting?",
   "id": "q355"
  },
  {
   "split": "held_out",
   "kind": "refuse",
-  "question": "Translate good morning into Spanish",
+  "question": "How do I book a meeting room?",
   "id": "q356"
+ },
+ {
+  "split": "held_out",
+  "kind": "refuse",
+  "question": "What is the population of Canada?",
+  "id": "q357"
+ },
+ {
+  "split": "held_out",
+  "kind": "refuse",
+  "question": "Translate good morning into Spanish",
+  "id": "q358"
  }
 ]

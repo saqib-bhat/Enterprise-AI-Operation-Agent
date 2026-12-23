@@ -85,9 +85,15 @@ def _capital(text: str) -> str:
     return text[:1].upper() + text[1:]
 
 
+def _join(names: list[str]) -> str:
+    return " and ".join(filter(None, [", ".join(names[:-1]), names[-1]]))
+
+
 def scope(spec: QuerySpec) -> str:
     """The filters and the single period, such as " for Europe in July 2025"."""
-    parts = [f"for {' and '.join(values)}" for name, values in spec.filters.items() if name not in spec.group_by]
+    parts = [f"{'in' if name == 'location' else 'for'} {_join(values)}" for name, values in spec.filters.items() if name not in spec.group_by]
+    if spec.exclude:
+        parts.append(f"excluding {_join([value for values in spec.exclude.values() for value in values])}")
     if spec.threshold:
         limit = spec.threshold
         value = f"${limit.value:,g}" if limit.field in {"order_value", "record_cost"} else f"{limit.value:,g}"
@@ -183,7 +189,7 @@ def headline(spec: QuerySpec, rows: list[dict[str, Any]]) -> str:
         return text
     if spec.periods and len(spec.periods) > 1 and not spec.group_by:
         parts = [f"**{figure(row)}** {_during(str(row['period']))}" for row in rows]
-        return f"{_capital(subject)}{scope(spec)} was {', '.join(parts[:-1])} and {parts[-1]}."
+        return f"{_capital(subject)}{scope(spec)} was {_join(parts)}."
 
     trend = _is_trend(spec, rows)
     ranked = sorted(rows, key=lambda row: row[metric], reverse=spec.order != "asc")
@@ -195,7 +201,7 @@ def headline(spec: QuerySpec, rows: list[dict[str, Any]]) -> str:
     if trend:
         return _trend(spec, rows, ranked, figure)
     names = [row_name(spec, row) for row in top]
-    leader = f"**{names[0]}**" if len(top) == 1 else f"**{', '.join(names[:-1])} and {names[-1]}**" if len(top) < 4 \
+    leader = f"**{names[0]}**" if len(top) == 1 else f"**{_join(names)}**" if len(top) < 4 \
         else f"{len(top)} of them"
     text = (f"{leader} had the {word} {short}{where}{' each' if len(top) > 1 else ''}, {figure(top[0])}")
     if spec.limit:
@@ -248,14 +254,17 @@ def problems(text: str, sentences: list[str], question: str) -> list[str]:
         found.append("The summary contains a number that is not in the documents")
     if _NEGATION.search(summary) and not _NEGATION.search(source):
         found.append("The summary adds a negation")
-    if _NEGATION.search(sentences[0].lower()) and not _NEGATION.search(summary):
-        found.append("The summary drops a negation")
+    words = content_stems(summary)
+    for sentence in sentences:
+        # A sentence may be left out. If most of its words are there, its "not" or "unless" has to be there too.
+        stems = content_stems(sentence)
+        if _NEGATION.search(sentence.lower()) and not _NEGATION.search(summary) and len(stems & words) * 2 >= len(stems):
+            found.append("The summary drops a negation")
     if any(limit.search(summary) and not limit.search(source) for limit in _LIMITS):
         found.append("The summary changes a limit")
     if _OPTIONAL.search(summary) and not _OPTIONAL.search(source):
         found.append("The summary makes a rule optional")
-    words, known = content_stems(summary), content_stems(f"{source} {question}")
-    if words and len(words & known) / len(words) < 0.6:
+    if words and len(words & content_stems(f"{source} {question}")) * 2 < len(words):
         found.append("The summary uses words that are not in the documents")
     return found
 
@@ -270,11 +279,13 @@ def write_summary(question: str, sentences: list[str]) -> str | None:
         if isinstance(provider, MockProvider):
             return None
         prompt = (
-            "Answer the question in plain, friendly language for a colleague, using only the policy sentences below.\n"
-            "Start with one sentence that answers the question directly. If more is useful, add up to three short lines "
-            "that each start with \"- \". Use at most 80 words, everyday words and no headings.\n"
-            "Keep every number, limit, condition and exception exactly as written. Add nothing: no advice, no examples, "
-            "no assumptions. Set answered to false if the sentences do not answer the question.\n"
+            "Explain to a new colleague what the policy sentences below say about the question. Use only these sentences.\n"
+            "Start with one short sentence that answers the question directly. If more is useful, add up to three short "
+            "lines that each start with \"- \". Do not copy the sentences. Say them the way people talk: short, everyday "
+            "words, and \"you\" for the reader. For example, \"Requisitions exceeding 3 units shall be submitted to the "
+            "supervisor\" becomes \"If you need more than 3 units, ask the supervisor.\" Use at most 80 words.\n"
+            "Keep the meaning exact: the same numbers, limits, conditions, exceptions and people. Add nothing: no advice, "
+            "no examples, no assumptions. Set answered to false if the sentences do not answer the question.\n"
             f"Question: {json.dumps(question)}\nPolicy sentences: {json.dumps(sentences)}")
         with step("model"):
             reply = provider.generate(

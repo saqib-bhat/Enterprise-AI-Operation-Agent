@@ -7,7 +7,7 @@ SELECT statement.
 from __future__ import annotations
 
 from datetime import date
-from typing import Any, Literal, NamedTuple
+from typing import Annotated, Any, Literal, NamedTuple
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -106,9 +106,14 @@ class Threshold(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+# A browser sends the last query back with a follow-up question, so its size is limited here.
+Names = Annotated[list[Annotated[str, Field(max_length=255)]], Field(max_length=100)]
+
+
 class QuerySpec(BaseModel):
     metrics: list[MetricName] = Field(min_length=1, max_length=4)
-    filters: dict[Dimension, list[str]] = Field(default_factory=dict)
+    filters: dict[Dimension, Names] = Field(default_factory=dict)
+    exclude: dict[Dimension, Names] = Field(default_factory=dict)
     threshold: Threshold | None = None
     group_by: list[Dimension] = Field(default_factory=list, max_length=2)
     periods: list[Period] = Field(default_factory=list, max_length=24)
@@ -130,13 +135,15 @@ class QuerySpec(BaseModel):
         if any(METRICS[name].table != table for name in self.metrics):
             raise ValueError("One question can use figures from only one table")
         known = DIMENSIONS[table]
-        for name in (*self.filters, *self.group_by, *([self.share_of] if self.share_of else [])):
+        for name in (*self.filters, *self.exclude, *self.group_by, *([self.share_of] if self.share_of else [])):
             if name not in known:
                 raise ValueError(f"{table.capitalize()} data is not recorded by {name.replace('_', ' ')}")
-        if any(name in TIME_DIMENSIONS for name in self.filters):
+        if any(name in TIME_DIMENSIONS for name in (*self.filters, *self.exclude)):
             raise ValueError("Use a period to limit dates")
-        if any(not values for values in self.filters.values()):
+        if any(not values for values in (*self.filters.values(), *self.exclude.values())):
             raise ValueError("A filter needs at least one value")
+        if any(set(values) & set(self.filters.get(name, [])) for name, values in self.exclude.items()):
+            raise ValueError("The question both asks for a name and leaves it out")
         if self.periods and table == "vendors":
             raise ValueError("Vendor records have no dates")
         if self.threshold and THRESHOLD_COLUMNS[self.threshold.field][0] != table:
@@ -163,6 +170,10 @@ def compile_sql(spec: QuerySpec) -> tuple[str, list[Any]]:
             if name == skip:
                 continue
             conditions.append(f"{dimensions[name]} IN ({', '.join(['%s'] * len(values))})")
+            params.extend(values)
+        for name, values in spec.exclude.items():
+            # Without COALESCE, rows that have no value here would be left out as well.
+            conditions.append(f"COALESCE({dimensions[name]}, '') NOT IN ({', '.join(['%s'] * len(values))})")
             params.extend(values)
         if spec.threshold:
             column = THRESHOLD_COLUMNS[spec.threshold.field][1]
@@ -207,6 +218,7 @@ def describe(spec: QuerySpec) -> str:
     """Say in words exactly what was measured, so a reader can spot a misreading."""
     parts = [", ".join(METRICS[name].label for name in spec.metrics)]
     parts.extend(f"{name.replace('_', ' ')}: {' or '.join(values)}" for name, values in spec.filters.items())
+    parts.extend(f"{name.replace('_', ' ')}: not {' or '.join(values)}" for name, values in spec.exclude.items())
     if spec.threshold:
         parts.append(f"{spec.threshold.field.replace('_', ' ')} {spec.threshold.op} {spec.threshold.value:g}")
     if spec.group_by:

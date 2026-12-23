@@ -123,3 +123,19 @@ def test_an_unreachable_database_is_an_error_and_not_a_wrong_answer(client, monk
     response = client.post("/chat", json={"query": "Top 3 regions by revenue in 2025"})
     assert response.status_code == 500
     assert response.json() == {"detail": "Internal server error"}
+
+
+def test_follow_up_uses_the_context_that_the_browser_sends_back(sign_in):
+    client = sign_in("viewer")
+    first = client.post("/chat", json={"query": "Revenue for Europe in July 2025"}).json()
+    second = client.post("/chat", json={"query": "and for EMEA?", "context": first["context"]}).json()
+    assert "$35,664.62" in second["answer"] and second["context"]["filters"] == {"region": ["EMEA"]}
+    assert client.post("/chat", json={"query": "and for EMEA?"}).json()["context"] is None
+
+
+@pytest.mark.parametrize("context", [
+    {"metrics": ["password_hash"]}, {"metrics": ["revenue"], "filters": {"region; DROP TABLE sales": ["x"]}},
+    {"metrics": ["revenue"], "filters": {"region": ["x"] * 101}}, {"metrics": ["revenue"], "sql": "SELECT 1"},
+])
+def test_a_made_up_context_is_rejected(sign_in, context):
+    assert sign_in("viewer").post("/chat", json={"query": "and for EMEA?", "context": context}).status_code == 422
