@@ -13,13 +13,15 @@ def _store_paths() -> tuple[Path, Path]:
 
 
 INDEX_PATH, METADATA_PATH = _store_paths()
+# One vector per sentence, in the order of the sections, so that a question only needs its own vector.
+SENTENCES_PATH = INDEX_PATH.with_name("sentences.npy")
 
 
 def ensure_dirs():
     INDEX_PATH.parent.mkdir(parents=True, exist_ok=True)
 
 
-def build_index(embeddings: List[List[float]]) -> faiss.Index:
+def build_index(embeddings: np.ndarray | List[List[float]]) -> faiss.Index:
     # accept numpy arrays or lists
     if isinstance(embeddings, np.ndarray):
         arr = embeddings.astype('float32')
@@ -40,8 +42,11 @@ def build_index(embeddings: List[List[float]]) -> faiss.Index:
     return index
 
 
-def save_index(index: faiss.Index, metadata: List[Dict[str, Any]]):
+def save_index(index: faiss.Index, metadata: List[Dict[str, Any]], sentences: np.ndarray | None = None):
     ensure_dirs()
+    SENTENCES_PATH.unlink(missing_ok=True)
+    if sentences is not None:
+        np.save(SENTENCES_PATH, sentences)
     faiss.write_index(index, str(INDEX_PATH))
     with METADATA_PATH.open('w', encoding='utf-8') as fo:
         json.dump(metadata, fo, ensure_ascii=False)
@@ -55,6 +60,10 @@ def load_index():
     with METADATA_PATH.open('r', encoding='utf-8') as fo:
         metadata = json.load(fo)
     return index, metadata
+
+
+def load_sentences() -> np.ndarray | None:
+    return np.load(SENTENCES_PATH) if SENTENCES_PATH.exists() else None
 
 
 def index_exists() -> bool:

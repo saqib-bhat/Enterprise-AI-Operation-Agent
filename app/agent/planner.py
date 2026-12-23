@@ -16,6 +16,7 @@ from app.agent.question import _COUNT, _HIGH, _LOW, Reading, Vocabulary, load_vo
 from app.agent.verifier import check_spec
 from app.llm.factory import get_provider
 from app.llm.providers import MockProvider
+from app.monitoring import current, step
 
 logger = logging.getLogger(__name__)
 
@@ -66,15 +67,16 @@ def _read_with_model(question: str, refused: Reading) -> Reading:
         return refused
     vocabulary = load_vocabulary()
     try:
-        reply = provider.generate(
-            _model_prompt(question, vocabulary),
-            max_completion_tokens=2000,
-            temperature=0,
-            response_format={
-                "type": "json_schema",
-                "json_schema": {"name": "query", "strict": True, "schema": _MODEL_SCHEMA},
-            },
-        )
+        with step("model"):
+            reply = provider.generate(
+                _model_prompt(question, vocabulary),
+                max_completion_tokens=2000,
+                temperature=0,
+                response_format={
+                    "type": "json_schema",
+                    "json_schema": {"name": "query", "strict": True, "schema": _MODEL_SCHEMA},
+                },
+            )
         fields = json.loads(reply.get("text") or "{}")
         if fields["unsupported"] or not fields["metrics"]:
             return refused
@@ -95,6 +97,7 @@ def _read_with_model(question: str, refused: Reading) -> Reading:
         })
     except Exception as error:
         # A model failure must never be worse than having no model. Keep the refusal.
+        current().record_error(error, "model")
         logger.warning("model_reading_failed category=%s", type(error).__name__)
         return refused
     problems = check_spec(question, spec)
@@ -117,7 +120,7 @@ def interpret(question: str) -> Reading:
     if reading.spec:
         problems = check_spec(question, reading.spec)
         if problems:
-            return refuse(" ".join(problems))
+            return refuse(" ".join(problems), reason="reading_not_confirmed")
     return reading
 
 

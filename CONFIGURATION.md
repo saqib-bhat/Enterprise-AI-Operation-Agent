@@ -23,7 +23,11 @@ file. Do not commit `.env`; `.env.example` contains safe defaults/placeholders.
 | `COOKIE_SECURE` | `true` | Send the session cookie over HTTPS only; `false` is for plain http on your own computer |
 | `DEMO_LOGIN` | `false` | Offer shared demo accounts without a password; turning it off ends their sessions |
 | `CHAT_REQUESTS_PER_MINUTE` | `10` | Questions per user in each clock minute, 1–1000; then `429` |
+| `DEMO_CHAT_REQUESTS_PER_MINUTE` | `200` | Questions per minute for all demo visitors together, 1–10000; each visitor also has the limit above |
 | `MODEL_CALLS_PER_DAY` | `90` | Groq requests per UTC day for the whole app, retries included; `0` turns the model off |
+| `MODEL_INPUT_PRICE` | `0.17` | US dollars per million input tokens, for the cost estimate only |
+| `MODEL_OUTPUT_PRICE` | `0.36` | US dollars per million output tokens, for the cost estimate only |
+| `DEMO_RESET` | `false` | Deletes **all** purchase orders and restores the sample stock once a day after midnight UTC; for a public demo only |
 | `LOW_STOCK_CHECK_HOURS` | `0` | Hours between automatic low stock checks, 0–720; `0` means only when someone asks |
 | `PURCHASING_URL` | `http://127.0.0.1:8000/sandbox` | Where approved orders are sent; change the port here if the app runs on another one |
 | `PURCHASING_API_KEY` | random at start | Key for the purchasing service, at least 16 characters; set it when several server processes run |

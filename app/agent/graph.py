@@ -1,8 +1,11 @@
 from __future__ import annotations
 
+from functools import lru_cache
 
 from langgraph.graph import StateGraph
 
+from app import monitoring
+from app.agent.contracts import ExecutionStatus
 from app.agent.query_spec import compile_sql
 from app.agent.state import AgentState, AgentStateContract, make_initial_state
 from app.agent import (
@@ -48,6 +51,7 @@ def build_graph() -> StateGraph:
         state["calc_ops"] = reading.calc_ops
         state["notes"] = reading.notes
         state["refusal"] = reading.message
+        state["refusal_reason"] = reading.reason
         if reading.spec:
             state["query_spec"] = reading.spec.model_dump(mode="json")
             state["sql_query"], state["sql_params"] = compile_sql(reading.spec)
@@ -69,6 +73,7 @@ def build_graph() -> StateGraph:
         except (ValueError, TypeError) as exc:
             # Invalid planner output must not crash the entire graph.
             # Store the error in state so the caller can inspect it.
+            monitoring.current().record_error(exc, "plan")
             state["selected_tools"] = []
             state.setdefault("errors", []).append(str(exc))
 
@@ -121,35 +126,28 @@ def build_graph() -> StateGraph:
     # ---------------------------------------------------------
     # Register nodes
     # ---------------------------------------------------------
-    graph.add_node(
-        "Planner",
-        node_planner,
-    )
+    def add_step(node: str, step: str, run) -> None:
+        def measured(state: AgentState) -> AgentState:
+            with monitoring.step(step):
+                return run(state)
+        graph.add_node(node, measured)
+
+    add_step("Planner", "understand", node_planner)
 
     graph.add_node(
         "Router",
         node_router,
     )
 
+    # Each tool is measured on its own, see tool_executor.
     graph.add_node(
         "ToolExecution",
         node_tool_execution,
     )
 
-    graph.add_node(
-        "EvidenceCollection",
-        node_evidence_collection,
-    )
-
-    graph.add_node(
-        "Verifier",
-        node_verifier,
-    )
-
-    graph.add_node(
-        "ResponseGenerator",
-        node_response_generator,
-    )
+    add_step("EvidenceCollection", "evidence", node_evidence_collection)
+    add_step("Verifier", "verify", node_verifier)
+    add_step("ResponseGenerator", "write_answer", node_response_generator)
 
     # ---------------------------------------------------------
     # Entry point
@@ -211,16 +209,37 @@ def build_graph() -> StateGraph:
     return graph
 
 
+@lru_cache(maxsize=1)
+def _compiled_graph():
+    return build_graph().compile()
+
+
+def _record_outcome(state: AgentState, trace: monitoring.Trace) -> None:
+    """Tell the request log how the question ended."""
+    failed = [record for record in state.get("execution_records", []) if record["status"] != ExecutionStatus.SUCCEEDED]
+    quoted = any(item.get("source") == "rag" for item in state.get("evidence", []))
+    if failed:
+        trace.outcome = "error"
+        trace.reason = f"{failed[0]['tool_name']}_{failed[0]['status']}"
+    elif state.get("refusal") and not quoted:
+        trace.outcome, trace.reason = "refused", state.get("refusal_reason")
+    elif not (state.get("verification_result") or {}).get("ok"):
+        trace.outcome = "refused"
+        trace.reason = "not_in_the_documents" if state.get("selected_tools") == ["rag"] else "failed_verification"
+    else:
+        trace.outcome = "ok"
+
+
 def run_graph(query: str) -> AgentState:
     """Run the compiled LangGraph agent for a user query."""
 
+    trace = monitoring.current()
     state = make_initial_state(query)
     AgentStateContract.model_validate(state)
 
-    graph = build_graph()
-    compiled_graph = graph.compile()
-
-    result = compiled_graph.invoke(state)
+    result = _compiled_graph().invoke(state)
     AgentStateContract.model_validate(result)
+    _record_outcome(result, trace)
+    result["latency"] = {name: round(seconds, 4) for name, seconds in trace.steps.items()}
 
     return result

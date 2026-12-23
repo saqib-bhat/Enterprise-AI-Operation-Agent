@@ -7,6 +7,7 @@ import time
 
 from app.auth.limits import consume
 from app.config import settings
+from app.monitoring import current
 
 
 logger = logging.getLogger(__name__)
@@ -130,6 +131,7 @@ class GroqProvider(LLMProvider):
             if not consume("model", settings.model_calls_per_day, 86_400):
                 logger.warning("LLM provider request skipped (category=daily_limit)")
                 raise ProviderError("daily_limit", "The daily limit for model calls is reached")
+            current().model_calls += 1
             try:
                 resp = requests.post(
                     self.GROQ_API_URL,
@@ -162,6 +164,11 @@ class GroqProvider(LLMProvider):
         except Exception:
             logger.debug("Groq API returned an invalid (non-JSON) response")
             raise ProviderError("invalid_response", "Groq API returned an invalid response") from None
+
+        usage = data.get("usage") if isinstance(data, dict) else None
+        if isinstance(usage, dict):
+            current().input_tokens += int(usage.get("prompt_tokens") or 0)
+            current().output_tokens += int(usage.get("completion_tokens") or 0)
 
         # Normalize: extract text from choices[0].message.content
         text = ""

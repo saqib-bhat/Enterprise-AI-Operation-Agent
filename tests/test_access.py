@@ -22,6 +22,7 @@ SIGNED_IN = EVERYONE - {"visitor"}
 # Every route and the roles it lets in. A new route fails the first test until it is added here.
 ACCESS = {
     ("GET", "/health"): EVERYONE,
+    ("GET", "/ready"): EVERYONE,
     ("GET", "/login"): EVERYONE,
     ("POST", "/login"): EVERYONE,
     ("POST", "/login/demo"): EVERYONE,
@@ -29,6 +30,8 @@ ACCESS = {
     ("GET", "/me"): SIGNED_IN,
     ("POST", "/chat"): SIGNED_IN,
     ("GET", "/config"): {"admin"},
+    ("GET", "/admin/metrics"): {"admin"},
+    ("GET", "/admin/requests"): {"admin"},
     ("POST", "/orders/drafts"): {"requester", "admin"},
     ("GET", "/orders"): {"requester", "approver", "admin"},
     ("GET", "/orders/{order_id}"): {"requester", "approver", "admin"},
@@ -58,7 +61,7 @@ def test_every_role_against_every_route(visitor, sign_in, method, path, role):
     body = {"warehouse": "", "role": "", "query": ""} if method != "GET" else None
     response = client.request(method, path.replace("{order_id}", "999999"), json=body)
     if role in ACCESS[method, path]:
-        assert response.status_code in {200, 404, 422}
+        assert response.status_code in {200, 404, 422} | ({503} if path == "/ready" else set())
     else:
         assert response.status_code == (401 if role == "visitor" else 403)
 
@@ -156,6 +159,19 @@ def test_questions_are_limited_per_user(sign_in, monkeypatch):
     assert second.post("/chat", json={"query": "hello"}).status_code == 200
 
 
+def test_demo_visitors_do_not_use_up_each_others_questions(visitor, monkeypatch):
+    monkeypatch.setattr(settings, "demo_login", True)
+    monkeypatch.setattr(settings, "chat_requests_per_minute", 2)
+    monkeypatch.setattr(settings, "demo_chat_requests_per_minute", 5)
+    monkeypatch.setattr("app.auth.limits.datetime", MagicMock(wraps=store.datetime, now=lambda zone: NOON))
+    clients = [visitor() for _ in range(3)]
+    for client in clients:
+        client.post("/login/demo", json={"role": "viewer"})
+    codes = [[client.post("/chat", json={"query": "hello"}).status_code for _ in range(3)] for client in clients]
+    # The third visitor meets the limit for all demo visitors after one question.
+    assert codes == [[200, 200, 429], [200, 200, 429], [200, 429, 429]]
+
+
 NOON = store.datetime(2030, 1, 1, 12, tzinfo=store.timezone.utc)
 
 
@@ -181,7 +197,7 @@ def test_model_calls_stop_at_the_daily_limit_and_retries_count(visitor, monkeypa
 
 
 def test_the_question_role_cannot_read_users_or_sessions():
-    for table in ("users", "user_sessions", "usage_counters"):
+    for table in ("users", "user_sessions", "usage_counters", "request_log"):
         with pytest.raises(ProgrammingError, match="permission denied"), get_readonly_engine().connect() as connection:
             connection.execute(text(f"SELECT * FROM {table}"))
 

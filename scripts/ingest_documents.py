@@ -11,6 +11,7 @@ if str(ROOT) not in sys.path:
 from app.rag.embeddings import embed_texts  # noqa: E402
 from app.rag.ingestion import ingest_documents  # noqa: E402
 from app.rag.passages import split_sections  # noqa: E402
+from app.rag.retrieval import sentence_texts  # noqa: E402
 from app.rag.vector_store import build_index, save_index  # noqa: E402
 
 
@@ -23,7 +24,7 @@ def ingest_all(folder: Path = Path("data/documents")) -> int:
         section["chunk_id"] = f"{section['source']}#{number}"
     titles = [str(section["source"]).removesuffix(".pdf").replace("_", " ") for section in sections]
     texts = [f"{title}: {section['section']}\n{section['text']}" for title, section in zip(titles, sections)]
-    save_index(build_index(embed_texts(texts)), sections)
+    save_index(build_index(embed_texts(texts)), sections, embed_texts(sentence_texts(sections)))
     print(f"Indexed {len(sections)} sections from {len(set(titles))} documents")
     return 0
 

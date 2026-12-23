@@ -11,9 +11,10 @@ An AI operations assistant that answers business questions from a sales, invento
 - Policy answers quote sentences from the documents word for word, with document, section and page
 - A second check compares every answer with the dates, names and figure in the question
 - Runs without an LLM. An optional Groq model helps to read unusual wording, under the same checks
-- FAISS + Sentence Transformers for CPU-friendly retrieval
+- Policy search with FAISS and a small embedding model on ONNX Runtime, light enough for a free 512 MB server
 - Finds low stock, drafts purchase orders with their evidence, and creates each one exactly once after someone else approves it
 - FastAPI REST API with login, four roles and usage limits
+- A monitoring page for response times, failures, refusals and model cost ([details](#monitoring))
 - Docker / Docker Compose
 - CI on every push: tests, answer scores, lint, type checks, a dependency vulnerability scan and Docker builds
 - Scored on 356 labelled questions ([results](#answer-quality))
@@ -75,6 +76,9 @@ ENTERPRISE AI OPERATIONS AGENT/
 │   │
 │   ├── orders/              low stock, drafts, policy rules, sending
 │   │
+│   ├── monitoring.py        one row per request, without the question
+│   ├── readiness.py         checks the database and the search
+│   │
 │   ├── llm/
 │   │   └── providers.py
 │   │
@@ -99,6 +103,7 @@ ENTERPRISE AI OPERATIONS AGENT/
 │
 ├── vector_store/
 │   ├── index.faiss
+│   ├── sentences.npy        one vector per sentence
 │   └── metadata.json
 │
 ├── tests/
@@ -109,6 +114,7 @@ ENTERPRISE AI OPERATIONS AGENT/
 │
 ├── Dockerfile
 ├── docker-compose.yml
+├── render.yaml              settings of the live demo
 ├── pyproject.toml
 ├── uv.lock
 ├── .env.example
@@ -118,7 +124,7 @@ ENTERPRISE AI OPERATIONS AGENT/
 
 ## Tech Stack
 
-**Python 3.12 · FastAPI · Uvicorn · LangGraph · SQLAlchemy · PostgreSQL · Alembic · NumPy · Sentence Transformers · FAISS · PyTorch CPU · HTML/CSS/JavaScript · Docker**
+**Python 3.12 · FastAPI · Uvicorn · LangGraph · SQLAlchemy · PostgreSQL · Alembic · NumPy · FAISS · ONNX Runtime · HTML/CSS/JavaScript · Docker**
 
 ## Configuration
 
@@ -255,7 +261,7 @@ docker compose down
 
 The API and the web interface are both at `http://127.0.0.1:8000`.
 
-The Docker image installs **CPU-only PyTorch**, avoiding unnecessary CUDA/NVIDIA packages.
+The image contains the embedding model, so the container downloads nothing when it starts. Compose limits the app to 512 MB, the size of the free server.
 
 ## Example Queries
 
@@ -358,13 +364,36 @@ Stock levels, reorder points and vendor quotes are sample data made by `scripts/
 | `POST /orders/{id}/decision` | approver, admin | Approves or rejects the version that was read |
 | `POST /orders/{id}/retry` | approver, admin | Sends a failed order again |
 
+## Monitoring
+
+An admin finds the Monitoring page in the menu. It shows, for the last 24 hours, 7 days or 30 days:
+
+- the median and 95th percentile response time, and the time of each step;
+- how many questions were answered, refused or failed, and why;
+- model calls, tokens and an estimate of their cost.
+
+A failed answer shows the user a reference. Paste it on the page to see the type of error, the step and the line of code. Rows never hold the question, the answer or the text of an error, and are deleted after 30 days.
+
+`GET /ready` checks that the tables are up to date, that the question role can read them and that the policy search works. A GitHub workflow calls it on the live demo twice an hour.
+
+### Load test
+
+```powershell
+python scripts/load_test.py http://127.0.0.1:8000 --users 20
+```
+
+On 23 December 2026, with the server held to a tenth of a CPU core and 512 MB, which is what Render's free plan offers, 20 visitors at once made 140 requests and none failed. A question took 3.7 seconds in the median and 15.6 seconds at the 95th percentile. The process used at most 342 MB. The database ran outside this limit. CI repeats a shorter test in the container on every push.
+
 ## API
 
-### `GET /health`
+### `GET /health` and `GET /ready`
+
+`/health` says that the process runs. `/ready` says whether it can answer, and returns `503` if not:
 
 ```json
 {
-  "status": "ok"
+  "status": "ready",
+  "checks": {"database": true, "search": true}
 }
 ```
 
@@ -403,7 +432,7 @@ Response includes:
    ],
    "verification": {"ok": true, "attempts": 1},
    "errors": [],
-   "latency": {}
+   "latency": {"understand": 0.004, "sql": 0.006, "evidence": 0.001, "verify": 0.001, "write_answer": 0.003}
 }
 ```
 
@@ -425,6 +454,7 @@ Unsupported forecasting questions are refused because the agent does not contain
 | SQL Tool | Read-only database role, read-only transaction, statement timeout and row cap |
 | RAG Retrieval | Working |
 | CPU Embeddings | Working |
+| Monitoring | One row per request, admin page, readiness check |
 | Purchase orders | Draft, approval and sending, tested for double approval, timeouts, crashes and changed stock |
 | Login and roles | Four roles, tested against every route |
 | Verification | Checks dates, names, figures and quotes against the question and the evidence |
@@ -442,7 +472,13 @@ Unsupported forecasting questions are refused because the agent does not contain
 
 ## Deployment
 
-Render deployments use the same repository and `main` branch. One web service runs the API and serves the interface at its root URL.
+`render.yaml` describes the live demo: one free Render web service for the API and the interface, and a free Supabase project for PostgreSQL.
+
+- Render deploys a commit on `main` only after CI has passed.
+- The container updates the tables before the server starts. If that fails, Render keeps the previous version running.
+- `DEMO_RESET=true` clears all orders and restores the sample stock after midnight UTC. Never set it on a system with real orders.
+- Use Supabase's session pooler address (port 5432) for both database settings, because Render has no IPv6. The user names are `postgres.<project>` and `ops_reader.<project>`.
+- To turn on the uptime check, set the repository variable `DEMO_URL` to the address of the demo.
 
 ## Secure execution foundation
 

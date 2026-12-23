@@ -15,10 +15,18 @@ class Settings(BaseSettings):
     # Shows buttons that open a shared demo account without a password.
     demo_login: bool = False
     chat_requests_per_minute: int = Field(default=10, ge=1, le=1000)
+    # For all visitors who use a demo account together. Each of them also has the limit above.
+    demo_chat_requests_per_minute: int = Field(default=200, ge=1, le=10_000)
     # Kept below the 100 requests a day of a free Groq key. Past it, the agent uses its rules only.
     model_calls_per_day: int = Field(default=90, ge=0)
+    # US dollars per million tokens, for the cost estimate on the dashboard. Groq's price for gpt-oss-20b in
+    # December 2026. A free key costs nothing; the estimate shows what the same use would cost on a paid one.
+    model_input_price: float = Field(default=0.17, ge=0)
+    model_output_price: float = Field(default=0.36, ge=0)
     # Hours between automatic checks for low stock. 0 turns them off; people can always ask.
     low_stock_check_hours: int = Field(default=0, ge=0, le=720)
+    # Deletes ALL purchase orders and restores the sample stock every day at midnight UTC. For a public demo only.
+    demo_reset: bool = False
     # Where approved orders are sent. The app serves a sandbox under /sandbox for this.
     purchasing_url: str = "http://127.0.0.1:8000/sandbox"
     # With the built-in sandbox a random key is enough. Set one if several server processes share the work.

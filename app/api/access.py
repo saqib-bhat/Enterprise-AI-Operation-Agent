@@ -9,6 +9,7 @@ from fastapi import Cookie, Depends, HTTPException, Request
 from app.auth.limits import consume, seconds_left
 from app.auth.store import CurrentUser, find_user
 from app.config import settings
+from app.monitoring import current
 
 SESSION_COOKIE = "ops_session"
 
@@ -35,6 +36,7 @@ def signed_in(ops_session: Annotated[str | None, Cookie()] = None) -> CurrentUse
     user = find_user(ops_session) if ops_session else None
     if user is None:
         raise HTTPException(401, "Sign in first")
+    current().role = user.role
     return user
 
 
@@ -48,5 +50,11 @@ def allow(*roles: str):
 
 
 def may_chat(user: Annotated[CurrentUser, Depends(signed_in)]) -> CurrentUser:
-    limit(f"chat:{user.username}", settings.chat_requests_per_minute, 60)
+    if user.visitor:
+        # Visitors share the demo account, so each session has its own limit. A second limit covers all of them,
+        # because anyone can open more sessions.
+        limit(f"chat:{user.visitor}", settings.chat_requests_per_minute, 60)
+        limit("chat:demo", settings.demo_chat_requests_per_minute, 60)
+    else:
+        limit(f"chat:{user.username}", settings.chat_requests_per_minute, 60)
     return user

@@ -23,6 +23,8 @@ DEMO_ROLES = ("viewer", "requester", "approver")
 class CurrentUser:
     username: str
     role: str
+    # Set for shared demo accounts: a name for this one visitor, to give each their own question limit.
+    visitor: str | None = None
 
 
 def _token_hash(token: str) -> str:
@@ -90,7 +92,7 @@ def log_in_demo(role: str) -> str:
 
 def find_user(token: str) -> CurrentUser | None:
     query = (
-        select(User.username, User.role)
+        select(User.username, User.role, User.password_hash.is_(None).label("is_demo"))
         .join(UserSession, UserSession.user_id == User.id)
         .where(UserSession.token_hash == _token_hash(token), User.is_active,
                UserSession.expires_at > datetime.now(timezone.utc),
@@ -98,7 +100,9 @@ def find_user(token: str) -> CurrentUser | None:
                or_(User.password_hash.is_not(None), literal(settings.demo_login))))
     with get_session() as session:
         row = session.execute(query).first()
-    return CurrentUser(row.username, row.role) if row else None
+    if row is None:
+        return None
+    return CurrentUser(row.username, row.role, _token_hash(token)[:16] if row.is_demo else None)
 
 
 def log_out(token: str) -> None:

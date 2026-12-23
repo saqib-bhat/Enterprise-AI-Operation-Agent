@@ -68,4 +68,4 @@ def logout(response: Response, ops_session: Annotated[str | None, Cookie()] = No
 
 @router.get("/me")
 def me(user: Annotated[store.CurrentUser, Depends(signed_in)]):
-    return user
+    return {"username": user.username, "role": user.role}

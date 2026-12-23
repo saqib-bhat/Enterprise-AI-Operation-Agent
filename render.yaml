@@ -1,0 +1,25 @@
+# Settings of the live demo on Render's free plan. The database is a free Supabase project.
+services:
+  - type: web
+    name: EntOpsAiAgent
+    runtime: docker
+    plan: free
+    branch: main
+    # Deploys a commit only after every CI check on it has passed.
+    autoDeployTrigger: checksPass
+    healthCheckPath: /health
+    envVars:
+      - key: DEMO_LOGIN
+        value: "true"
+      # Clears all orders and restores the sample stock every night.
+      - key: DEMO_RESET
+        value: "true"
+      - key: LLM_PROVIDER
+        value: groq
+      # Entered once in Render's dashboard, never stored here.
+      - key: GROQ_API_KEY
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: READONLY_DATABASE_URL
+        sync: false

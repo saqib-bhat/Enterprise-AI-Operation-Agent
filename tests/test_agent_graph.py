@@ -108,7 +108,7 @@ def test_inventory_policy_comparison_routing(monkeypatch):
 def test_rag_only_routing(monkeypatch):
     setup_mock_provider(monkeypatch)
 
-    # Prevent this unit test from loading SentenceTransformer/PyTorch.
+    # Prevent this unit test from loading the embedding model.
     # The real RAG implementation remains unchanged.
     def fake_retrieve(query):
         return {
@@ -143,7 +143,7 @@ def test_rag_only_routing(monkeypatch):
 def test_multi_tool_routing(monkeypatch):
     setup_mock_provider(monkeypatch)
 
-    # Prevent the test from loading SentenceTransformer/PyTorch.
+    # Prevent the test from loading the embedding model.
     # The real RAG implementation remains unchanged.
     def fake_retrieve(query):
         return {

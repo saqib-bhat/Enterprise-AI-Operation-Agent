@@ -2,12 +2,13 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field, field_validator
 
 from app.agent.graph import run_graph
 from app.api.access import may_chat
 from app.auth.store import CurrentUser
+from app.monitoring import current, step
 from app.orders import chat as stock_chat
 
 router = APIRouter()
@@ -61,37 +62,26 @@ def chat(request: ChatRequest, user: Annotated[CurrentUser, Depends(may_chat)]):
     Returns:
         ChatResponse with the agent's answer and metadata
         
-    Raises:
-        HTTPException: On validation failure or agent errors
+    An error is recorded and turned into a reply with status 500 by the middleware in app/api/main.py.
     """
-    try:
-        stock_request = stock_chat.read(request.query)
-        if stock_request:
-            return ChatResponse(query=request.query, **stock_chat.answer(stock_request, user))
+    stock_request = stock_chat.read(request.query)
+    if stock_request:
+        with step("stock"):
+            reply = stock_chat.answer(stock_request, user)
+        if not reply["verification"]["ok"]:
+            current().outcome, current().reason = "refused", "unknown_warehouse"
+        return ChatResponse(query=request.query, **reply)
 
-        # Run the existing LangGraph agent
-        state = run_graph(request.query)
-        
-        # Map AgentState fields to API response
-        return ChatResponse(
-            query=state.get("user_query", request.query),
-            answer=(state.get("final_response") or {}).get(
-                "Answer",
-                "Unable to generate a verified answer from the available evidence.",
-            ),
-            tools_used=state.get("selected_tools", []),
-            evidence=state.get("evidence", []),
-            verification=state.get("verification_result", {}),
-            errors=state.get("errors", []),
-            latency=state.get("latency", {}),
-        )
-        
-    except HTTPException:
-        # Re-raise HTTPException without exposing internal details
-        raise
-        
-    except Exception:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Internal server error",
-        )
+    state = run_graph(request.query)
+    return ChatResponse(
+        query=state.get("user_query", request.query),
+        answer=(state.get("final_response") or {}).get(
+            "Answer",
+            "Unable to generate a verified answer from the available evidence.",
+        ),
+        tools_used=state.get("selected_tools", []),
+        evidence=state.get("evidence", []),
+        verification=state.get("verification_result", {}),
+        errors=state.get("errors", []),
+        latency=state.get("latency", {}),
+    )

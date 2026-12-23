@@ -12,6 +12,7 @@ import re
 import time
 from dataclasses import dataclass, field
 from datetime import date, timedelta
+from functools import lru_cache
 from typing import Any, Callable, Iterable, Literal, cast
 
 from pydantic import ValidationError
@@ -123,6 +124,8 @@ class Reading:
     message: str | None = None
     # True when the wording, not missing data, was the problem. A model may try again.
     unclear: bool = False
+    # The kind of refusal, for the dashboard. The message itself may repeat words of the question.
+    reason: str = ""
 
 
 @dataclass
@@ -258,9 +261,14 @@ def load_vocabulary() -> Vocabulary:
 # ---------------------------------------------------------------------------
 # The reader
 # ---------------------------------------------------------------------------
-def _flexible(pattern: str) -> str:
-    """Match whole words, and let a space in the pattern stand for any gap."""
-    return r"(?<!\w)(?:" + re.sub(r" (?![+*?])", r"\\s+", pattern) + r")(?!\w)"
+@lru_cache(maxsize=4096)
+def _flexible(pattern: str) -> re.Pattern[str]:
+    """Match whole words, and let a space in the pattern stand for any gap.
+
+    One question tries about 600 phrases, more than Python's own cache holds, so without this cache each question
+    would compile them all again.
+    """
+    return re.compile(r"(?<!\w)(?:" + re.sub(r" (?![+*?])", r"\\s+", pattern) + r")(?!\w)")
 
 
 class Reader:
@@ -276,7 +284,7 @@ class Reader:
         self.notes: list[str] = []
 
     def find(self, pattern: str) -> re.Match[str] | None:
-        return re.search(_flexible(pattern), self.text)
+        return _flexible(pattern).search(self.text)
 
     def take(self, pattern: str) -> re.Match[str] | None:
         """Find a phrase and blank it out."""
@@ -750,8 +758,9 @@ def _leftover(reader: Reader, table: str, names: dict[str, list[str]], groups: l
 # ---------------------------------------------------------------------------
 # Whole questions
 # ---------------------------------------------------------------------------
-def refuse(message: str, unclear: bool = False) -> Reading:
-    return Reading(tools=[], message=message, unclear=unclear)
+def refuse(message: str, unclear: bool = False, reason: str = "") -> Reading:
+    return Reading(tools=[], message=message, unclear=unclear,
+                   reason=reason or ("unclear_wording" if unclear else "not_in_the_data"))
 
 
 def _read_arithmetic(question: str) -> Reading | None:
@@ -884,7 +893,7 @@ def read_question(question: str, vocabulary: Vocabulary | None = None) -> Readin
         try:
             reading = _read_data(clause, vocabulary)
             if reading is not None and _FUTURE.search(reader.text):
-                reading = refuse("This agent reports recorded figures and does not forecast.")
+                reading = refuse("This agent reports recorded figures and does not forecast.", reason="forecast")
         except SpecError as error:
             reading = refuse(str(error))
         except ValidationError as error:

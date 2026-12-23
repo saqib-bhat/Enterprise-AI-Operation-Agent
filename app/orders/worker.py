@@ -18,6 +18,7 @@ from app.auth.limits import consume
 from app.config import settings
 from app.database.connection import get_session
 from app.database.models import PurchaseOrder
+from app.orders.reset import reset_demo_if_due
 from app.orders.rules import LOWEST_RATING
 from app.orders.store import SCHEDULE, draft_low_stock, lock_stock, log, now, positions
 
@@ -133,6 +134,7 @@ def check_stock_if_due() -> None:
 def _run(stop: Event) -> None:
     while not stop.wait(2):
         try:
+            reset_demo_if_due()
             check_stock_if_due()
             while not stop.is_set() and send_next():
                 pass

@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import Dict, Any, List
 import uuid
 import logging
+import contextvars
 import copy
 from datetime import datetime, timezone
 from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutureTimeout
@@ -15,6 +16,7 @@ from app.tools import (
 from app.agent.contracts import ExecutionStatus, TOOL_DEFINITIONS, ToolExecutionRecord
 from app.agent.query_spec import METRICS, QuerySpec
 from app.config import settings
+from app.monitoring import current, step
 from app.observability import request_id_var
 
 logger = logging.getLogger(__name__)
@@ -263,9 +265,12 @@ def execute_tools(tools: List[str], state: Dict[str, Any]) -> Dict[str, Any]:
                 state.setdefault("tool_results", {})[tool] = results[tool]
             if status != ExecutionStatus.REJECTED:
                 worker_state = copy.deepcopy(state)
-                future = _tool_pool.submit(_execute_tools_unbounded, [tool], worker_state)
+                # The copied context gives the thread the request's ID and trace.
+                future = _tool_pool.submit(
+                    contextvars.copy_context().run, _execute_tools_unbounded, [tool], worker_state)
                 try:
-                    output = future.result(timeout=settings.tool_execution_timeout)
+                    with step(tool):
+                        output = future.result(timeout=settings.tool_execution_timeout)
                     state.update(worker_state)
                     results.update(output)
                     if isinstance(output.get(tool), dict) and output[tool].get("success") is False:
@@ -279,7 +284,8 @@ def execute_tools(tools: List[str], state: Dict[str, Any]) -> Dict[str, Any]:
                     state.setdefault("tool_results", {})[tool] = results[tool]
                     if tool == "sql":
                         state["sql_results"] = results[tool]
-                except Exception:
+                except Exception as exc:
+                    current().record_error(exc, tool)
                     status = ExecutionStatus.FAILED
                     error = {"code": "tool_execution_failed", "message": "Tool execution failed"}
                     results[tool] = {"success": False, "error": error["message"]}

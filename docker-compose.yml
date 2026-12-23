@@ -21,8 +21,9 @@ services:
     depends_on:
       db:
         condition: service_healthy
-    # Creates or updates the tables and loads the CSV files before the API starts.
-    command: sh -c "python scripts/initialize_database.py && exec uvicorn app.api.main:app --host 0.0.0.0 --port 8000"
+    # The size of Render's free plan, so that CI notices when the app outgrows it.
+    mem_limit: 512m
+    memswap_limit: 512m
     ports:
       - "8000:8000"
     volumes:
@@ -49,6 +50,7 @@ services:
       CHAT_REQUESTS_PER_MINUTE: ${CHAT_REQUESTS_PER_MINUTE:-10}
       MODEL_CALLS_PER_DAY: ${MODEL_CALLS_PER_DAY:-90}
       LOW_STOCK_CHECK_HOURS: ${LOW_STOCK_CHECK_HOURS:-0}
+      DEMO_RESET: ${DEMO_RESET:-false}
 
 volumes:
   postgres:

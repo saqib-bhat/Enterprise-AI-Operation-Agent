@@ -6,6 +6,7 @@ from typing import Any
 
 from sqlalchemy import (
     JSON,
+    BigInteger,
     CheckConstraint,
     Column,
     Integer,
@@ -14,6 +15,7 @@ from sqlalchemy import (
     Date,
     DateTime,
     ForeignKey,
+    Identity,
     Text,
     MetaData,
 )
@@ -197,3 +199,35 @@ class SandboxOrder(Base):
     request_key: Mapped[str] = mapped_column(String(100), unique=True)
     body: Mapped[dict[str, Any]] = mapped_column(JSON)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class RequestLog(Base):
+    """One finished request, see app/monitoring.py. It never holds text that a person typed."""
+    __tablename__ = "request_log"
+    __table_args__ = (CheckConstraint("outcome IN ('ok', 'refused', 'rejected', 'error')", name="outcome"),)
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    request_id: Mapped[str] = mapped_column(String(36), index=True)
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    method: Mapped[str] = mapped_column(String(10))
+    # The pattern, such as /orders/{order_id}, not the address that was asked for.
+    route: Mapped[str] = mapped_column(String(100))
+    status: Mapped[int]
+    role: Mapped[str | None] = mapped_column(String(20))
+    outcome: Mapped[str] = mapped_column(String(10))
+    reason: Mapped[str | None] = mapped_column(String(50))
+    error_type: Mapped[str | None] = mapped_column(String(100))
+    error_step: Mapped[str | None] = mapped_column(String(50))
+    error_at: Mapped[str | None] = mapped_column(String(200))
+    duration_ms: Mapped[float]
+    steps: Mapped[dict[str, float]] = mapped_column(JSON)
+    model_calls: Mapped[int]
+    input_tokens: Mapped[int]
+    output_tokens: Mapped[int]
+    cost_usd: Mapped[Decimal] = mapped_column(Numeric(12, 8))
+
+
+class LoadedFile(Base):
+    """The content of each CSV file when it was last loaded."""
+    __tablename__ = "loaded_files"
+    name: Mapped[str] = mapped_column(String(50), primary_key=True)
+    sha256: Mapped[str] = mapped_column(String(64))

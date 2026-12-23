@@ -1,0 +1,24 @@
+name: Uptime
+
+# Asks the live demo whether its database and search work. GitHub sends an email when this fails.
+# It does nothing until the repository variable DEMO_URL is set.
+on:
+  schedule:
+    - cron: "7,37 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ready:
+    if: vars.DEMO_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check that the demo is ready
+        # The free server sleeps when nobody uses it and needs about a minute to wake up.
+        run: |
+          curl --silent --show-error --fail-with-body --max-time 90 --retry 3 --retry-delay 15 --retry-all-errors \
+            "$DEMO_URL/ready"
+        env:
+          DEMO_URL: ${{ vars.DEMO_URL }}

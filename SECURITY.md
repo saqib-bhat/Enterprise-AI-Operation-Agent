@@ -36,12 +36,12 @@ value. Request IDs are normalized as UUIDs before being reflected/logged.
 
 ## Login, roles and sessions
 
-Every route except `/health`, the login routes and the static page needs a
+Every route except `/health`, `/ready`, the login routes and the static page needs a
 signed-in user. The API documentation at `/docs` is public too; it describes the
 routes and holds no data. A test compares every route with every role, and fails
 when a new route is missing from its table.
 
-| Role | Ask questions | Draft orders | See orders | Decide | `/config` |
+| Role | Ask questions | Draft orders | See orders | Decide | Monitoring, `/config` |
 |---|---|---|---|---|---|
 | viewer | yes | no | no | no | no |
 | requester | yes | yes | own | no | no |
@@ -59,8 +59,11 @@ when a new route is missing from its table.
 - Changes sent by another website are refused, based on the `Sec-Fetch-Site` and
   `Origin` headers.
 - Demo accounts are shared, have no password and cannot be admin. They are off by
-  default. All visitors who use one share its question limit.
-- `ops_reader` cannot read the users, sessions or usage counters.
+  default. Each demo session has its own question limit, and a second limit covers
+  all demo sessions together, because anyone can open more of them.
+- `ops_reader` cannot read the users, sessions, usage counters or request log.
+- Supabase gives its public web API access to new tables by default.
+  `scripts/initialize_database.py` takes that access away.
 
 ## Usage limits
 
@@ -89,6 +92,18 @@ no second login factor. Use HTTPS.
 - `/sandbox` stands in for a vendor's system. It accepts calls with the key in
   `PURCHASING_API_KEY` only. No real vendor is contacted.
 
+## Request log
+
+The app stores one row per request for the monitoring page: route pattern, role,
+status, step times, tokens, and for a failure its type, step and line of code.
+It does not store the question, the answer, the username or the text of an error,
+because an error text can repeat what a person typed. Only admins can read the
+figures, and rows are deleted after 30 days. `/ready` is public and names only
+which part is down.
+
+`DEMO_RESET` lets the app itself clear the orders and their audit log every night.
+It is meant for a public demo and is off by default.
+
 ## Operational safeguards
 
 Settings validate finite ranges for query rows/time, agent steps, tool wait,
@@ -97,7 +112,7 @@ available for tests. Groq health reporting is configuration-only and does not
 make a network request.
 
 The graph routing test supplies deterministic RAG evidence. The separate
-SentenceTransformer/FAISS integration tests run only when the model is already
+embedding model and FAISS integration tests run only when the model is already
 cached; their subprocesses force Hugging Face offline mode. If the model is not
 cached, only those model-dependent integration cases are skipped, while SQL,
 chunking, routing, and orchestration tests remain runnable without network

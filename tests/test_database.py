@@ -92,3 +92,45 @@ def test_bad_rows_are_reported_and_good_rows_kept(tmp_path, capsys, new_database
         assert expected in output
     assert _all(engine, "SELECT order_id FROM sales ORDER BY 1") == [("A1",), ("A5",)]
     engine.dispose()
+
+
+def test_changed_loads_only_files_with_new_content(tmp_path, capsys, new_database):
+    engine = create_engine(new_database("operations_changed_test"))
+    for path in Path("data/raw").glob("*.csv"):
+        shutil.copy(path, tmp_path)
+    assert initialize_database.initialize(tmp_path, engine, only_changed=True) == 0
+    with engine.begin() as connection:
+        connection.execute(text("UPDATE stock SET on_hand = 999"))
+    capsys.readouterr()
+
+    with (tmp_path / "vendors.csv").open("a", encoding="utf-8") as file:
+        file.write("\n")
+    assert initialize_database.initialize(tmp_path, engine, only_changed=True) == 0
+    output = capsys.readouterr().out
+    assert "vendors" in output and "stock" not in output and "sales" not in output
+    assert _all(engine, "SELECT DISTINCT on_hand FROM stock") == [(999,)]
+    # A normal run puts the stock back.
+    assert initialize_database.initialize(tmp_path, engine) == 0
+    assert _all(engine, "SELECT DISTINCT on_hand FROM stock") != [(999,)]
+    engine.dispose()
+
+
+def test_the_public_web_roles_of_a_host_lose_access():
+    engine, role = get_engine(), "ops_test_web_role"
+    with engine.begin() as connection:
+        connection.execute(text(f"DROP ROLE IF EXISTS {role}"))
+        connection.execute(text(f"CREATE ROLE {role}"))
+    try:
+        with engine.begin() as connection:
+            connection.execute(text(f"GRANT ALL ON ALL TABLES IN SCHEMA public TO {role}"))
+            connection.execute(text(f"ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO {role}"))
+        initialize_database.close_web_roles(engine, (role, "a_role_that_does_not_exist"))
+        with engine.begin() as connection:
+            connection.execute(text("CREATE TABLE added_later (id int)"))
+        assert _all(engine, f"SELECT bool_or(has_table_privilege('{role}', oid, 'SELECT, INSERT, UPDATE, DELETE')) "
+                            "FROM pg_class WHERE relkind = 'r' AND relnamespace = 'public'::regnamespace") == [(False,)]
+    finally:
+        with engine.begin() as connection:
+            connection.execute(text("DROP TABLE IF EXISTS added_later"))
+            connection.execute(text(f"DROP OWNED BY {role}"))
+            connection.execute(text(f"DROP ROLE {role}"))

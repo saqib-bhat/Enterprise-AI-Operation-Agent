@@ -13,7 +13,8 @@ from app.config import settings
 def _engine(url: str) -> Engine:
     # prepare_threshold=0 prepares every query, and PostgreSQL prepares only one statement at a time.
     # That is what stops a second statement after a semicolon.
-    return create_engine(url, pool_pre_ping=True, connect_args={"prepare_threshold": 0, "connect_timeout": 10})
+    # At most 10 connections per role. Free database plans allow about 15.
+    return create_engine(url, pool_pre_ping=True, pool_size=5, max_overflow=5, connect_args={"prepare_threshold": 0, "connect_timeout": 10})
 
 
 def get_engine(database_url: str | None = None) -> Engine:

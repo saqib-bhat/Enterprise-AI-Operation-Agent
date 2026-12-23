@@ -73,6 +73,7 @@ async function loadAccount() {
   $("account-role").textContent = label(user.role);
   $("account").hidden = false;
   $("orders-link").hidden = user.role === "viewer";
+  $("admin-link").hidden = user.role !== "admin";
   return user;
 }
 

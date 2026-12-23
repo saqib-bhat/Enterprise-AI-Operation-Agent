@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Monitoring · Operations Agent</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f766e'/%3E%3Cpath d='M9 21v-5m7 5V11m7 10v-8' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32"><path d="M9 21v-5m7 5V11m7 10v-8"/></svg>
+      </span>
+      <div>
+        <div class="brand-name">Operations Agent</div>
+        <div class="brand-sub">Sales, inventory, vendors, policy</div>
+      </div>
+    </div>
+
+    <nav class="pages" aria-label="Pages">
+      <a href="/">Questions</a>
+      <a href="/orders.html" id="orders-link">Purchase orders</a>
+      <a href="/admin.html" id="admin-link" aria-current="page">Monitoring</a>
+    </nav>
+
+    <div class="spacer"></div>
+
+    <div class="account" id="account" hidden>
+      <div>
+        <div class="account-name" id="account-name"></div>
+        <div class="account-role" id="account-role"></div>
+      </div>
+      <button type="button" id="sign-out">Sign out</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <button class="menu" id="menu" type="button" aria-label="Show menu" aria-controls="sidebar" aria-expanded="false">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h14M3 10h14M3 14h14"/></svg>
+      </button>
+      <span class="topbar-title">Monitoring</span>
+    </header>
+
+    <section class="thread orders monitor">
+      <div class="orders-head">
+        <h1>Monitoring</h1>
+        <div class="tabs" id="range" role="group" aria-label="Time range">
+          <button type="button" data-hours="24" aria-pressed="true">24 hours</button>
+          <button type="button" data-hours="168" aria-pressed="false">7 days</button>
+          <button type="button" data-hours="720" aria-pressed="false">30 days</button>
+        </div>
+        <form class="draft-form" id="find-form">
+          <label for="request-id">Reference of a failed answer</label>
+          <input id="request-id" maxlength="36" autocomplete="off" spellcheck="false">
+          <button class="secondary" type="submit">Find</button>
+        </form>
+      </div>
+      <p class="orders-message" id="message" role="status"></p>
+      <div id="found"></div>
+      <div id="dashboard"></div>
+    </section>
+  </main>
+
+  <script src="common.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>

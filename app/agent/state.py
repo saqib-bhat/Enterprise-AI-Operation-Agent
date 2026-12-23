@@ -30,6 +30,7 @@ class AgentState(TypedDict, total=False):
     # Final response
     notes: List[str]
     refusal: Optional[str]
+    refusal_reason: Optional[str]
     data_answer: Optional[str]
     document_answer: Optional[str]
     final_answer: Optional[str]
@@ -76,6 +77,7 @@ def make_initial_state(query: str) -> AgentState:
         # Response
         notes=[],
         refusal=None,
+        refusal_reason=None,
         data_answer=None,
         document_answer=None,
         final_answer=None,

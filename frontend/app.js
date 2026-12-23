@@ -218,10 +218,10 @@ function showError(turn, message) {
   turn.querySelector(".answer-body").replaceChildren(el("p", "error-text", message));
 }
 
-function errorFor(status, retryAfter) {
+function errorFor(status, retryAfter, reference) {
   if (status === 429) return `You have asked too many questions in a short time. Try again in ${retryAfter || 60} seconds.`;
   if (status === 422) return "The request was rejected as invalid. Check the question and try again.";
-  if (status === 500) return "The backend hit an internal error. The server log has the details.";
+  if (status === 500) return `Something went wrong on the server. Reference: ${reference}`;
   return `The API returned HTTP ${status}.`;
 }
 
@@ -241,7 +241,8 @@ async function ask(question) {
       signal: controller.signal,
     });
     if (response.status === 401) return toLogin();
-    if (!response.ok) return showError(turn, errorFor(response.status, response.headers.get("Retry-After")));
+    if (!response.ok) return showError(turn, errorFor(response.status, response.headers.get("Retry-After"),
+      response.headers.get("X-Request-ID")));
     let data;
     try {
       data = await response.json();

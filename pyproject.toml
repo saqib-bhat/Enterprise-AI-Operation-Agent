@@ -8,17 +8,18 @@ dependencies = [
     "alembic>=1.16",
     "faiss-cpu>=1.15",
     "fastapi>=0.130",
+    "huggingface-hub>=1.0",
     "langgraph>=1.0",
     "numpy>=2.0",
+    "onnxruntime>=1.20",
     "psycopg[binary]>=3.2",
     "pydantic>=2.9",
     "pydantic-settings>=2.15",
     "pypdf>=7.0",
     "reportlab>=4.4",
     "requests>=2.34",
-    "sentence-transformers>=5.0",
     "sqlalchemy>=2.0.35",
-    "torch>=2.8",
+    "tokenizers>=0.21",
     "uvicorn[standard]>=0.40",
 ]
 
@@ -33,15 +34,6 @@ dev = [
 
 [tool.uv]
 package = false
-
-# The default PyPI build of torch pulls in CUDA libraries on Linux.
-[tool.uv.sources]
-torch = { index = "pytorch-cpu" }
-
-[[tool.uv.index]]
-name = "pytorch-cpu"
-url = "https://download.pytorch.org/whl/cpu"
-explicit = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

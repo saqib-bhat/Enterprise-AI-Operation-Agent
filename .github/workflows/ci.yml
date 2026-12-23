@@ -44,7 +44,7 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/huggingface
-          key: hf-all-MiniLM-L6-v2
+          key: hf-all-MiniLM-L6-v2-onnx
       - name: Download the embedding model so the RAG tests are not skipped
         run: uv run --no-sync python -c "from app.rag.embeddings import get_model; get_model()"
       - name: Test
@@ -72,7 +72,7 @@ jobs:
           COOKIE_SECURE: "false"
       - name: Check that the API, database and UI respond
         run: |
-          curl --fail --silent --retry 30 --retry-delay 2 --retry-all-errors http://127.0.0.1:8000/health
+          curl --fail --silent --retry 30 --retry-delay 2 --retry-all-errors http://127.0.0.1:8000/ready
           curl --fail --silent --retry 30 --retry-delay 2 --retry-all-errors http://127.0.0.1:8000/ | grep --quiet "Operations Agent"
           ask() { curl --silent --cookie cookies.txt "$@" --json '{"query":"Summarize recorded inventory levels."}' http://127.0.0.1:8000/chat; }
           test "$(ask --output /dev/null --write-out '%{http_code}')" = 401
@@ -92,6 +92,12 @@ jobs:
           done
           echo "The order is still $status"
           exit 1
+      - name: Let 20 visitors ask questions at once, within the memory of the free host
+        run: |
+          docker compose exec -T app python scripts/load_test.py http://127.0.0.1:8000 --users 20 --questions 3
+          docker stats --no-stream
+          curl --fail --silent http://127.0.0.1:8000/ready
+          test "$(docker inspect --format '{{.State.OOMKilled}}{{.RestartCount}}' "$(docker compose ps --quiet app)")" = false0
       - name: Show container logs
         if: failure()
         run: docker compose logs
