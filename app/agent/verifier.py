@@ -6,6 +6,7 @@ from typing import Any, Dict, List
 
 from app.agent.query_spec import METRICS, QuerySpec, compile_sql, describe
 from app.agent.question import MONTH_WORDS, Reader, load_vocabulary
+from app.agent.summary import derived_figures, problems
 from app.config import settings
 
 _EXCLUSION = re.compile(r"\b(?:exclud\w*|except|without|other than|apart from|not including)\b")
@@ -103,21 +104,29 @@ def check_figures(state: Dict[str, Any]) -> List[str]:
     for calculation in (state.get("calculations") or {}).values():
         if isinstance(calculation.get("value"), (int, float)):
             allowed.add(round(abs(calculation["value"]), 2))
-    answer = re.sub(r"The table holds \d+ more rows", "", str(state.get("data_answer") or ""))
-    if not _numbers(answer) <= allowed:
+    allowed.update(derived_figures(spec, rows))
+    if not _numbers(str(state.get("data_answer") or "")) <= allowed:
         problems.append("The answer contains a figure that is not in the result")
     return problems
 
 
 def _check_documents(state: Dict[str, Any]) -> List[str]:
-    """Every line of a document answer must be a sentence from the evidence, word for word."""
-    quoted = {sentence for item in state.get("evidence") or [] if item.get("source") == "rag"
-              for sentence in item.get("sentences", [])}
+    """Every line must be a sentence from the evidence, word for word, or part of a summary that passes its checks."""
+    items = [item for item in state.get("evidence") or [] if item.get("source") == "rag"]
+    quoted = {sentence for item in items for sentence in item.get("sentences", [])}
     if not quoted and state.get("data_answer"):
         # A question about figures and policy may have only figures to report. The answer says so.
         return []
-    lines = [line[2:] for line in str(state.get("document_answer") or "").splitlines() if line.startswith("- ")]
-    if not lines:
+    answer, summary = str(state.get("document_answer") or ""), state.get("document_summary")
+    if summary:
+        best = items[0]["best"]
+        failed = problems(summary, [best, *(quoted - {best})], str(state.get("user_query") or ""))
+        if failed or not answer.startswith(summary):
+            return failed or ["The answer is not the summary that was checked"]
+        answer = answer.removeprefix(summary)
+    lines = [line.removeprefix("- ") for line in answer.splitlines()
+             if line and not re.match(r"\*\*The policy also says\*\*$|Source: ", line)]
+    if not lines and not summary:
         return ["The answer quotes no document"]
     return [] if set(lines) <= quoted else ["The answer contains text that is not in the documents"]
 

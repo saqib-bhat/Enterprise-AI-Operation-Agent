@@ -15,6 +15,7 @@ from app.tools import (
 )
 from app.agent.contracts import ExecutionStatus, TOOL_DEFINITIONS, ToolExecutionRecord
 from app.agent.query_spec import METRICS, QuerySpec
+from app.agent.summary import group_name
 from app.config import settings
 from app.monitoring import current, step
 from app.observability import request_id_var
@@ -48,6 +49,8 @@ def _comparison_operations(spec: Any, sql_results: Any) -> List[Dict[str, Any]]:
                     operations.append({
                         "op": "percentage_change", "args": [old[metric], new[metric]],
                         "label": ", ".join(label), "metric": metric,
+                        "before": before, "after": after,
+                        "group": ", ".join(group_name(*pair) for pair in zip(query.group_by, group)),
                     })
     return operations
 

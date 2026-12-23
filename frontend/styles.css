@@ -75,7 +75,7 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
   font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
   color: var(--side-muted); padding: 0 8px 8px;
 }
-.history ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.history ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
 .history button {
   width: 100%; text-align: left; padding: 8px 10px; border: 0; border-radius: 8px;
   background: none; cursor: pointer; font-size: 13.5px; color: var(--side-text);
@@ -372,6 +372,7 @@ select, .quantity, .reason { font: inherit; color: inherit; background: var(--su
 .chart .guide { stroke: var(--muted); stroke-width: 1; pointer-events: none; }
 .chart .axis { font-size: 12px; fill: var(--muted); font-variant-numeric: tabular-nums; }
 .chart .end { text-anchor: end; } .chart .middle { text-anchor: middle; }
+.chart .series, .key.series { fill: var(--accent); background: var(--accent); }
 .chart .ok { fill: var(--ok); } .chart .refused { fill: var(--refused); } .chart .errors { fill: var(--errors); }
 .chart .line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .chart .line.p95_ms { stroke: #e59a00; } .chart .line.median_ms { stroke: #00907f; }

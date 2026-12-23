@@ -226,6 +226,14 @@ class RequestLog(Base):
     cost_usd: Mapped[Decimal] = mapped_column(Numeric(12, 8))
 
 
+class ModelReply(Base):
+    """A reply of the language model. The key is a hash of the whole request, so no question is stored."""
+    __tablename__ = "model_replies"
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    text: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+
+
 class LoadedFile(Base):
     """The content of each CSV file when it was last loaded."""
     __tablename__ = "loaded_files"

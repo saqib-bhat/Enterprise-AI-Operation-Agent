@@ -10,7 +10,8 @@ An AI operations assistant that answers business questions from a sales, invento
 
 - Questions about figures become a typed, validated query. Code turns that into parameterised SQL, so no model ever writes SQL or a number
 - A word the agent does not understand, such as "excluding", leads to a refusal, not to an answer that ignores it
-- Policy answers quote sentences from the documents word for word, with document, section and page
+- Every answer opens with its main point. Code works out each figure, and the page shows the rows as a chart or a table
+- Policy answers name the document, section and page, and the exact sentences are always one click away
 - A second check compares every answer with the dates, names and figure in the question
 - Runs without an LLM. An optional Groq model helps to read unusual wording, under the same checks
 - Policy search with FAISS and a small embedding model on ONNX Runtime, light enough for a free 512 MB server
@@ -131,7 +132,9 @@ ENTERPRISE AI OPERATIONS AGENT/
 
 ## Configuration
 
-The agent works without a language model (`LLM_PROVIDER=mock`). With a Groq key, a model reads data questions whose wording the rules do not understand. It only fills in the fields of the typed query, and the result is checked against the question before it runs. The default model is `openai/gpt-oss-20b`. Another model must support strict JSON schema output; see [Groq's structured outputs page](https://console.groq.com/docs/structured-outputs). On 17 December 2026 a live run with this model raised the held-out score for answerable questions from 86.4% to 90.9%, with no wrong figures after two fixes. `llama-3.1-8b-instant` returned 404 on the same key. A free Groq key allows 100 requests a day; when they run out, the agent falls back to refusing unclear questions.
+The agent works without a language model (`LLM_PROVIDER=mock`). With a Groq key, a model reads data questions whose wording the rules do not understand. It only fills in the fields of the typed query, and the result is checked against the question before it runs. The default model is `openai/gpt-oss-20b`. Another model must support strict JSON schema output; see [Groq's structured outputs page](https://console.groq.com/docs/structured-outputs). On 17 December 2026 a live run with this model raised the held-out score for answerable questions from 86.4% to 90.9%, with no wrong figures after two fixes. `llama-3.1-8b-instant` returned 404 on the same key. A free Groq key allows 100 requests a day; when they run out, the agent falls back to refusing unclear questions. Replies are saved for reuse, so a repeated question does not count again. The saved row holds a hash of the request, not the question.
+
+The model also puts policy answers into plain words. Its text is shown only if it adds no number, limit, negation or option that the quoted sentences lack, and drops no negation from the best sentence. These checks catch common mistakes, not every possible one, so the answer says that a model wrote it and links the exact wording. Without a model, or when a check fails, the answer quotes the sentences.
 
 ```env
 LLM_PROVIDER=groq
@@ -296,7 +299,7 @@ The API returns the query, answer, tools used, evidence, verification result, an
 2. FAISS finds the sections closest in meaning to the question.
 3. Each sentence is scored by meaning and by the rare words it shares with the question.
 4. If the best sentence scores below a limit, the agent says that the documents do not answer the question.
-5. Otherwise the best sentences are quoted word for word. The verifier rejects any line that is not in the source.
+5. Otherwise the best sentence leads the answer and the others follow word for word, or a language model puts them into plain words. The verifier rejects any quoted line that is not in the source and any summary that fails its checks.
 
 `returns_policy`, `warehouse_safety`, `data_access_policy`, `vendor_onboarding` and `stock_transfer_sop` are sample policies written for this project. Edit them in `data/policies` and run `python scripts/build_policy_pdfs.py`, then rebuild the index.
 

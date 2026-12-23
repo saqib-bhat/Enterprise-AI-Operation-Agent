@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+import json
+
 import pytest
 
-from app.agent import evidence, response, verifier
+from app.agent import evidence, response, summary, verifier
 from app.agent.graph import run_graph
+from app.agent.query_spec import QuerySpec
 from app.config import settings
 from app.rag import retrieval
 from app.rag.chunking import chunk_text
@@ -60,12 +63,82 @@ def test_document_answer_quotes_the_source_word_for_word(monkeypatch):
                  _section([("Visitors must be escorted.", 0.3)], "warehouse_safety.pdf", 1, "Visitors", "b"))
 
     assert state["verification_result"]["ok"] is True
-    assert f"- {APPROVAL}" in state["final_answer"]
+    assert state["final_answer"].startswith(APPROVAL)
     # The sentence after the best match is kept, because it often holds an exception.
     assert f"- {RECORD}" in state["final_answer"]
     assert "Visitors" not in state["final_answer"]
     assert "Inventory policy, Purchase Approval, page 2" in state["final_answer"]
     assert state["final_response"]["Sources"] == ["inventory_policy.pdf"]
+
+
+class _Writer:
+    """A language model that returns a fixed summary."""
+
+    def __init__(self, answer, answered=True):
+        self.reply = json.dumps({"answered": answered, "answer": answer})
+
+    def generate(self, prompt, **options):
+        return {"text": self.reply}
+
+
+def _summarised(monkeypatch, answer, *sentences, **options):
+    monkeypatch.setattr(summary, "get_provider", lambda: _Writer(answer, **options))
+    return _ask(monkeypatch, "What is the purchase approval rule?", _section([(text, 0.9) for text in sentences]))
+
+
+def test_policy_answer_in_plain_words_names_its_source(monkeypatch):
+    text = "You need approval for any inventory order over $10,000.\n- Record the product and quantity."
+    state = _summarised(monkeypatch, text, APPROVAL, RECORD)
+
+    assert state["verification_result"]["ok"] is True
+    assert state["final_answer"].startswith("You need approval for any inventory order over $10,000.\n\n- Record")
+    assert "Written in plain words by a language model" in state["final_answer"]
+    # The exact wording stays available.
+    assert APPROVAL in state["evidence"][0]["excerpt"]
+
+
+@pytest.mark.parametrize("text", [
+    "You need approval for inventory orders over $1,000.",
+    "You need approval for inventory orders under $10,000.",
+    "You do not need approval for inventory orders over $10,000.",
+    "Approval is recommended for inventory orders over $10,000.",
+    "Ask your line manager to sign the yellow form before Friday lunch.",
+    "",
+])
+def test_summary_that_changes_the_rule_is_replaced_by_the_quote(monkeypatch, text):
+    state = _summarised(monkeypatch, text, APPROVAL, RECORD)
+    assert state["verification_result"]["ok"] is True
+    assert state["final_answer"].startswith(APPROVAL)
+
+
+def test_summary_must_keep_the_exception_and_the_time_limit():
+    rule = ["Finished Goods built to order cannot be returned unless they are defective."]
+    assert summary.problems("Finished Goods built to order can be returned.", rule, "")
+    assert not summary.problems("You cannot return Finished Goods built to order unless they are defective.", rule, "")
+    limit = ["Report a suspected data breach to the security team within one hour."]
+    assert summary.problems("Report a suspected data breach to the security team within two hours.", limit, "")
+
+
+ROWS = [{"month": f"2025-{number:02d}", "orders": count} for number, count in enumerate((10, 10, 10, 20, 20, 21), 1)]
+
+
+def test_trend_says_the_direction_first():
+    spec = QuerySpec.model_validate({"metrics": ["orders"], "group_by": ["month"]})
+    text = summary.headline(spec, ROWS)
+    assert text.startswith("**The number of orders has gone up.** It averaged 20 a month over the latest 3 months, "
+                           "103.33% more than in the 3 months before (10).")
+    assert "Highest: **June 2025** with 21" in text
+
+
+@pytest.mark.parametrize(("fields", "rows", "expected"), [
+    ({"group_by": ["region"]}, [("A", 3), ("B", 3), ("C", 1)],
+     "**A and B** had the most orders each, 3, and C the fewest, 1. All 3 regions together come to 7."),
+    ({"group_by": ["region"]}, [("A", 3), ("B", 3)], "Both have the same number of orders: **3**."),
+    ({"group_by": ["region"], "order": "asc", "limit": 1}, [("C", 1)], "**C** had the fewest orders: **1**."),
+])
+def test_ranking_handles_ties_and_the_lowest_first(fields, rows, expected):
+    spec = QuerySpec.model_validate({"metrics": ["orders"], **fields})
+    assert summary.headline(spec, [{"region": name, "orders": count} for name, count in rows]) == expected
 
 
 def test_repeated_sentence_is_quoted_once_with_both_sources():
@@ -85,7 +158,7 @@ def test_weak_matches_are_not_an_answer(monkeypatch):
 
 
 def test_text_that_is_not_in_the_source_is_never_shown(monkeypatch):
-    monkeypatch.setattr(response, "build_document_answer", lambda items: "- Approval is never needed.")
+    monkeypatch.setattr(response, "build_document_answer", lambda state, items: "- Approval is never needed.")
     state = _ask(monkeypatch, "What is the purchase approval rule?", _section([(APPROVAL, 0.9)]))
 
     assert state["verification_result"]["ok"] is False
@@ -97,7 +170,7 @@ def test_figures_are_kept_when_no_policy_applies(monkeypatch):
 
     assert state["selected_tools"] == ["sql", "rag"]
     assert state["verification_result"]["ok"] is True
-    assert "July 2026: $489,884.42" in state["final_answer"]
+    assert "**$489,884.42** in July 2026" in state["final_answer"]
     assert "not why it changed" in state["final_answer"]
     assert response.NO_DOCUMENT_PART in state["final_answer"]
 

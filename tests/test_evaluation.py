@@ -42,7 +42,7 @@ def test_extra_figures_and_missing_labels_do_not_pass(monkeypatch):
     rows = [{"source": "sql", "rows": [("July 2025", 1.0), ("July 2026", 2.0)]}]
     assert not _result(monkeypatch, _case(kind="data", figures=[1]), _state(evidence=rows))["passed"]
     case = _case(kind="data", figures=[1, 2], labels=["July 2025"])
-    assert not _result(monkeypatch, case, _state(evidence=rows, answer="July 2026"))["passed"]
+    assert not _result(monkeypatch, case, _state(evidence=[{**rows[0], "rows": [(1.0,), (2.0,)]}], answer="July 2026"))["passed"]
     assert _result(monkeypatch, case, _state(evidence=rows, answer="July 2025"))["passed"]
 
 

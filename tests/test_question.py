@@ -58,8 +58,7 @@ def test_unsupported_conditions_are_refused_not_dropped(text, words):
 
 def test_one_year_is_never_passed_off_as_the_answer_for_an_unnamed_year():
     answer = run_graph("What was July revenue?")["final_answer"]
-    assert "July 2025: $238,493.09" in answer
-    assert "July 2026: $232,390.95" in answer
+    assert "**$238,493.09** in July 2025 and **$232,390.95** in July 2026" in answer
 
 
 def test_values_are_bound_as_parameters_and_never_written_into_the_sql():

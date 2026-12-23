@@ -1,12 +1,19 @@
 from __future__ import annotations
 
+import hashlib
+import json
 import logging
 from typing import Any, Dict, Optional
 from abc import ABC, abstractmethod
+from datetime import datetime, timezone
 import time
+
+from sqlalchemy.dialects.postgresql import insert
 
 from app.auth.limits import consume
 from app.config import settings
+from app.database.connection import get_session
+from app.database.models import ModelReply
 from app.monitoring import current
 
 
@@ -18,6 +25,19 @@ class ProviderError(RuntimeError):
     def __init__(self, code: str, message: str) -> None:
         super().__init__(message)
         self.code = code
+
+
+def _saved_reply(key: str) -> str | None:
+    """Return the reply to exactly the same request, if it was asked before."""
+    with get_session() as session:
+        reply = session.get(ModelReply, key)
+        return reply.text if reply else None
+
+
+def _save_reply(key: str, text: str) -> None:
+    with get_session() as session, session.begin():
+        session.execute(insert(ModelReply).values(
+            key=key, text=text, created_at=datetime.now(timezone.utc)).on_conflict_do_nothing())
 
 
 class LLMProvider(ABC):
@@ -122,6 +142,11 @@ class GroqProvider(LLMProvider):
             # Only these models accept an effort level. Reasoning tokens count towards the limit above.
             payload.setdefault("reasoning_effort", "low")
 
+        key = hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
+        saved = _saved_reply(key)
+        if saved is not None:
+            return {"text": saved, "provider": "groq", "saved": True}
+
         # Execute the HTTP request. Transport-level failures (DNS, connection
         # errors, timeouts) are logged internally and surfaced as a safe,
         # generic category without exposing credentials or the response body.
@@ -178,4 +203,6 @@ class GroqProvider(LLMProvider):
             # Malformed response — do not expose raw data
             raise ProviderError("malformed_response", "Malformed response from Groq API") from None
 
+        if text:
+            _save_reply(key, text)
         return {"text": text, "provider": "groq"}

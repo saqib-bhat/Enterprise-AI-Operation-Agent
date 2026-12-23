@@ -52,18 +52,6 @@ function tile(name, value, note) {
 
 // ---------- charts ----------
 
-function svg(tag, attributes) {
-  const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
-  for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
-  return node;
-}
-
-// A round number at or above the highest value, so that the axis has clean labels.
-function ceiling(value) {
-  const size = 10 ** Math.floor(Math.log10(Math.max(value, 1)));
-  return [1, 2, 4, 5, 10].map((step) => step * size).find((top) => top >= value);
-}
-
 // Every period of the range, also the ones without questions, so that gaps in time stay visible.
 function periods(data) {
   const size = data.bucket_minutes * 60000;
@@ -71,7 +59,8 @@ function periods(data) {
   const last = Math.floor(Date.now() / size) * size;
   const list = [];
   for (let start = last - (Math.ceil((data.hours * 3600000) / size) - 1) * size; start <= last; start += size) {
-    list.push({ ok: 0, refused: 0, errors: 0, median_ms: null, p95_ms: null, ...known.get(start), start });
+    list.push({ ok: 0, refused: 0, errors: 0, median_ms: null, p95_ms: null, ...known.get(start),
+      name: periodName(start, data.bucket_minutes) });
   }
   return list;
 }
@@ -79,53 +68,6 @@ function periods(data) {
 function periodName(start, minutes) {
   const options = minutes < 1440 ? { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" } : { month: "short", day: "numeric" };
   return new Date(start).toLocaleString(undefined, options);
-}
-
-const WIDTH = 900, HEIGHT = 190, LEFT = 52, BOTTOM = 26, TOP = 10;
-
-function chart(name, points, minutes, highest, format, draw, describe) {
-  const wrap = el("div", "chart");
-  const root = svg("svg", { viewBox: `0 0 ${WIDTH} ${HEIGHT}`, role: "img", "aria-label": `${name}. The table below has the figures.` });
-  const top = ceiling(highest);
-  const slot = (WIDTH - LEFT) / points.length;
-  const x = (i) => LEFT + slot * (i + 0.5);
-  const y = (value) => HEIGHT - BOTTOM - (value / top) * (HEIGHT - BOTTOM - TOP);
-  for (const value of top < 2 ? [0, top] : [0, top / 2, top]) {
-    root.appendChild(svg("line", { x1: LEFT, x2: WIDTH, y1: y(value), y2: y(value), class: "grid" }));
-    root.appendChild(svg("text", { x: LEFT - 8, y: y(value) + 4, class: "axis end" })).textContent = format(value);
-  }
-  const every = Math.ceil(points.length / 6);
-  points.forEach((point, i) => {
-    if (i % every) return;
-    root.appendChild(svg("text", { x: x(i), y: HEIGHT - 6, class: "axis middle" })).textContent = periodName(point.start, minutes);
-  });
-  draw(root, x, y, slot);
-
-  const tip = el("div", "chart-tip");
-  tip.hidden = true;
-  const guide = root.appendChild(svg("line", { y1: TOP, y2: HEIGHT - BOTTOM, class: "guide", visibility: "hidden" }));
-  points.forEach((point, i) => {
-    const area = root.appendChild(svg("rect", { x: x(i) - slot / 2, y: 0, width: slot, height: HEIGHT - BOTTOM, fill: "transparent" }));
-    area.addEventListener("pointerenter", () => {
-      tip.replaceChildren(el("div", "kv", periodName(point.start, minutes)), ...describe(point).map(([kind, text, value]) => {
-        const row = el("div", "tip-row");
-        row.append(el("span", `key ${kind}`), el("strong", "", value), text);
-        return row;
-      }));
-      tip.hidden = false;
-      tip.style.left = `${(x(i) / WIDTH) * 100}%`;
-      tip.classList.toggle("left", i > points.length / 2);
-      guide.setAttribute("x1", x(i));
-      guide.setAttribute("x2", x(i));
-      guide.setAttribute("visibility", "visible");
-    });
-  });
-  root.addEventListener("pointerleave", () => {
-    tip.hidden = true;
-    guide.setAttribute("visibility", "hidden");
-  });
-  wrap.append(root, tip);
-  return wrap;
 }
 
 function legend(items) {
@@ -139,7 +81,7 @@ function legend(items) {
 
 function countChart(points, minutes) {
   const highest = Math.max(...points.map((p) => p.ok + p.refused + p.errors));
-  return chart("Questions over time by result", points, minutes, highest, count, (root, x, y, slot) => {
+  return chart("Questions over time by result", points, highest, count, (root, x, y, slot) => {
     const width = Math.min(24, slot - 2);
     points.forEach((point, i) => {
       let base = 0;
@@ -148,10 +90,7 @@ function countChart(points, minutes) {
         const from = y(base) - (base ? 2 : 0);
         base += point[key];
         const height = Math.max(from - y(base), 1);
-        const round = n === parts.length - 1 ? Math.min(4, height, width / 2) : 0;
-        const left = x(i) - width / 2;
-        root.appendChild(svg("path", { class: `mark ${key}`, d: `M${left} ${from}v${round - height}q0 ${-round} ${round} ${-round}`
-          + `h${width - 2 * round}q${round} 0 ${round} ${round}v${height - round}z` }));
+        root.appendChild(topRounded(`mark ${key}`, x(i) - width / 2, from, width, height, n === parts.length - 1));
       });
     });
   }, (point) => OUTCOMES.map(([key, text]) => [key, text, count(point[key])]));
@@ -159,7 +98,7 @@ function countChart(points, minutes) {
 
 function timeChart(points, minutes) {
   const highest = Math.max(...points.map((p) => p.p95_ms || 0));
-  return chart("Response time over time", points, minutes, highest, time, (root, x, y) => {
+  return chart("Response time over time", points, highest, time, (root, x, y) => {
     for (const key of ["p95_ms", "median_ms"]) {
       let path = "";
       points.forEach((point, i) => {

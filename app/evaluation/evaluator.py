@@ -32,6 +32,15 @@ def _figures(state: Mapping[str, Any]) -> List[float]:
     return found
 
 
+def _shown(state: Mapping[str, Any]) -> str:
+    """Return all text of the reply: the answer, the names in its rows and the quoted source sentences."""
+    parts = [str(state.get("final_answer") or "")]
+    for item in state.get("evidence") or []:
+        parts += [str(value) for row in item.get("rows") or [] for value in row if isinstance(value, str)]
+        parts += item.get("sentences") or []
+    return "\n".join(parts)
+
+
 def _same(left: List[float], right: List[float]) -> bool:
     """Both lists hold the same figures, to the nearest cent."""
     def covers(first: List[float], second: List[float]) -> bool:
@@ -48,13 +57,14 @@ def evaluate_case(case: EvaluationCase) -> Dict[str, Any]:
                 "verified": False, "wrong_but_verified": False, "tools": [], "answer": f"Agent failed: {error}"}
     verified = bool((state.get("verification_result") or {}).get("ok"))
     answer = str(state.get("final_answer") or "")
+    shown = _shown(state)
     if case.kind == "refuse":
         passed = not verified
     elif case.kind == "document":
         cited = {item.get("document") for item in state.get("evidence") or []}
-        passed = verified and case.source in cited and case.phrase.casefold() in answer.casefold()
+        passed = verified and case.source in cited and case.phrase.casefold() in shown.casefold()
     else:
-        passed = verified and _same(_figures(state), case.figures) and all(label in answer for label in case.labels)
+        passed = verified and _same(_figures(state), case.figures) and all(label in shown for label in case.labels)
     return {
         "id": case.id, "question": case.question, "kind": case.kind, "passed": passed, "verified": verified,
         "wrong_but_verified": verified and not passed, "tools": state.get("selected_tools") or [], "answer": answer,

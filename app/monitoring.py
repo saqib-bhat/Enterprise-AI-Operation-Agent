@@ -22,7 +22,7 @@ from sqlalchemy import delete, insert
 from app.auth.limits import consume
 from app.config import settings
 from app.database.connection import get_session
-from app.database.models import RequestLog
+from app.database.models import ModelReply, RequestLog
 
 logger = logging.getLogger(__name__)
 
@@ -145,6 +145,8 @@ def _run(stop: Event) -> None:
                 with get_session() as session, session.begin():
                     session.execute(delete(RequestLog).where(
                         RequestLog.at < datetime.now(timezone.utc) - timedelta(days=KEEP_DAYS)))
+                    session.execute(delete(ModelReply).where(
+                        ModelReply.created_at < datetime.now(timezone.utc) - timedelta(days=KEEP_DAYS)))
         except Exception as error:
             logger.error("request_log_failed category=%s waiting=%d", type(error).__name__, len(_waiting))
             stop.wait(10)

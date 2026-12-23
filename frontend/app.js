@@ -46,7 +46,7 @@ function renderMarkdown(text) {
     } else if (lines.length === 1 && /^\*\*[^*]+\*\*$/.test(lines[0])) {
       root.appendChild(el("p", "heading", lines[0].slice(2, -2)));
     } else {
-      const p = el("p", lines[0].startsWith("Measured:") ? "note" : "");
+      const p = el("p", /^(Measured|Source): /.test(lines[0]) ? "note" : "");
       p.innerHTML = lines.map(inline).join("<br>");
       root.appendChild(p);
     }
@@ -56,29 +56,85 @@ function renderMarkdown(text) {
 
 // ---------- data view (chart and table) ----------
 
-function buildBars(columns, rows) {
-  const valueIndex = columns.findLastIndex((_, i) => rows.every((row) => typeof row[i] === "number"));
-  if (valueIndex < 0 || columns.length < 2) return null;
-  const labelIndexes = columns.map((_, i) => i).filter((i) => i !== valueIndex);
-  const shown = rows.slice(0, 15);
-  const max = Math.max(...shown.map((row) => Math.abs(row[valueIndex]))) || 1;
+// Figures that explain the main one. They are shown beside it, never as part of a name.
+const SIDE_FIGURES = {
+  share_percent: (value) => `${value.toFixed(2)}% of total`,
+  percent_change: (value) => `${value > 0 ? "+" : ""}${value.toFixed(2)}%`,
+};
+const TIME_COLUMNS = ["month", "quarter", "year"];
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
+// 2025-08 becomes "Aug 2025" and 2025-Q3 becomes "Q3 2025".
+function groupName(value) {
+  const month = /^(\d{4})-(\d\d)$/.exec(value);
+  if (month) return `${MONTHS[month[2] - 1]} ${month[1]}`;
+  const quarter = /^(\d{4})-(Q\d)$/.exec(value);
+  return quarter ? `${quarter[2]} ${quarter[1]}` : formatValue(value);
+}
+
+const figure = (value, column) => (isMoney(column) ? "$" : "") + formatValue(value, column);
+
+function short(value, column) {
+  const text = value.toLocaleString("en-US", { notation: "compact", maximumFractionDigits: 1 });
+  return isMoney(column) ? `$${text}` : text;
+}
+
+// One figure over time. The columns start at zero, so their heights can be compared.
+function buildColumns(rows, value, column, side) {
+  const highest = Math.max(...rows.map((row) => row[value]));
+  const points = rows.map((row) => ({ name: groupName(row[0]), row }));
+  return chart(`${label(column)} over time`, points, highest, (number) => short(number, column), (root, x, y, slot) => {
+    const width = Math.min(24, slot - 2);
+    points.forEach(({ row }, i) => {
+      root.appendChild(topRounded("mark series", x(i) - width / 2, y(0), width, y(0) - y(row[value])));
+    });
+  }, ({ row }) => {
+    const lines = [["series", label(column), figure(row[value], column)]];
+    if (side >= 0 && row[side] !== null) lines.push(["none", "on the one before", SIDE_FIGURES.percent_change(row[side])]);
+    return lines;
+  });
+}
+
+function buildBars(columns, rows, value, names, side) {
+  const max = Math.max(...rows.map((row) => Math.abs(row[value]))) || 1;
   const box = el("div");
   const bars = box.appendChild(el("div", "bars"));
+  const shown = rows.slice(0, 15);
   for (const row of shown) {
-    const value = row[valueIndex];
     const line = bars.appendChild(el("div", "bar-row"));
-    const name = labelIndexes.map((i) => formatValue(row[i], columns[i])).join(" · ");
-    const nameNode = line.appendChild(el("span", "bar-label", name));
-    nameNode.title = name;
-    const fill = line.appendChild(el("div", "bar-track")).appendChild(el("div", "bar-fill" + (value < 0 ? " neg" : "")));
-    fill.style.width = `${(Math.abs(value) / max) * 100}%`;
-    line.appendChild(el("span", "bar-value", formatValue(value, columns[valueIndex])));
+    const name = names.map((i) => groupName(row[i])).join(", ");
+    line.appendChild(el("span", "bar-label", name)).title = name;
+    const fill = line.appendChild(el("div", "bar-track")).appendChild(el("div", "bar-fill" + (row[value] < 0 ? " neg" : "")));
+    fill.style.width = `${(Math.abs(row[value]) / max) * 100}%`;
+    const extra = side >= 0 && row[side] !== null ? ` (${SIDE_FIGURES[columns[side]](row[side])})` : "";
+    line.appendChild(el("span", "bar-value", figure(row[value], columns[value]) + extra));
   }
   if (rows.length > shown.length) {
-    box.appendChild(el("p", "data-note", `Showing the first ${shown.length} of ${rows.length} rows. The table has all of them.`));
+    box.appendChild(el("p", "data-note", `Showing ${shown.length} of ${rows.length}. The table has all of them.`));
   }
-  return { node: box, title: label(columns[valueIndex]) };
+  return box;
+}
+
+// Choose the picture for a result, or none if a table says it better.
+function buildChart(columns, rows) {
+  const numeric = columns.map((_, i) => rows.every((row) => typeof row[i] === "number"));
+  const side = columns.findIndex((name) => name in SIDE_FIGURES);
+  const others = columns.map((_, i) => i).filter((i) => i !== side);
+  const values = others.filter((i) => numeric[i]);
+  // "Europe, 2025" next to "Europe, 2026" is easier to compare than all of 2025 first.
+  const period = columns.indexOf("period");
+  const names = [...others.filter((i) => !numeric[i] && i !== period), ...(period < 0 ? [] : [period])];
+  if (values.length !== 1 || !names.length) return null;
+  const [value] = values;
+  const title = `${label(columns[value])} by ${names.map((i) => columns[i].replace(/_/g, " ")).join(" and ")}`;
+  const overTime = names.length === 1 && TIME_COLUMNS.includes(columns[names[0]]);
+  if (overTime && rows.length > 5 && rows.every((row) => row[value] >= 0)) {
+    return { title, node: buildColumns(rows, value, columns[value], side) };
+  }
+  // Periods keep their order. Everything else is easier to compare from high to low.
+  const list = overTime ? rows : [...rows].sort((a, b) => (period < 0 ? b[value] - a[value]
+    : names.length > 1 ? String(a[names[0]]).localeCompare(String(b[names[0]])) : 0));
+  return { title, node: buildBars(columns, list, value, names, side) };
 }
 
 function renderData(item) {
@@ -87,8 +143,9 @@ function renderData(item) {
   const head = section.appendChild(el("div", "data-head"));
   const titleNode = head.appendChild(el("span", "data-title"));
   const table = buildTable(columns, rows);
-  const bars = item.view === "table" ? null : buildBars(columns, rows);
-  titleNode.textContent = `${item.summary || "Result"} · ${rows.length.toLocaleString("en-US")} row${rows.length === 1 ? "" : "s"}`;
+  const bars = item.view === "table" ? null : buildChart(columns, rows);
+  titleNode.textContent = bars ? bars.title
+    : `${item.summary || "Result"} · ${rows.length.toLocaleString("en-US")} row${rows.length === 1 ? "" : "s"}`;
 
   if (!bars) {
     section.appendChild(table);

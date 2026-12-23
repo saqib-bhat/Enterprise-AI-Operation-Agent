@@ -326,3 +326,15 @@ def test_groq_provider_classify_error_helper():
     assert "404" in classify(404)
     assert "500" in classify(500)
     assert "status" in classify(400).lower()
+
+
+def test_a_repeated_request_uses_the_saved_reply():
+    reply = MagicMock(status_code=200)
+    reply.json.return_value = {"choices": [{"message": {"content": "saved text"}}]}
+    post = MagicMock(return_value=reply)
+    with patch.dict("sys.modules", {"requests": MagicMock(post=post)}):
+        provider = GroqProvider(api_key="key", model="test-model")
+        texts = [provider.generate("Ask this twice")["text"] for _ in range(2)]
+        provider.generate("Ask this once")
+    assert texts == ["saved text", "saved text"]
+    assert post.call_count == 2

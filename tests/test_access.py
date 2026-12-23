@@ -200,7 +200,7 @@ def test_model_calls_stop_at_the_daily_limit_and_retries_count(visitor, monkeypa
 
 
 def test_the_question_role_cannot_read_users_or_sessions():
-    for table in ("users", "user_sessions", "usage_counters", "request_log"):
+    for table in ("users", "user_sessions", "usage_counters", "request_log", "model_replies"):
         with pytest.raises(ProgrammingError, match="permission denied"), get_readonly_engine().connect() as connection:
             connection.execute(text(f"SELECT * FROM {table}"))
 

@@ -112,7 +112,7 @@ def test_a_model_failure_is_visible_while_the_user_gets_a_refusal(sign_in, monke
     monkeypatch.setattr(factory, "_provider_instance", GroqProvider(api_key="test-key-not-real", max_retries=0))
     monkeypatch.setattr(settings, "model_calls_per_day", 0)
     monkeypatch.setattr("app.rag.retrieval.retrieve", lambda query: {"success": True, "results": []})
-    ask(sign_in("viewer"), f"What was {SECRET} revenue?")
+    ask(sign_in("viewer"), f"What was {SECRET} inventory cost?")
     (row,) = rows()
     assert (row["outcome"], row["error_type"], row["error_step"]) == ("refused", "ProviderError daily_limit", "model")
 

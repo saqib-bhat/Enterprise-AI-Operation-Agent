@@ -41,6 +41,7 @@ def _document_evidence(result: Dict[str, Any]) -> List[Dict[str, Any]]:
             entry = {
                 "source": "rag", "document": item["source"], "page": item["page"], "section": item.get("section"),
                 "chunk_id": item["chunk_id"], "score": item["score"], "sentences": [],
+                "best": text,
             }
             evidence.append(entry)
         entry["sentences"].append(text)

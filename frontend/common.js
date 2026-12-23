@@ -21,11 +21,13 @@ function label(name) {
   return String(name).replace(/_/g, " ").trim().replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
+const isMoney = (column) => MONEY_WORDS.some((word) => String(column).toLowerCase().includes(word));
+
 function formatValue(value, column = "") {
   if (value === null || value === undefined) return "—";
   if (typeof value === "boolean") return value ? "Yes" : "No";
   if (typeof value === "number") {
-    const money = MONEY_WORDS.some((word) => String(column).toLowerCase().includes(word));
+    const money = isMoney(column);
     const digits = money || !Number.isInteger(value) ? 2 : 0;
     return value.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
   }
@@ -56,6 +58,75 @@ function buildTable(columns, rows) {
     const tr = body.appendChild(el("tr"));
     columns.forEach((column, i) => tr.appendChild(el("td", numeric[i] ? "n" : "", formatValue(row[i], column))));
   }
+  return wrap;
+}
+
+// ---------- charts ----------
+
+function svg(tag, attributes) {
+  const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
+  return node;
+}
+
+// A round number at or above the highest value, so that the axis has clean labels.
+function ceiling(value) {
+  const size = 10 ** Math.floor(Math.log10(Math.max(value, 1)));
+  return [1, 2, 4, 5, 10].map((step) => step * size).find((top) => top >= value);
+}
+
+// A column that stands on `from`, with its upper corners rounded.
+function topRounded(className, left, from, width, height, rounded = true) {
+  const round = rounded ? Math.min(4, height, width / 2) : 0;
+  return svg("path", { class: className, d: `M${left} ${from}v${round - height}q0 ${-round} ${round} ${-round}`
+    + `h${width - 2 * round}q${round} 0 ${round} ${round}v${height - round}z` });
+}
+
+const WIDTH = 900, HEIGHT = 190, LEFT = 52, BOTTOM = 26, TOP = 10;
+
+// Each point needs a name. `describe` returns the lines of the box that appears over a point.
+function chart(name, points, highest, format, draw, describe) {
+  const wrap = el("div", "chart");
+  const root = svg("svg", { viewBox: `0 0 ${WIDTH} ${HEIGHT}`, role: "img", "aria-label": `${name}. The table below has the figures.` });
+  const top = ceiling(highest);
+  const slot = (WIDTH - LEFT) / points.length;
+  const x = (i) => LEFT + slot * (i + 0.5);
+  const y = (value) => HEIGHT - BOTTOM - (value / top) * (HEIGHT - BOTTOM - TOP);
+  for (const value of top < 2 ? [0, top] : [0, top / 2, top]) {
+    root.appendChild(svg("line", { x1: LEFT, x2: WIDTH, y1: y(value), y2: y(value), class: "grid" }));
+    root.appendChild(svg("text", { x: LEFT - 8, y: y(value) + 4, class: "axis end" })).textContent = format(value);
+  }
+  const every = Math.ceil(points.length / 6);
+  points.forEach((point, i) => {
+    if (i % every) return;
+    root.appendChild(svg("text", { x: x(i), y: HEIGHT - 6, class: "axis middle" })).textContent = point.name;
+  });
+  draw(root, x, y, slot);
+
+  const tip = el("div", "chart-tip");
+  tip.hidden = true;
+  const guide = root.appendChild(svg("line", { y1: TOP, y2: HEIGHT - BOTTOM, class: "guide", visibility: "hidden" }));
+  points.forEach((point, i) => {
+    const area = root.appendChild(svg("rect", { x: x(i) - slot / 2, y: 0, width: slot, height: HEIGHT - BOTTOM, fill: "transparent" }));
+    area.addEventListener("pointerenter", () => {
+      tip.replaceChildren(el("div", "kv", point.name), ...describe(point).map(([kind, text, value]) => {
+        const row = el("div", "tip-row");
+        row.append(el("span", `key ${kind}`), el("strong", "", value), text);
+        return row;
+      }));
+      tip.hidden = false;
+      tip.style.left = `${(x(i) / WIDTH) * 100}%`;
+      tip.classList.toggle("left", i > points.length / 2);
+      guide.setAttribute("x1", x(i));
+      guide.setAttribute("x2", x(i));
+      guide.setAttribute("visibility", "visible");
+    });
+  });
+  root.addEventListener("pointerleave", () => {
+    tip.hidden = true;
+    guide.setAttribute("visibility", "hidden");
+  });
+  wrap.append(root, tip);
   return wrap;
 }
 
