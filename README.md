@@ -364,7 +364,7 @@ Stock levels, reorder points and vendor quotes are sample data made by `scripts/
 | Route | Who | What it does |
 |---|---|---|
 | `POST /orders/drafts` | requester, admin | Drafts orders for one `warehouse` or for all |
-| `GET /orders`, `GET /orders/{id}` | requester (own), approver, admin | Lists orders, or shows one with its history |
+| `GET /orders`, `GET /orders/{id}` | requester (own), approver, admin | Lists orders, or shows one with its history. `?status=decided` lists who approved or rejected what |
 | `PATCH /orders/{id}` | the person who requested it | Changes quantities before the decision |
 | `POST /orders/{id}/decision` | approver, admin | Approves or rejects the version that was read |
 | `POST /orders/{id}/retry` | approver, admin | Sends a failed order again |
@@ -493,7 +493,7 @@ Unsupported forecasting questions are refused because the agent does not contain
 
 - Render deploys a commit on `main` only after CI has passed.
 - The container updates the tables before the server starts. If that fails, Render keeps the previous version running.
-- `DEMO_RESET=true` clears all orders and restores the sample stock after midnight UTC. Never set it on a system with real orders.
+- `DEMO_RESET=true` deletes the orders of demo visitors and restores the sample stock after midnight UTC. Orders that a real user requested or decided stay.
 - Use Supabase's session pooler address (port 5432) for both database settings, because Render has no IPv6. The user names are `postgres.<project>` and `ops_reader.<project>`.
 - `.github/workflows/uptime.yml` holds the address of the demo for the uptime check. Change it if the demo moves.
 

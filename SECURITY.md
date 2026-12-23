@@ -107,7 +107,8 @@ because an error text can repeat what a person typed. Only admins can read the
 figures, and rows are deleted after 30 days. `/ready` is public and names only
 which part is down.
 
-`DEMO_RESET` lets the app itself clear the orders and their audit log every night.
+`DEMO_RESET` lets the app itself delete the orders of demo visitors and their audit log
+every night. Orders that a real user requested or decided stay.
 It is meant for a public demo and is off by default.
 
 ## Operational safeguards

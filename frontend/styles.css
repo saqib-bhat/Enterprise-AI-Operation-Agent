@@ -324,6 +324,7 @@ select, .quantity, .reason { font: inherit; color: inherit; background: var(--su
 .order:last-child { border-bottom: 1px solid var(--line); }
 .order > summary { padding: 16px 20px; font-size: 15px; font-weight: 400; }
 .order-title { flex: 1; min-width: 0; }
+.order-decision { display: block; margin-top: 2px; font-size: 13px; color: var(--muted); }
 .order-total { font-weight: 600; font-variant-numeric: tabular-nums; min-width: 96px; text-align: right; }
 .order-body { padding: 0 20px 20px; display: grid; gap: 14px; }
 .order-body > * { min-width: 0; }

@@ -53,8 +53,8 @@ def draft_orders(request: DraftRequest, user: Requester):
 
 
 @router.get("")
-def list_orders(user: Reader, status: Status | None = None):
-    """Approvers and admins see every order, requesters only their own."""
+def list_orders(user: Reader, status: Status | Literal["decided"] | None = None):
+    """Approvers and admins see every order, requesters only their own. "decided" gives the latest decision first."""
     return {"items": store.list_orders(status, user.username if user.role == "requester" else None)}
 
 

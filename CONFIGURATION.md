@@ -27,7 +27,7 @@ file. Do not commit `.env`; `.env.example` contains safe defaults/placeholders.
 | `MODEL_CALLS_PER_DAY` | `90` | Groq requests per UTC day for the whole app, retries included; `0` turns the model off |
 | `MODEL_INPUT_PRICE` | `0.17` | US dollars per million input tokens, for the cost estimate only |
 | `MODEL_OUTPUT_PRICE` | `0.36` | US dollars per million output tokens, for the cost estimate only |
-| `DEMO_RESET` | `false` | Deletes **all** purchase orders and restores the sample stock once a day after midnight UTC; for a public demo only |
+| `DEMO_RESET` | `false` | Deletes the purchase orders of demo visitors and restores the sample stock once a day after midnight UTC; for a public demo only |
 | `LOW_STOCK_CHECK_HOURS` | `0` | Hours between automatic low stock checks, 0–720; `0` means only when someone asks |
 | `PURCHASING_URL` | `http://127.0.0.1:8000/sandbox` | Where approved orders are sent; change the port here if the app runs on another one |
 | `PURCHASING_API_KEY` | random at start | Key for the purchasing service, at least 16 characters; set it when several server processes run |

@@ -22,6 +22,12 @@ const EVENTS = {
   retried: "asked to send it again",
 };
 
+const EMPTY = {
+  pending: "No orders are waiting for approval.",
+  decided: "Nobody has approved or rejected an order yet.",
+  "": "There are no orders yet.",
+};
+
 let user = null;
 let filter = "pending";
 let refresh = 0;
@@ -148,6 +154,8 @@ function actions(order, inputs) {
   return box;
 }
 
+const verdict = (order) => (order.status === "rejected" ? "Rejected" : "Approved");
+
 function renderOrder(order, open) {
   const card = el("details", "order answer");
   card.id = `order-${order.id}`;
@@ -156,12 +164,15 @@ function renderOrder(order, open) {
   const head = card.appendChild(el("summary"));
   const title = head.appendChild(el("span", "order-title"));
   title.append(el("strong", "", `Order ${order.id}`), ` ${order.warehouse} · ${order.vendor.name}`);
+  if (order.decided_by) {
+    title.appendChild(el("span", "order-decision", `${verdict(order)} by ${order.decided_by}, ${when(order.decided_at)}`));
+  }
   head.append(chip(...STATUS[order.status]), el("span", "order-total", money(order.total)));
 
   const facts = [`Requested by ${person(order.requested_by)}, ${when(order.created_at)}`,
     `Payment terms: ${order.vendor.payment_terms}`];
   if (order.decided_by) {
-    facts.push(`${order.status === "rejected" ? "Rejected" : "Approved"} by ${order.decided_by}, ${when(order.decided_at)}: ${order.decision_reason}`);
+    facts.push(`${verdict(order)} by ${order.decided_by}, ${when(order.decided_at)}: ${order.decision_reason}`);
   }
   if (order.order_number) facts.push(`Order number ${order.order_number}`);
   if (order.note) facts.push(`${order.note}.`);
@@ -188,7 +199,7 @@ async function load(keepOpen) {
   if (keepOpen) openCards.add(`order-${keepOpen}`);
   $("orders").replaceChildren(...orders.map((order) => renderOrder(order, openCards.has(`order-${order.id}`))));
   if (!orders.length) {
-    $("orders").appendChild(el("p", "orders-empty", filter ? "No orders are waiting for approval." : "There are no orders yet."));
+    $("orders").appendChild(el("p", "orders-empty", EMPTY[filter]));
   }
   if (orders.some((order) => order.status === "approved")) watchSending();
 }

@@ -219,7 +219,10 @@ def list_orders(status: str | None = None, requested_by: str | None = None) -> l
     query = (select(PurchaseOrder).order_by(PurchaseOrder.id.desc()).limit(200)
              .options(selectinload(PurchaseOrder.lines).selectinload(OrderLine.product),
                       selectinload(PurchaseOrder.vendor)))
-    if status:
+    if status == "decided":
+        query = query.where(PurchaseOrder.decided_by.is_not(None)).order_by(None).order_by(
+            PurchaseOrder.decided_at.desc(), PurchaseOrder.id.desc())
+    elif status:
         query = query.where(PurchaseOrder.status == status)
     if requested_by:
         query = query.where(PurchaseOrder.requested_by == requested_by)

@@ -298,6 +298,17 @@ def test_a_requester_sees_only_their_own_orders(sign_in, requester, approver):
 
 # ---------- sending ----------
 
+def test_the_history_shows_who_decided_what_with_the_latest_first(sign_in, requester, approver):
+    first, second, *waiting = draft(requester)
+    assert waiting
+    assert decide(approver, second, {"decision": "rejected", "reason": "Too early"}).status_code == 200
+    assert decide(sign_in("approver", "aqib"), pick(draft(requester, "WH-A") + waiting + [first], "Wiring Bundle")).status_code == 200
+    items = requester.get("/orders?status=decided").json()["items"]
+    assert [(item["decided_by"], item["decision_reason"]) for item in items] == [
+        ("aqib", APPROVE["reason"]), ("test-approver", "Too early")]
+    assert all(item["decided_at"] for item in items)
+
+
 def test_an_approved_order_is_created_once_with_a_full_history(requester, approver):
     order = approved(requester, approver)
     send_all()
