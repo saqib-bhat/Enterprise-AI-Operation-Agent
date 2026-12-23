@@ -112,7 +112,7 @@ def events(order_id: int) -> list[str]:
 # ---------- drafting ----------
 
 def test_a_draft_brings_every_low_product_to_its_maximum(requester):
-    low = {(p.product_id, p.warehouse): p for p in store.low_stock("WH-B")}
+    low = {(p.product_id, p.warehouse): p for p in store.low_stock("anyone", "WH-B")}
     assert len(low) >= 5
     orders = draft(requester)
     lines = [line for order in orders for line in order["lines"]]
@@ -243,7 +243,7 @@ def test_edits_stay_within_the_limits(requester, sign_in):
     assert edit(requester, {line["product_id"]: 0 for line in order["lines"]}) == 422
     assert edit(requester, {"P014": 5}, version=9) == 409
     assert edit(sign_in("admin"), {"P014": 5}) == 403
-    assert store.get_order(order["id"])["version"] == 1
+    assert store.get_order(order["id"], "anyone")["version"] == 1
 
 
 def test_approving_twice_gives_one_order(requester, approver, sign_in):
@@ -309,6 +309,32 @@ def test_the_history_shows_who_decided_what_with_the_latest_first(sign_in, reque
     assert all(item["decided_at"] for item in items)
 
 
+def test_demo_visitors_and_real_users_never_meet(sign_in, requester, approver):
+    real = {"requester": requester, "approver": approver, "admin": sign_in("admin")}
+    demo = {role: sign_in(role, f"demo-test-{role}") for role in ("requester", "approver")}
+    # Both sides find the same stock low, because an order of one side does not count for the other.
+    own, theirs = draft(requester), draft(demo["requester"])
+    assert [line["quantity"] for order in own for line in order["lines"]] == [
+        line["quantity"] for order in theirs for line in order["lines"]]
+
+    for clients, mine, other in ((real, own, theirs), (demo, theirs, own)):
+        for role, client in clients.items():
+            listed = {order["id"] for order in client.get("/orders").json()["items"]}
+            assert listed == {order["id"] for order in mine}
+            assert client.get(f"/orders/{other[0]['id']}").status_code == 404
+        assert decide(clients["approver"], other[0]).status_code == 404
+        change = {"version": 1, "quantities": {other[0]["lines"][0]["product_id"]: 1}}
+        assert clients["requester"].patch(f"/orders/{other[0]['id']}", json=change).status_code == 404
+        assert clients["approver"].post(f"/orders/{other[0]['id']}/retry").status_code == 404
+
+    # The stock check before sending counts one side only, or the second order would be cancelled.
+    first, second = pick(own, "Wiring Bundle"), pick(theirs, "Wiring Bundle")
+    assert decide(approver, first).status_code == decide(demo["approver"], second).status_code == 200
+    send_all()
+    assert store.get_order(first["id"], "anyone")["status"] == "created"
+    assert store.get_order(second["id"], "demo-test-approver")["status"] == "created"
+
+
 def test_an_approved_order_is_created_once_with_a_full_history(requester, approver):
     order = approved(requester, approver)
     send_all()
@@ -330,11 +356,11 @@ def test_a_lost_answer_and_a_retry_give_one_order(requester, approver, service):
     service.append("lost answer")
     order = approved(requester, approver)
     assert worker.send_next()
-    waiting = store.get_order(order["id"])
+    waiting = store.get_order(order["id"], "anyone")
     assert waiting["status"] == "approved" and "did not answer in time" in waiting["note"]
     assert worker.send_next() is False  # it waits before the next attempt
     send_all()
-    done = store.get_order(order["id"])
+    done = store.get_order(order["id"], "anyone")
     assert done["status"] == "created" and done["note"] is None
     assert events(order["id"]) == ["drafted", "approved", "sent", "attempt_failed", "sent", "created"]
     assert len(sandbox_orders()) == 1
@@ -347,7 +373,7 @@ def test_a_lost_answer_is_settled_even_if_the_stock_changed_meanwhile(requester,
     run("UPDATE stock SET on_hand = 190 WHERE product_id = 'P014'")
     send_all()
     # The vendor has the order already, so calling it cancelled would be wrong.
-    assert store.get_order(order["id"])["status"] == "created"
+    assert store.get_order(order["id"], "anyone")["status"] == "created"
 
 
 def test_a_crash_after_sending_gives_one_order(requester, approver, monkeypatch):
@@ -358,7 +384,7 @@ def test_a_crash_after_sending_gives_one_order(requester, approver, monkeypatch)
             worker.send_next()
     assert worker.send_next() is False  # the claim holds for a minute
     send_all()
-    assert store.get_order(order["id"])["status"] == "created"
+    assert store.get_order(order["id"], "anyone")["status"] == "created"
     assert len(sandbox_orders()) == 1
 
 
@@ -374,14 +400,14 @@ def test_an_order_fails_after_five_attempts_and_can_be_sent_again(requester, app
     service.extend(["unreachable", 500, 503, 429, "lost answer"])
     order = approved(requester, approver)
     send_all()
-    assert store.get_order(order["id"])["status"] == "failed"
+    assert store.get_order(order["id"], "anyone")["status"] == "failed"
     # It may have reached the vendor, so the stock still counts as on order.
     assert draft(requester) == []
     assert requester.post(f"/orders/{order['id']}/retry").status_code == 403
     assert approver.post(f"/orders/{order['id']}/retry").json()["status"] == "approved"
     assert approver.post(f"/orders/{order['id']}/retry").status_code == 409
     send_all()
-    assert store.get_order(order["id"])["status"] == "created"
+    assert store.get_order(order["id"], "anyone")["status"] == "created"
     assert len(sandbox_orders()) == 1
 
 
@@ -389,7 +415,7 @@ def test_a_refused_order_is_not_repeated(requester, approver, service):
     service.append(422)
     order = approved(requester, approver)
     send_all()
-    failed = store.get_order(order["id"])
+    failed = store.get_order(order["id"], "anyone")
     assert failed["status"] == "failed" and "422" in failed["note"]
     assert events(order["id"]).count("sent") == 1
 
@@ -404,7 +430,7 @@ def test_an_order_that_no_longer_fits_is_cancelled(requester, approver, change, 
     order = approved(requester, approver)
     run(change)
     send_all()
-    cancelled = store.get_order(order["id"])
+    cancelled = store.get_order(order["id"], "anyone")
     assert cancelled["status"] == "cancelled" and reason in cancelled["note"]
     assert sandbox_orders() == []
 
@@ -440,10 +466,10 @@ def test_the_sandbox_checks_the_key_the_total_and_reused_keys():
 def test_the_schedule_drafts_once_per_period_and_respects_a_rejection(visitor, approver, monkeypatch):
     visitor()
     worker.check_stock_if_due()
-    assert store.list_orders() == []  # off by default
+    assert store.list_orders("anyone") == []  # off by default
     monkeypatch.setattr(settings, "low_stock_check_hours", 24)
     worker.check_stock_if_due()
-    orders = store.list_orders()
+    orders = store.list_orders("anyone")
     assert orders and {order["requested_by"] for order in orders} == {store.SCHEDULE}
     assert decide(approver, orders[0], REJECT).status_code == 200
     assert store.draft_low_stock(store.SCHEDULE)["orders"] == []
@@ -460,7 +486,7 @@ def ask(client, question):
 
 def test_chat_drafts_orders_for_a_requester(requester):
     reply = ask(requester, "Reorder anything low in WH-B")
-    orders = store.list_orders(requested_by="test-requester")
+    orders = store.list_orders("test-requester", own_only=True)
     assert sorted(reply["order_ids"]) == sorted(order["id"] for order in orders) != []
     for order in orders:
         assert f"**Order {order['id']}**" in reply["answer"] and f"${order['total']:,.2f}" in reply["answer"]
@@ -471,11 +497,11 @@ def test_chat_drafts_orders_for_a_requester(requester):
 
 def test_chat_shows_low_stock_to_everyone_but_drafts_only_for_requesters(sign_in):
     viewer = sign_in("viewer")
-    low = len(store.low_stock("WH-B"))
+    low = len(store.low_stock("anyone", "WH-B"))
     assert f"{low} products at or below" in ask(viewer, "What is low in WH-B?")["answer"]
     reply = ask(viewer, "Reorder anything low in WH-B")
     assert "Your role cannot request orders" in reply["answer"] and reply["order_ids"] == []
-    assert store.list_orders() == []
+    assert store.list_orders("anyone") == []
     unknown = ask(viewer, "What is low in WH-Z?")
     assert "no warehouse WH-Z" in unknown["answer"] and unknown["verification"]["ok"] is False
 

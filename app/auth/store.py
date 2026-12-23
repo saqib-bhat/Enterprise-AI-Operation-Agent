@@ -20,7 +20,8 @@ SESSION_HOURS = 12
 # There is no demo admin, because anyone who can open the page can use a demo account.
 DEMO_ROLES = ("viewer", "requester", "approver")
 ROLES = (*DEMO_ROLES, "admin")
-# Names that start with demo- belong to the shared demo accounts.
+# Names that start with this belong to the shared demo accounts.
+DEMO_PREFIX = "demo-"
 USERNAME = r"^(?!demo-)[a-z0-9._-]{3,50}\Z"
 SHORTEST_PASSWORD, LONGEST_PASSWORD = 12, 200
 
@@ -147,7 +148,7 @@ def log_in(username: str, password: str) -> str | None:
 
 def log_in_demo(role: str) -> str:
     """Open a session for the shared demo account of a role. It has no password."""
-    name = f"demo-{role}"
+    name = f"{DEMO_PREFIX}{role}"
     with get_session() as session, session.begin():
         session.execute(
             insert(User)

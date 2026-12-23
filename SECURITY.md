@@ -61,6 +61,9 @@ when a new route is missing from its table.
   when the user's role, PIN or password changes or the user is blocked.
 - Changes sent by another website are refused, based on the `Sec-Fetch-Site` and
   `Origin` headers.
+- Demo visitors and real users have separate orders. Neither side can see, decide
+  or change an order of the other, and each counts only its own orders as stock
+  that is on its way.
 - Only an admin can create users. The first one comes from
   `scripts/manage_user.py`, the others from the Users page. There is no sign-up.
 - Demo accounts are shared, have no password and cannot be admin. They are off by
@@ -108,7 +111,7 @@ figures, and rows are deleted after 30 days. `/ready` is public and names only
 which part is down.
 
 `DEMO_RESET` lets the app itself delete the orders of demo visitors and their audit log
-every night. Orders that a real user requested or decided stay.
+every night. Orders of real users stay.
 It is meant for a public demo and is off by default.
 
 ## Operational safeguards

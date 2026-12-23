@@ -39,7 +39,7 @@ class Job:
 
 def _problem(session, order: PurchaseOrder) -> str | None:
     """Say why an approved order no longer fits. Stock may have arrived while it waited."""
-    stock = {item.product_id: item for item in positions(session, order.warehouse, without_order=order.id)}
+    stock = {item.product_id: item for item in positions(session, order.requested_by, order.warehouse, without_order=order.id)}
     for line in order.lines:
         item = stock[line.product_id]
         if not item.low:

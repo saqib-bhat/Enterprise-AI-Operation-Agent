@@ -90,7 +90,7 @@ def answer(request: StockRequest, user: CurrentUser) -> dict[str, Any]:
     if request.place and request.place not in known:
         text, ok = f"There is no warehouse {request.place}. The warehouses are {', '.join(known)}.", False
     else:
-        low = store.low_stock(request.place)
+        low = store.low_stock(user.username, request.place)
         evidence = [_table(low)] if low else []
         if request.reorder and user.role in REQUESTERS:
             result = store.draft_low_stock(user.username, request.place)

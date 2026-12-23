@@ -178,44 +178,36 @@ def test_ready_names_the_part_that_is_down(visitor, monkeypatch):
 # ---------- demo reset ----------
 
 def test_demo_reset_clears_orders_restores_stock_and_keeps_the_audit_log_closed(sign_in, monkeypatch):
-    client = sign_in("requester", "demo-requester")
+    client = sign_in("requester", "demo-test-requester")
     assert client.post("/orders/drafts", json={"warehouse": "WH-A"}).json()["orders"]
+    demo_orders = "SELECT count(*) AS n FROM purchase_orders WHERE requested_by LIKE 'demo-%'"
     first = rows("SELECT product_id, warehouse, on_hand FROM stock ORDER BY 1, 2")
     with get_engine().begin() as connection:
         connection.execute(text("UPDATE stock SET on_hand = on_hand + 7"))
 
     monkeypatch.setattr(settings, "demo_reset", False)
     reset.reset_demo_if_due()
-    assert rows("SELECT count(*) AS n FROM purchase_orders") != [{"n": 0}]
+    assert rows(demo_orders) != [{"n": 0}]
 
     monkeypatch.setattr(settings, "demo_reset", True)
     reset.reset_demo_if_due()
-    assert rows("SELECT count(*) AS n FROM purchase_orders") == rows("SELECT count(*) AS n FROM order_events") == [{"n": 0}]
+    assert rows(demo_orders) == [{"n": 0}]
     assert rows("SELECT product_id, warehouse, on_hand FROM stock ORDER BY 1, 2") == first
     assert rows("SELECT tgenabled FROM pg_trigger WHERE tgname = 'order_events_append_only'") == [{"tgenabled": "O"}]
 
     # Once a day only.
     assert client.post("/orders/drafts", json={"warehouse": "WH-A"}).json()["orders"]
     reset.reset_demo_if_due()
-    assert rows("SELECT count(*) AS n FROM purchase_orders") != [{"n": 0}]
+    assert rows(demo_orders) != [{"n": 0}]
 
 
 def test_demo_reset_keeps_the_orders_of_real_users(sign_in):
-    demo, person = sign_in("requester", "demo-requester"), sign_in("requester", "sai")
-    demo_approver, approver = sign_in("approver", "demo-approver"), sign_in("approver", "aqib")
-
-    def reject(client, order):
-        body = {"version": order["version"], "decision": "rejected", "reason": "Not now"}
-        assert client.post(f"/orders/{order['id']}/decision", json=body).status_code == 200
+    reset.reset_demo()
+    before = {row["id"] for row in rows("SELECT id FROM purchase_orders")}
+    own = sign_in("requester", "sai").post("/orders/drafts", json={"warehouse": "WH-A"}).json()["orders"]
+    assert own and sign_in("requester", "demo-test-requester").post("/orders/drafts", json={"warehouse": "WH-B"}).json()["orders"]
 
     reset.reset_demo()
-    own = person.post("/orders/drafts", json={"warehouse": "WH-A"}).json()["orders"]
-    others = demo.post("/orders/drafts", json={"warehouse": "WH-B"}).json()["orders"]
-    assert own and len(others) > 2
-    reject(approver, others[0])
-    reject(demo_approver, others[1])
-
-    reset.reset_demo()
-    kept = {order["id"] for order in own} | {others[0]["id"]}
+    kept = before | {order["id"] for order in own}
     assert {row["id"] for row in rows("SELECT id FROM purchase_orders")} == kept
     assert {row["order_id"] for row in rows("SELECT order_id FROM order_events")} == kept

@@ -54,13 +54,16 @@ def draft_orders(request: DraftRequest, user: Requester):
 
 @router.get("")
 def list_orders(user: Reader, status: Status | Literal["decided"] | None = None):
-    """Approvers and admins see every order, requesters only their own. "decided" gives the latest decision first."""
-    return {"items": store.list_orders(status, user.username if user.role == "requester" else None)}
+    """Approvers and admins see every order of their side, requesters only their own.
+
+    Demo visitors are one side and real users the other. "decided" gives the latest decision first.
+    """
+    return {"items": store.list_orders(user.username, status, own_only=user.role == "requester")}
 
 
 @router.get("/{order_id}")
 def get_order(order_id: OrderId, user: Reader):
-    return store.get_order(order_id, user.username if user.role == "requester" else None)
+    return store.get_order(order_id, user.username, own_only=user.role == "requester")
 
 
 @router.patch("/{order_id}")

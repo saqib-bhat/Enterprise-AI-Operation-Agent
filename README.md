@@ -493,7 +493,7 @@ Unsupported forecasting questions are refused because the agent does not contain
 
 - Render deploys a commit on `main` only after CI has passed.
 - The container updates the tables before the server starts. If that fails, Render keeps the previous version running.
-- `DEMO_RESET=true` deletes the orders of demo visitors and restores the sample stock after midnight UTC. Orders that a real user requested or decided stay.
+- `DEMO_RESET=true` deletes the orders of demo visitors and restores the sample stock after midnight UTC. Orders of real users stay.
 - Use Supabase's session pooler address (port 5432) for both database settings, because Render has no IPv6. The user names are `postgres.<project>` and `ops_reader.<project>`.
 - `.github/workflows/uptime.yml` holds the address of the demo for the uptime check. Change it if the demo moves.
 

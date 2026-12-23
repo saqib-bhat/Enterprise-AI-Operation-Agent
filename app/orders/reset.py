@@ -14,9 +14,7 @@ from app.orders.store import lock_stock
 
 logger = logging.getLogger(__name__)
 
-# Orders that no real user requested or decided. The stock check drafts orders as system:schedule.
-_DEMO_ORDERS = """FROM purchase_orders WHERE requested_by ~ '^(demo-|system:)'
-                  AND (decided_by IS NULL OR decided_by LIKE 'demo-%')"""
+_DEMO_ORDERS = "FROM purchase_orders WHERE requested_by LIKE 'demo-%'"
 
 _RAW = Path(__file__).resolve().parents[2] / "data" / "raw"
 

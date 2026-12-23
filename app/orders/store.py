@@ -1,6 +1,9 @@
 """Draft, change and decide purchase orders.
 
 Every change writes a line to order_events in the same transaction, so the log and the order cannot disagree.
+
+Demo visitors and real users never meet. Each side sees and decides only its own orders, and counts only those as
+stock on order. The name of the requester tells which side an order belongs to.
 """
 from __future__ import annotations
 
@@ -10,9 +13,10 @@ from decimal import Decimal
 from typing import Any
 from uuid import uuid4
 
-from sqlalchemy import func, select, text
+from sqlalchemy import ColumnElement, func, select, text
 from sqlalchemy.orm import Session, selectinload
 
+from app.auth.store import DEMO_PREFIX
 from app.database.connection import get_session
 from app.database.models import (
     OrderEvent, OrderLine, Product, PurchaseOrder, Sale, Stock, Vendor, VendorQuote,
@@ -63,16 +67,23 @@ def log(session: Session, order: PurchaseOrder, actor: str, event: str, **detail
     session.add(OrderEvent(order_id=order.id, at=now(), actor=actor, event=event, detail=detail))
 
 
+def _same_side(user: str) -> ColumnElement[bool]:
+    demo = PurchaseOrder.requested_by.startswith(DEMO_PREFIX)
+    return demo if user.startswith(DEMO_PREFIX) else ~demo
+
+
 def lock_stock(session: Session) -> None:
     """Let one transaction at a time decide what is still to be ordered."""
     session.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": _DRAFTING_LOCK})
 
 
-def positions(session: Session, warehouse: str | None = None, without_order: int | None = None) -> list[Position]:
+def positions(session: Session, user: str, warehouse: str | None = None,
+              without_order: int | None = None) -> list[Position]:
+    """Read the stock as the side of this user sees it."""
     on_order = (
         select(OrderLine.product_id, PurchaseOrder.warehouse, func.sum(OrderLine.quantity).label("units"))
         .join(PurchaseOrder, PurchaseOrder.id == OrderLine.order_id)
-        .where(PurchaseOrder.status.in_(OPEN), PurchaseOrder.id != (without_order or 0))
+        .where(PurchaseOrder.status.in_(OPEN), PurchaseOrder.id != (without_order or 0), _same_side(user))
         .group_by(OrderLine.product_id, PurchaseOrder.warehouse)
         .subquery())
     query: Any = (
@@ -91,9 +102,9 @@ def warehouses() -> list[str]:
         return list(session.scalars(select(Stock.warehouse).distinct().order_by(Stock.warehouse)))
 
 
-def low_stock(warehouse: str | None = None) -> list[Position]:
+def low_stock(user: str, warehouse: str | None = None) -> list[Position]:
     with get_session() as session:
-        return [item for item in positions(session, warehouse) if item.low]
+        return [item for item in positions(session, user, warehouse) if item.low]
 
 
 def _quotes(session: Session, products: set[str]) -> dict[str, list[dict[str, Any]]]:
@@ -123,7 +134,8 @@ def _recently_rejected(session: Session) -> set[tuple[str, str]]:
     rows = session.execute(
         select(OrderLine.product_id, PurchaseOrder.warehouse)
         .join(PurchaseOrder, PurchaseOrder.id == OrderLine.order_id)
-        .where(PurchaseOrder.status == "rejected", PurchaseOrder.decided_at > now() - timedelta(days=7)))
+        .where(PurchaseOrder.status == "rejected", PurchaseOrder.decided_at > now() - timedelta(days=7),
+               _same_side(SCHEDULE)))
     return {(product, warehouse) for product, warehouse in rows}
 
 
@@ -131,7 +143,7 @@ def draft_low_stock(requested_by: str, warehouse: str | None = None) -> dict[str
     """Draft one order per vendor and warehouse for everything that is low. Repeating it drafts nothing twice."""
     with get_session() as session, session.begin():
         lock_stock(session)
-        low = [item for item in positions(session, warehouse) if item.low and item.room > 0]
+        low = [item for item in positions(session, requested_by, warehouse) if item.low and item.room > 0]
         if requested_by == SCHEDULE:
             # A person may ask again at once. The schedule must not bring back what was just refused.
             refused = _recently_rejected(session)
@@ -164,11 +176,12 @@ def draft_low_stock(requested_by: str, warehouse: str | None = None) -> dict[str
             created.append(order.id)
         session.flush()
         session.expire_all()
-        return {"orders": [describe(_load(session, number)) for number in created], "skipped": skipped}
+        return {"orders": [describe(_load(session, number, requested_by)) for number in created], "skipped": skipped}
 
 
-def _load(session: Session, order_id: int, for_update: bool = False) -> PurchaseOrder:
-    query = select(PurchaseOrder).where(PurchaseOrder.id == order_id)
+def _load(session: Session, order_id: int, user: str, for_update: bool = False) -> PurchaseOrder:
+    """Load an order. For the other side it does not exist."""
+    query = select(PurchaseOrder).where(PurchaseOrder.id == order_id, _same_side(user))
     if for_update:
         query = query.with_for_update()
     order = session.scalar(query)
@@ -205,18 +218,18 @@ def describe(order: PurchaseOrder, events: bool = False) -> dict[str, Any]:
     return result
 
 
-def get_order(order_id: int, requested_by: str | None = None) -> dict[str, Any]:
-    """Read one order. With `requested_by`, someone else's order does not exist."""
+def get_order(order_id: int, user: str, own_only: bool = False) -> dict[str, Any]:
+    """Read one order. With `own_only`, someone else's order does not exist."""
     with get_session() as session:
-        order = _load(session, order_id)
-        if requested_by and order.requested_by != requested_by:
+        order = _load(session, order_id, user)
+        if own_only and order.requested_by != user:
             raise OrderError(404, "Order not found")
         return describe(order, events=True)
 
 
-def list_orders(status: str | None = None, requested_by: str | None = None) -> list[dict[str, Any]]:
+def list_orders(user: str, status: str | None = None, own_only: bool = False) -> list[dict[str, Any]]:
     # shortcut: shows the newest 200 orders, add pages when there are more
-    query = (select(PurchaseOrder).order_by(PurchaseOrder.id.desc()).limit(200)
+    query = (select(PurchaseOrder).where(_same_side(user)).order_by(PurchaseOrder.id.desc()).limit(200)
              .options(selectinload(PurchaseOrder.lines).selectinload(OrderLine.product),
                       selectinload(PurchaseOrder.vendor)))
     if status == "decided":
@@ -224,8 +237,8 @@ def list_orders(status: str | None = None, requested_by: str | None = None) -> l
             PurchaseOrder.decided_at.desc(), PurchaseOrder.id.desc())
     elif status:
         query = query.where(PurchaseOrder.status == status)
-    if requested_by:
-        query = query.where(PurchaseOrder.requested_by == requested_by)
+    if own_only:
+        query = query.where(PurchaseOrder.requested_by == user)
     with get_session() as session:
         return [describe(order) for order in session.scalars(query)]
 
@@ -241,14 +254,14 @@ def edit_order(order_id: int, user: str, version: int, quantities: dict[str, int
     """Change quantities before the decision. Zero removes a line."""
     with get_session() as session, session.begin():
         lock_stock(session)
-        order = _load(session, order_id, for_update=True)
+        order = _load(session, order_id, user, for_update=True)
         if order.requested_by != user:
             raise OrderError(403, "Only the person who requested an order can change it")
         _check_open(order, version)
         lines = {line.product_id: line for line in order.lines}
         if unknown := quantities.keys() - lines.keys():
             raise OrderError(422, f"Not on this order: {', '.join(sorted(unknown))}")
-        stock = {item.product_id: item for item in positions(session, order.warehouse, without_order=order.id)}
+        stock = {item.product_id: item for item in positions(session, user, order.warehouse, without_order=order.id)}
         changes = {}
         for product, quantity in quantities.items():
             line = lines[product]
@@ -274,7 +287,7 @@ def edit_order(order_id: int, user: str, version: int, quantities: dict[str, int
 def decide_order(order_id: int, user: str, version: int, decision: str, reason: str) -> dict[str, Any]:
     """Approve or reject the exact version that the approver saw."""
     with get_session() as session, session.begin():
-        order = _load(session, order_id, for_update=True)
+        order = _load(session, order_id, user, for_update=True)
         if order.requested_by == user:
             raise OrderError(403, "You cannot decide your own request")
         _check_open(order, version)
@@ -292,7 +305,7 @@ def decide_order(order_id: int, user: str, version: int, decision: str, reason: 
 def retry_order(order_id: int, user: str) -> dict[str, Any]:
     """Send a failed order again. It keeps its key, so the vendor side still creates it only once."""
     with get_session() as session, session.begin():
-        order = _load(session, order_id, for_update=True)
+        order = _load(session, order_id, user, for_update=True)
         if order.status != "failed":
             raise OrderError(409, "Only a failed order can be sent again")
         order.status, order.attempts, order.next_attempt_at, order.note = "approved", 0, now(), None
