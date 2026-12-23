@@ -126,4 +126,5 @@ def test_line_breaks_survive_the_api_and_the_page_is_served(sign_in, monkeypatch
 
     page = client.get("/")
     assert page.status_code == 200 and "app.js" in page.text
-    assert client.get("/app.js").status_code == 200
+    script = client.get("/app.js")
+    assert script.status_code == 200 and script.headers["cache-control"] == "no-cache"

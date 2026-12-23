@@ -33,6 +33,8 @@ async def correlate_request(request: Request, call_next):
         response = (JSONResponse({"detail": "Requests from other websites are refused"}, 403)
                     if is_cross_site(request) else await call_next(request))
         response.headers["X-Request-ID"] = request_id
+        # Browsers must ask before reusing a page or script, or an update leaves people on the old one.
+        response.headers["Cache-Control"] = "no-cache"
         logger.info("request_completed method=%s status=%s duration_ms=%.1f",
                     request.method, response.status_code,
                     (time.monotonic() - started) * 1000)
