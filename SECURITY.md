@@ -91,6 +91,8 @@ no second login factor. Use HTTPS.
   identity of the signed-in user, and only when the whole message is understood.
 - An approver approves one version. If the order was changed after they opened
   it, the approval is refused. An approved order cannot be changed.
+- A draft can be deleted by its requester, an approver or an admin, until someone
+  decides it. It leaves every list, but the row and its log entries stay.
 - Orders are sent with one key per order, and the purchasing service creates one
   order per key. A timeout, a crash or a second worker therefore cannot create a
   second order. The tests cover each of these cases.

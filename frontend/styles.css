@@ -310,6 +310,7 @@ textarea::placeholder { color: #9a9da3; }
 .button-link:hover, .primary:hover { background: var(--accent-ink); }
 .secondary { background: var(--surface); border: 1px solid #8b8f96; }
 .secondary:hover { background: var(--line-soft); }
+.danger { color: var(--bad); border-color: var(--bad); }
 .primary:disabled, .secondary:disabled { opacity: .5; cursor: not-allowed; }
 
 .orders > * { max-width: 1060px; }

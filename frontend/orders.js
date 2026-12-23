@@ -146,6 +146,28 @@ function actions(order, inputs) {
   } else if (order.status === "pending" && order.requested_by === user.username) {
     box.appendChild(el("p", "kv", "Someone else has to approve this order."));
   }
+  if (order.status === "pending") {
+    // The first click only asks, because a deleted draft does not come back.
+    const confirm = el("div", "button-row");
+    const ask = button("Delete draft", "secondary danger", () => {
+      confirm.hidden = false;
+      ask.hidden = true;
+      confirm.querySelector("button").focus();
+    });
+    const keep = button("Keep it", "secondary", () => {
+      confirm.hidden = true;
+      ask.hidden = false;
+      ask.focus();
+    });
+    confirm.hidden = true;
+    confirm.append(el("span", "", `Delete order ${order.id}?`), button("Yes, delete", "secondary danger", async () => {
+      if (await call(`/orders/${order.id}?version=${order.version}`, "DELETE")) {
+        await load();
+        say(`Order ${order.id} is deleted.`);
+      }
+    }), keep);
+    box.append(ask, confirm);
+  }
   if (order.status === "failed" && user.role !== "requester") {
     box.appendChild(button("Send again", "primary", async () => {
       if (await call(`/orders/${order.id}/retry`, "POST")) await load(order.id);

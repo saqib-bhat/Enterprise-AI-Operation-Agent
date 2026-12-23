@@ -359,6 +359,7 @@ pending --> approved --> created
    |            +--> cancelled   stock arrived or the vendor's rating fell while it waited
    |            +--> failed      no success after five attempts; an approver can send it again
    +--> rejected
+   +--> deleted      gone from every list; the audit log keeps who deleted it
 ```
 
 Every step is written to an audit log that the app can add to but not change. The purchasing service is a sandbox inside this app under `/sandbox`; no real vendor is contacted.
@@ -370,6 +371,7 @@ Stock levels, reorder points and vendor quotes are sample data made by `scripts/
 | `POST /orders/drafts` | requester, admin | Drafts orders for one `warehouse` or for all |
 | `GET /orders`, `GET /orders/{id}` | requester (own), approver, admin | Lists orders, or shows one with its history. `?status=decided` lists who approved or rejected what |
 | `PATCH /orders/{id}` | the person who requested it | Changes quantities before the decision |
+| `DELETE /orders/{id}?version=` | requester (own), approver, admin | Deletes a draft nobody has decided yet |
 | `POST /orders/{id}/decision` | approver, admin | Approves or rejects the version that was read |
 | `POST /orders/{id}/retry` | approver, admin | Sends a failed order again |
 

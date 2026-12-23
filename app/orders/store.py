@@ -13,7 +13,7 @@ from decimal import Decimal
 from typing import Any
 from uuid import uuid4
 
-from sqlalchemy import ColumnElement, func, select, text
+from sqlalchemy import ColumnElement, and_, func, or_, select, text
 from sqlalchemy.orm import Session, selectinload
 
 from app.auth.store import DEMO_PREFIX
@@ -130,12 +130,14 @@ def _demand(session: Session, products: set[str]) -> dict[str, int]:
     return {product: int(units) for product, units in rows}
 
 
-def _recently_rejected(session: Session) -> set[tuple[str, str]]:
+def _recently_refused(session: Session) -> set[tuple[str, str]]:
+    week_ago = now() - timedelta(days=7)
     rows = session.execute(
         select(OrderLine.product_id, PurchaseOrder.warehouse)
         .join(PurchaseOrder, PurchaseOrder.id == OrderLine.order_id)
-        .where(PurchaseOrder.status == "rejected", PurchaseOrder.decided_at > now() - timedelta(days=7),
-               _same_side(SCHEDULE)))
+        .where(_same_side(SCHEDULE), or_(
+            and_(PurchaseOrder.status == "rejected", PurchaseOrder.decided_at > week_ago),
+            PurchaseOrder.events.any(and_(OrderEvent.event == "deleted", OrderEvent.at > week_ago)))))
     return {(product, warehouse) for product, warehouse in rows}
 
 
@@ -146,7 +148,7 @@ def draft_low_stock(requested_by: str, warehouse: str | None = None) -> dict[str
         low = [item for item in positions(session, requested_by, warehouse) if item.low and item.room > 0]
         if requested_by == SCHEDULE:
             # A person may ask again at once. The schedule must not bring back what was just refused.
-            refused = _recently_rejected(session)
+            refused = _recently_refused(session)
             low = [item for item in low if (item.product_id, item.warehouse) not in refused]
         products = {item.product_id for item in low}
         quotes, demand = _quotes(session, products), _demand(session, products)
@@ -180,8 +182,9 @@ def draft_low_stock(requested_by: str, warehouse: str | None = None) -> dict[str
 
 
 def _load(session: Session, order_id: int, user: str, for_update: bool = False) -> PurchaseOrder:
-    """Load an order. For the other side it does not exist."""
-    query = select(PurchaseOrder).where(PurchaseOrder.id == order_id, _same_side(user))
+    """Load an order. For the other side it does not exist, and a deleted one exists for nobody."""
+    query = select(PurchaseOrder).where(
+        PurchaseOrder.id == order_id, PurchaseOrder.status != "deleted", _same_side(user))
     if for_update:
         query = query.with_for_update()
     order = session.scalar(query)
@@ -229,7 +232,8 @@ def get_order(order_id: int, user: str, own_only: bool = False) -> dict[str, Any
 
 def list_orders(user: str, status: str | None = None, own_only: bool = False) -> list[dict[str, Any]]:
     # shortcut: shows the newest 200 orders, add pages when there are more
-    query = (select(PurchaseOrder).where(_same_side(user)).order_by(PurchaseOrder.id.desc()).limit(200)
+    query = (select(PurchaseOrder).where(PurchaseOrder.status != "deleted", _same_side(user))
+             .order_by(PurchaseOrder.id.desc()).limit(200)
              .options(selectinload(PurchaseOrder.lines).selectinload(OrderLine.product),
                       selectinload(PurchaseOrder.vendor)))
     if status == "decided":
@@ -282,6 +286,17 @@ def edit_order(order_id: int, user: str, version: int, quantities: dict[str, int
             log(session, order, user, "edited", changes=changes, total=str(order.total))
         session.flush()
         return describe(order, events=True)
+
+
+def delete_order(order_id: int, user: str, version: int, own_only: bool = False) -> None:
+    """Take a draft out of every list. The row and its log stay, and its stock can be ordered again."""
+    with get_session() as session, session.begin():
+        order = _load(session, order_id, user, for_update=True)
+        if own_only and order.requested_by != user:
+            raise OrderError(404, "Order not found")
+        _check_open(order, version)
+        order.status = "deleted"
+        log(session, order, user, "deleted", version=version, total=str(order.total))
 
 
 def decide_order(order_id: int, user: str, version: int, decision: str, reason: str) -> dict[str, Any]:

@@ -86,6 +86,10 @@ def decide(client, order, decision=APPROVE, **changes):
     return client.post(f"/orders/{order['id']}/decision", json={"version": order["version"], **decision, **changes})
 
 
+def delete(client, order, **changes):
+    return client.delete(f"/orders/{order['id']}", params={"version": order["version"], **changes})
+
+
 def approved(requester, approver, product="Wiring Bundle") -> dict:
     order = pick(draft(requester), product)
     reply = decide(approver, order)
@@ -296,6 +300,40 @@ def test_a_requester_sees_only_their_own_orders(sign_in, requester, approver):
     assert approver.get("/orders/999999").status_code == 404
 
 
+# ---------- deleting ----------
+
+@pytest.mark.parametrize("role", ["requester", "approver", "admin"])
+def test_a_deleted_draft_is_gone_but_stays_in_the_log(sign_in, requester, role):
+    order, *others = draft(requester)
+    client = requester if role == "requester" else sign_in(role)
+    assert delete(client, order).status_code == 204
+    assert client.get(f"/orders/{order['id']}").status_code == 404
+    assert {item["id"] for item in client.get("/orders").json()["items"]} == {item["id"] for item in others}
+    assert client.get("/orders?status=decided").json()["items"] == []
+    assert delete(client, order).status_code == 404
+    assert decide(sign_in("approver"), order).status_code == 404
+    log = run("SELECT actor, event FROM order_events WHERE order_id = :id ORDER BY id", id=order["id"])
+    assert log == [("test-requester", "drafted"), (f"test-{role}", "deleted")]
+    # Its stock no longer counts as on order, so the same lines can be drafted again.
+    again, = draft(requester)
+    assert again["lines"] == order["lines"]
+
+
+def test_only_an_open_draft_that_was_not_changed_can_be_deleted(sign_in, requester, approver):
+    order = pick(draft(requester), "Wiring Bundle")
+    assert delete(sign_in("requester", "test-requester-2"), order).status_code == 404
+    assert delete(approver, order, version=order["version"] + 1).status_code == 409
+    assert decide(approver, order).status_code == 200
+    assert delete(requester, order).status_code == 409
+    assert requester.get(f"/orders/{order['id']}").json()["status"] == "approved"
+
+
+def test_the_schedule_does_not_bring_back_a_deleted_draft(approver):
+    order, *_ = store.draft_low_stock(store.SCHEDULE)["orders"]
+    assert delete(approver, order).status_code == 204
+    assert store.draft_low_stock(store.SCHEDULE)["orders"] == []
+
+
 # ---------- sending ----------
 
 def test_the_history_shows_who_decided_what_with_the_latest_first(sign_in, requester, approver):
@@ -326,6 +364,7 @@ def test_demo_visitors_and_real_users_never_meet(sign_in, requester, approver):
         change = {"version": 1, "quantities": {other[0]["lines"][0]["product_id"]: 1}}
         assert clients["requester"].patch(f"/orders/{other[0]['id']}", json=change).status_code == 404
         assert clients["approver"].post(f"/orders/{other[0]['id']}/retry").status_code == 404
+        assert all(delete(client, other[0]).status_code == 404 for client in clients.values())
 
     # The stock check before sending counts one side only, or the second order would be cancelled.
     first, second = pick(own, "Wiring Bundle"), pick(theirs, "Wiring Bundle")

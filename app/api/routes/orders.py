@@ -71,6 +71,12 @@ def edit_order(order_id: OrderId, change: OrderEdit, user: Requester):
     return store.edit_order(order_id, user.username, change.version, change.quantities)
 
 
+@router.delete("/{order_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_order(order_id: OrderId, version: int, user: Reader) -> None:
+    """Delete a draft. Requesters can delete only their own."""
+    store.delete_order(order_id, user.username, version, own_only=user.role == "requester")
+
+
 @router.post("/{order_id}/decision")
 def decide_order(order_id: OrderId, decision: OrderDecision, user: Approver):
     return store.decide_order(order_id, user.username, **decision.model_dump())

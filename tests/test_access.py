@@ -39,6 +39,7 @@ ACCESS = {
     ("GET", "/orders"): {"requester", "approver", "admin"},
     ("GET", "/orders/{order_id}"): {"requester", "approver", "admin"},
     ("PATCH", "/orders/{order_id}"): {"requester", "admin"},
+    ("DELETE", "/orders/{order_id}"): {"requester", "approver", "admin"},
     ("POST", "/orders/{order_id}/decision"): {"approver", "admin"},
     ("POST", "/orders/{order_id}/retry"): {"approver", "admin"},
 }

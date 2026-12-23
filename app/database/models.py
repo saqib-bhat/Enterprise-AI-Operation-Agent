@@ -130,9 +130,10 @@ class PurchaseOrder(Base):
     __tablename__ = "purchase_orders"
     __table_args__ = (
         CheckConstraint(
-            "status IN ('pending', 'approved', 'created', 'rejected', 'cancelled', 'failed')", name="status"),
+            "status IN ('pending', 'approved', 'created', 'rejected', 'cancelled', 'failed', 'deleted')", name="status"),
         CheckConstraint("decided_by <> requested_by", name="not_own"),
-        CheckConstraint("status = 'pending' OR (decided_by IS NOT NULL AND decided_at IS NOT NULL)", name="decided"),
+        CheckConstraint(
+            "status IN ('pending', 'deleted') OR (decided_by IS NOT NULL AND decided_at IS NOT NULL)", name="decided"),
         CheckConstraint("(status = 'created') = (order_number IS NOT NULL)", name="created"),
     )
     id: Mapped[int] = mapped_column(primary_key=True)
