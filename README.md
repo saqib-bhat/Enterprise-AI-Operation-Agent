@@ -12,6 +12,7 @@ An AI operations assistant that answers business questions from a sales, invento
 - A second check compares every answer with the dates, names and figure in the question
 - Runs without an LLM. An optional Groq model helps to read unusual wording, under the same checks
 - FAISS + Sentence Transformers for CPU-friendly retrieval
+- Finds low stock, drafts purchase orders with their evidence, and creates each one exactly once after someone else approves it
 - FastAPI REST API with login, four roles and usage limits
 - Docker / Docker Compose
 - CI on every push: tests, answer scores, lint, type checks, a dependency vulnerability scan and Docker builds
@@ -66,13 +67,13 @@ ENTERPRISE AI OPERATIONS AGENT/
 │   │   ├── access.py        who may call a route, and how often
 │   │   └── routes/
 │   │
-│   ├── approvals/           stored approval requests
-│   │
 │   ├── auth/                users, sessions and usage limits
 │   │
 │   ├── database/            tables, migrations and CSV loading
 │   │
 │   ├── evaluation/          labelled questions and scorer
+│   │
+│   ├── orders/              low stock, drafts, policy rules, sending
 │   │
 │   ├── llm/
 │   │   └── providers.py
@@ -270,6 +271,12 @@ RAG:
 What is the inventory reorder policy?
 ```
 
+Purchase orders, for a requester or admin:
+
+```text
+Reorder anything low in WH-B
+```
+
 The API returns the query, answer, tools used, evidence, verification result, and errors.
 
 ## RAG Pipeline
@@ -321,15 +328,35 @@ The held-out row is the better guide to new questions. The goal for it is 95%. M
 
 `python -m app.evaluation.retrieval` measures document retrieval alone: the right document comes first for 19 of 20 questions and is in the top three for all 20.
 
-## Human approval queue
+## Purchase orders
 
-The API records proposed `inventory_replenishment` and `purchase_order` actions for a human decision. A requester proposes, and someone else decides. The names come from the login, so the record shows who really asked and who really approved.
+Type "Reorder anything low in WH-B", or press "Draft orders for low stock" on the orders page:
 
-- `POST /approvals` creates a pending request with a JSON payload. For requesters and admins.
-- `GET /approvals?status=pending` lists requests; `GET /approvals/{id}` reads one. Requesters see only their own.
-- `POST /approvals/{id}/decision` records one `approved` or `rejected` decision with a reason. For approvers and admins. Deciding your own request returns `403`, a second decision `409`.
+1. **Find.** A product is low when its stock, plus what is already on order, is at or below its reorder point.
+2. **Draft.** The quantity fills the warehouse up to the maximum stock. Of the vendors within 5% of the lowest price, the best rated one is chosen. Vendors rated below 3.5 are left out, as the onboarding policy requires. Lines for the same vendor and warehouse share one order.
+3. **Check.** The draft shows the stock figures, the units sold in the last 90 days, every vendor quote and the policy sentences that apply. An order above $5,000 without three usable quotes cannot be approved.
+4. **Decide.** The requester can change quantities. Someone else approves or rejects, with a reason. Every order needs approval, whatever its value.
+5. **Send.** A background worker checks the stock again, then sends the order to the purchasing service. If the service does not answer, the worker tries up to five times with the same key, so an order is never created twice.
 
-It records decisions only. It does not create a purchase order, contact a vendor or take any other outside action. [SECURITY.md](SECURITY.md) has the full table of roles.
+```text
+pending --> approved --> created
+   |            |
+   |            +--> cancelled   stock arrived or the vendor's rating fell while it waited
+   |            +--> failed      no success after five attempts; an approver can send it again
+   +--> rejected
+```
+
+Every step is written to an audit log that the app can add to but not change. The purchasing service is a sandbox inside this app under `/sandbox`; no real vendor is contacted.
+
+Stock levels, reorder points and vendor quotes are sample data made by `scripts/generate_data.py`. Running `scripts/initialize_database.py` again puts the stock back to these figures. The app does not record deliveries yet, so a created order keeps counting as on order.
+
+| Route | Who | What it does |
+|---|---|---|
+| `POST /orders/drafts` | requester, admin | Drafts orders for one `warehouse` or for all |
+| `GET /orders`, `GET /orders/{id}` | requester (own), approver, admin | Lists orders, or shows one with its history |
+| `PATCH /orders/{id}` | the person who requested it | Changes quantities before the decision |
+| `POST /orders/{id}/decision` | approver, admin | Approves or rejects the version that was read |
+| `POST /orders/{id}/retry` | approver, admin | Sends a failed order again |
 
 ## API
 
@@ -387,7 +414,7 @@ Unsupported forecasting questions are refused because the agent does not contain
 - About one in seven answerable questions in new wording is not answered correctly, see [answer quality](#answer-quality). Most are refused; rephrasing usually helps.
 - A question outside the policy documents can occasionally get a quote that does not answer it. The quote is always real text with its source.
 - Not supported: exclusions ("all regions except Europe"), medians, averages per month, and limits on totals.
-- Proposing and approving orders works through the API only. The web page for it is not built yet.
+- Orders go to a sandbox, and deliveries are not recorded.
 
 ## Current Status
 
@@ -398,6 +425,7 @@ Unsupported forecasting questions are refused because the agent does not contain
 | SQL Tool | Read-only database role, read-only transaction, statement timeout and row cap |
 | RAG Retrieval | Working |
 | CPU Embeddings | Working |
+| Purchase orders | Draft, approval and sending, tested for double approval, timeouts, crashes and changed stock |
 | Login and roles | Four roles, tested against every route |
 | Verification | Checks dates, names, figures and quotes against the question and the evidence |
 | Tests | Run in CI on every push |

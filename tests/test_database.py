@@ -20,7 +20,7 @@ def _all(engine, query):
 
 
 def test_tables_hold_every_csv_row():
-    for table, expected in (("vendors", 500), ("sales", 5000), ("inventory", 2000)):
+    for table, expected in (("vendors", 500), ("sales", 5000), ("inventory", 2000), ("products", 25), ("stock", 100)):
         assert _all(get_engine(), f"SELECT COUNT(*) FROM {table}") == [(expected,)]
 
 
@@ -31,17 +31,17 @@ def test_stored_figures_equal_the_exact_csv_totals():
         assert _all(get_engine(), f"SELECT SUM({column}) FROM {table}") == [(exact,)]
 
 
-def test_loading_again_keeps_the_same_rows_and_the_approvals():
+def test_loading_again_keeps_the_same_rows_and_the_orders():
     engine = get_engine()
     with engine.begin() as connection:
         connection.execute(text(
-            "INSERT INTO approval_requests (id, action_type, title, payload, status, requested_by, created_at) "
-            "VALUES ('keep-me', 'purchase_order', 'Order', '{}', 'pending', 'agent', now())"))
+            "INSERT INTO purchase_orders (request_key, status, version, warehouse, vendor_id, requested_by, created_at,"
+            " attempts) VALUES ('keep-me', 'pending', 1, 'WH-A', 'V0001', 'agent', now(), 0)"))
     assert initialize_database.initialize() == 0
     assert _all(engine, "SELECT COUNT(*) FROM sales") == [(5000,)]
-    assert _all(engine, "SELECT id FROM approval_requests WHERE id = 'keep-me'") == [("keep-me",)]
+    assert _all(engine, "SELECT warehouse FROM purchase_orders WHERE request_key = 'keep-me'") == [("WH-A",)]
     with engine.begin() as connection:
-        connection.execute(text("DELETE FROM approval_requests WHERE id = 'keep-me'"))
+        connection.execute(text("DELETE FROM purchase_orders WHERE request_key = 'keep-me'"))
 
 
 def test_migrations_match_the_models_and_can_be_undone(new_database):
@@ -56,8 +56,24 @@ def test_migrations_match_the_models_and_can_be_undone(new_database):
     engine.dispose()
 
 
+def test_used_approval_requests_survive_the_move_to_orders(new_database):
+    engine = create_engine(new_database("ops_archive_test"))
+    config = Config("alembic.ini")
+    with engine.begin() as connection:
+        config.attributes["connection"] = connection
+        command.upgrade(config, "0002")
+        connection.execute(text(
+            "INSERT INTO approval_requests (id, action_type, title, payload, status, requested_by, created_at) "
+            "VALUES ('old', 'purchase_order', 'Order', '{}', 'pending', 'agent', now())"))
+        command.upgrade(config, "head")
+        assert connection.scalar(text("SELECT id FROM approval_requests_archive")) == "old"
+        command.downgrade(config, "0002")
+        assert connection.scalar(text("SELECT id FROM approval_requests")) == "old"
+    engine.dispose()
+
+
 def test_bad_rows_are_reported_and_good_rows_kept(tmp_path, capsys, new_database):
-    for name in ("vendors", "inventory"):
+    for name in ("vendors", "inventory", "products", "stock", "vendor_quotes"):
         shutil.copy(RAW / f"{name}.csv", tmp_path)
     (tmp_path / "sales.csv").write_text(
         "order_id,date,product_id,product_name,category,quantity,unit_price,revenue,region\n"

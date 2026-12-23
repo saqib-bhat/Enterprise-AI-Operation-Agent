@@ -1,6 +1,7 @@
 """Prepare the PostgreSQL database: create the tables, open the read-only role and load the CSV files.
 
-Safe to run again. Existing rows are updated and approval requests are left alone.
+Safe to run again. Existing rows are updated, so stock goes back to the figures in
+stock.csv. Users and purchase orders are left alone.
 """
 from __future__ import annotations
 
@@ -23,6 +24,17 @@ from app.database import repository
 from app.database.connection import get_engine, get_session
 
 
+# In this order, because stock and quotes refer to products and vendors.
+_LOADERS = {
+    "vendors": repository.load_vendors_from_csv,
+    "sales": repository.load_sales_from_csv,
+    "inventory": repository.load_inventory_from_csv,
+    "products": repository.load_products_from_csv,
+    "stock": repository.load_stock_from_csv,
+    "vendor_quotes": repository.load_vendor_quotes_from_csv,
+}
+
+
 def migrate(engine: Engine) -> None:
     """Bring the tables up to the newest version."""
     config = Config(ROOT / "alembic.ini")
@@ -43,7 +55,7 @@ def open_reader_role(engine: Engine) -> None:
 
 
 def initialize(data_dir: Path = ROOT / "data" / "raw", engine: Engine | None = None) -> int:
-    files = [data_dir / f"{name}.csv" for name in ("vendors", "sales", "inventory")]
+    files = [data_dir / f"{name}.csv" for name in _LOADERS]
     if not all(path.exists() for path in files):
         print("ERROR: expected CSV files not found in", data_dir)
         return 2
@@ -52,9 +64,8 @@ def initialize(data_dir: Path = ROOT / "data" / "raw", engine: Engine | None = N
     open_reader_role(engine)
 
     rejected = 0
-    loaders = (repository.load_vendors_from_csv, repository.load_sales_from_csv, repository.load_inventory_from_csv)
     with get_session(engine) as session:
-        for path, load in zip(files, loaders):
+        for path, load in zip(files, _LOADERS.values()):
             report = load(path, session)
             print(f"Loaded {report.loaded} {path.stem} rows from {path}, rejected {len(report.rejected)}")
             for reason in report.rejected:

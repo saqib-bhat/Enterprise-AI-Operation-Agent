@@ -2,6 +2,7 @@
 
 import logging
 import time
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, Request
@@ -9,19 +10,31 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.api.access import allow, is_cross_site
-from app.api.routes import approvals, chat, login
+from app.api.routes import chat, login, orders
 from app.config import settings
 from app.llm.factory import get_provider
 from app.observability import configure_logging, new_request_id, request_id_var
+from app.orders import worker
+from app.orders.store import OrderError
+from app.sandbox import sandbox
 
 configure_logging()
 logger = logging.getLogger(__name__)
 
-app = FastAPI(title="Enterprise AI Operations Agent")
+
+@asynccontextmanager
+async def run_worker(app: FastAPI):
+    stop = worker.start()
+    yield
+    stop.set()
+
+
+app = FastAPI(title="Enterprise AI Operations Agent", lifespan=run_worker)
 
 app.include_router(login.router)
 app.include_router(chat.router)
-app.include_router(approvals.router)
+app.include_router(orders.router)
+app.mount("/sandbox", sandbox)
 
 
 @app.middleware("http")
@@ -46,6 +59,11 @@ async def correlate_request(request: Request, call_next):
         raise
     finally:
         request_id_var.reset(token)
+
+
+@app.exception_handler(OrderError)
+def order_error(request: Request, error: OrderError):
+    return JSONResponse({"detail": str(error)}, error.status)
 
 
 @app.get("/health")

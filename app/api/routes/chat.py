@@ -1,10 +1,14 @@
 """Chat endpoint for the Enterprise AI Operations Agent API."""
 
+from typing import Annotated
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field, field_validator
 
 from app.agent.graph import run_graph
 from app.api.access import may_chat
+from app.auth.store import CurrentUser
+from app.orders import chat as stock_chat
 
 router = APIRouter()
 
@@ -31,6 +35,8 @@ class ChatResponse(BaseModel):
     verification: dict
     errors: list[str]
     latency: dict[str, float]
+    # Purchase orders that this message drafted.
+    order_ids: list[int] = []
 
 
 class ErrorResponse(BaseModel):
@@ -40,14 +46,13 @@ class ErrorResponse(BaseModel):
 
 @router.post(
     "/chat",
-    dependencies=[Depends(may_chat)],
     response_model=ChatResponse,
     responses={
         400: {"model": ErrorResponse, "description": "Invalid query"},
         500: {"model": ErrorResponse, "description": "Internal server error"},
     },
 )
-def chat(request: ChatRequest):
+def chat(request: ChatRequest, user: Annotated[CurrentUser, Depends(may_chat)]):
     """Process a user query through the LangGraph agent.
     
     Args:
@@ -60,6 +65,10 @@ def chat(request: ChatRequest):
         HTTPException: On validation failure or agent errors
     """
     try:
+        stock_request = stock_chat.read(request.query)
+        if stock_request:
+            return ChatResponse(query=request.query, **stock_chat.answer(stock_request, user))
+
         # Run the existing LangGraph agent
         state = run_graph(request.query)
         

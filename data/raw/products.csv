@@ -1,0 +1,26 @@
+product_id,product_name,category,reorder_point,max_stock
+P001,Steel Coil,Raw Materials,60,200
+P002,Copper Wire,Raw Materials,60,200
+P003,Aluminum Sheet,Raw Materials,60,200
+P004,Resistor Pack,Components,120,400
+P005,Capacitor Kit,Components,60,200
+P006,Printed Circuit Board,Components,30,100
+P007,Industrial Motor,Finished Goods,15,60
+P008,Control Panel,Finished Goods,15,60
+P009,Packaging Sleeve,Packaging,120,400
+P010,Shipping Crate,Packaging,60,200
+P011,Sensor Module,Electronics,30,100
+P012,Power Converter,Electronics,30,100
+P013,Quality Label,Packaging,120,400
+P014,Wiring Bundle,Components,60,200
+P015,Fastener Kit,Components,120,400
+P016,Battery Pack,Electronics,30,100
+P017,Cooling Fan,Finished Goods,60,200
+P018,Inspection Tag,Packaging,120,400
+P019,Protective Film,Packaging,120,400
+P020,Insulation Tape,Raw Materials,120,400
+P021,Drive Controller,Electronics,30,100
+P022,Assembly Frame,Finished Goods,15,60
+P023,Vendor Seal,Packaging,120,400
+P024,Industrial Sensor,Electronics,30,100
+P025,Bulk Resin,Raw Materials,60,200

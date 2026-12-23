@@ -4,8 +4,8 @@
 
 Questions are answered through a separate PostgreSQL role, `ops_reader`. It
 holds `SELECT` on `sales`, `inventory` and `vendors` and no other grant, so the
-database itself refuses writes, schema changes and reads of the approval
-requests. As a second layer, every query runs in a read-only transaction with a
+database itself refuses writes, schema changes and reads of users and
+purchase orders. As a second layer, every query runs in a read-only transaction with a
 statement timeout, and PostgreSQL does not allow a query to switch read-only
 off again. Each query is sent as a prepared statement, which can hold only one
 statement. `SQL_MAX_ROWS` bounds the returned rows. The tests prove each of
@@ -23,9 +23,9 @@ worker therefore cannot mutate the live agent state after the run proceeds.
 This does not sandbox the process: Python worker threads still share imported
 modules, caches, and filesystem/network access. Current registered tools are
 limited to read-only data access, document retrieval, and local calculations;
-RAG may initialize its shared in-process embedding-model cache. A future tool
-with external side effects must use an explicit approval/idempotency design or
-stronger process isolation, because a thread timeout cannot roll back effects.
+RAG may initialize its shared in-process embedding-model cache. Steps with
+effects, such as drafting an order, stay outside the graph, because a thread timeout
+cannot roll back effects.
 
 ## Credentials, logs, and API
 
@@ -41,15 +41,15 @@ signed-in user. The API documentation at `/docs` is public too; it describes the
 routes and holds no data. A test compares every route with every role, and fails
 when a new route is missing from its table.
 
-| Role | Ask questions | Propose | See requests | Decide | `/config` |
+| Role | Ask questions | Draft orders | See orders | Decide | `/config` |
 |---|---|---|---|---|---|
 | viewer | yes | no | no | no | no |
 | requester | yes | yes | own | no | no |
 | approver | yes | no | all | yes | no |
 | admin | yes | yes | all | yes | yes |
 
-- Nobody can decide their own request, admins included. The API refuses it, and
-  a constraint in the database refuses it again. The names on a request come
+- Nobody can decide their own order, admins included. The API refuses it, and
+  a constraint in the database refuses it again. The names on an order come
   from the session, never from the request body.
 - Passwords are hashed with scrypt and a random salt. A wrong name and a wrong
   password give the same reply and take the same time.
@@ -71,7 +71,23 @@ someone who knows a username can block its login for that time. The app makes at
 most 90 model calls a day; after that it answers with its rules only.
 
 Known gaps: there is no limit per network address, no password reset by email and
-no second login factor. Use HTTPS. No external business action is performed yet.
+no second login factor. Use HTTPS.
+
+## Purchase orders
+
+- The agent graph can only read. Drafting an order happens outside it, with the
+  identity of the signed-in user, and only when the whole message is understood.
+- An approver approves one version. If the order was changed after they opened
+  it, the approval is refused. An approved order cannot be changed.
+- Orders are sent with one key per order, and the purchasing service creates one
+  order per key. A timeout, a crash or a second worker therefore cannot create a
+  second order. The tests cover each of these cases.
+- Stock and the vendor's rating are checked again just before the first attempt.
+- A database trigger refuses every change to the audit log. The owner of the
+  tables could still remove the trigger, so this protects against mistakes and
+  bugs in the app, not against a database administrator.
+- `/sandbox` stands in for a vendor's system. It accepts calls with the key in
+  `PURCHASING_API_KEY` only. No real vendor is contacted.
 
 ## Operational safeguards
 

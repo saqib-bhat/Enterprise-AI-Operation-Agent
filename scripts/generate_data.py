@@ -153,9 +153,39 @@ def generate_inventory(vendors):
     return rows
 
 
+# Set at random but fixed, and sample data like everything else here: no real warehouse uses these levels.
+def generate_stock(vendors):
+    """Reorder levels per product, stock per warehouse, and vendor prices for new orders."""
+    # Its own generator, so that the files above stay as they are.
+    rng = random.Random(7)
+    products, stock, quotes = [], [], []
+    for category in dict.fromkeys(product[2] for product in PRODUCTS):
+        in_category = [vendor for vendor in vendors if vendor["category"] == category]
+        # One vendor per category is rated too low to receive orders, and is often the cheapest.
+        good = rng.sample([v for v in in_category if v["rating"] >= 3.6], 4)
+        poor = rng.choice([v for v in in_category if v["rating"] < 3.5])
+        for product_id, product_name, _, _, base_cost in (p for p in PRODUCTS if p[2] == category):
+            reorder_point, max_stock = next(
+                levels for limit, levels in ((5, (120, 400)), (30, (60, 200)), (100, (30, 100)), (1e9, (15, 60)))
+                if base_cost < limit)
+            products.append({"product_id": product_id, "product_name": product_name, "category": category,
+                             "reorder_point": reorder_point, "max_stock": max_stock})
+            for warehouse in WAREHOUSES:
+                low = rng.random() < 0.25
+                on_hand = rng.randint(0, reorder_point) if low else rng.randint(reorder_point + 1, max_stock)
+                stock.append({"product_id": product_id, "warehouse": warehouse, "on_hand": on_hand})
+            # The assembly frame has only two usable quotes, which is too few for an order above $5,000.
+            for vendor in (good[:2] if product_id == "P022" else good):
+                quotes.append({"product_id": product_id, "vendor_id": vendor["vendor_id"],
+                               "unit_price": round(base_cost * 1.15 * rng.uniform(0.96, 1.12), 2)})
+            quotes.append({"product_id": product_id, "vendor_id": poor["vendor_id"],
+                           "unit_price": round(base_cost * 1.15 * rng.uniform(0.88, 1.0), 2)})
+    return (sorted(rows, key=lambda row: row["product_id"]) for rows in (products, stock, quotes))
+
+
 def write_csv(path: Path, rows, headers):
     with path.open("w", newline="", encoding="utf-8") as csvfile:
-        writer = csv.DictWriter(csvfile, fieldnames=headers)
+        writer = csv.DictWriter(csvfile, fieldnames=headers, lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
 
@@ -169,6 +199,11 @@ def main():
     write_csv(RAW_DIR / "vendors.csv", vendors, ["vendor_id", "vendor_name", "category", "location", "contract_type", "payment_terms", "rating"])
     write_csv(RAW_DIR / "sales.csv", sales, ["order_id", "date", "product_id", "product_name", "category", "quantity", "unit_price", "revenue", "region"])
     write_csv(RAW_DIR / "inventory.csv", inventory, ["inventory_id", "date", "product_id", "product_name", "category", "quantity", "unit_cost", "total_cost", "warehouse", "vendor_id"])
+
+    products, stock, quotes = generate_stock(vendors)
+    write_csv(RAW_DIR / "products.csv", products, list(products[0]))
+    write_csv(RAW_DIR / "stock.csv", stock, list(stock[0]))
+    write_csv(RAW_DIR / "vendor_quotes.csv", quotes, list(quotes[0]))
 
     print(f"Generated {len(vendors)} vendors, {len(sales)} sales, {len(inventory)} inventory rows")
 

@@ -78,6 +78,20 @@ jobs:
           test "$(ask --output /dev/null --write-out '%{http_code}')" = 401
           curl --fail --silent --cookie-jar cookies.txt --json '{"role":"viewer"}' http://127.0.0.1:8000/login/demo
           ask --fail | jq --exit-status .verification.ok
+      - name: Take one purchase order from low stock to created
+        run: |
+          api() { curl --fail --silent --show-error --cookie "$1.txt" --cookie-jar "$1.txt" "http://127.0.0.1:8000$2" "${@:3}"; }
+          api requester /login/demo --json '{"role":"requester"}'
+          api approver /login/demo --json '{"role":"approver"}'
+          order=$(api requester /orders/drafts --json '{"warehouse":"WH-A"}' | jq --exit-status '.orders[0].id')
+          api approver "/orders/$order/decision" --json '{"version":1,"decision":"approved","reason":"CI"}' > /dev/null
+          for _ in $(seq 15); do
+            status=$(api approver "/orders/$order" | jq --raw-output .status)
+            test "$status" = created && exit 0
+            sleep 2
+          done
+          echo "The order is still $status"
+          exit 1
       - name: Show container logs
         if: failure()
         run: docker compose logs

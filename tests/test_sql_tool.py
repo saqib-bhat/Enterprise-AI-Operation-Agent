@@ -57,7 +57,7 @@ def test_the_reader_role_cannot_change_anything_or_read_other_tables():
         "ALTER TABLE sales RENAME TO renamed",
         "CREATE TABLE bypass (id INTEGER)",
         "CREATE TEMP TABLE bypass (id INTEGER)",
-        "SELECT * FROM approval_requests",
+        "SELECT * FROM purchase_orders",
         "SELECT * FROM alembic_version",
         "SELECT rolpassword FROM pg_authid",
         "SELECT pg_read_file('/etc/passwd')",

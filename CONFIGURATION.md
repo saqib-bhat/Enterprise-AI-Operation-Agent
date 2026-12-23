@@ -17,13 +17,16 @@ file. Do not commit `.env`; `.env.example` contains safe defaults/placeholders.
 | `TOOL_EXECUTION_TIMEOUT` | `60` | Maximum wait per tool in seconds, >0 and at most 300 |
 | `LOG_LEVEL` | `INFO` | `CRITICAL`, `ERROR`, `WARNING`, `INFO`, or `DEBUG` |
 | `LOG_FORMAT` | `json` | `json` or `text`; request correlation is included |
-| `DATABASE_URL` | local `ops` role | PostgreSQL role that owns the tables, loads data and stores approvals |
+| `DATABASE_URL` | local `ops` role | PostgreSQL role that owns the tables, loads data and stores users and orders |
 | `READONLY_DATABASE_URL` | local `ops_reader` role | PostgreSQL role that answers questions; reads three tables only |
 | `VECTOR_STORE_PATH` | `./vector_store` | Existing local vector-store directory |
 | `COOKIE_SECURE` | `true` | Send the session cookie over HTTPS only; `false` is for plain http on your own computer |
 | `DEMO_LOGIN` | `false` | Offer shared demo accounts without a password; turning it off ends their sessions |
 | `CHAT_REQUESTS_PER_MINUTE` | `10` | Questions per user in each clock minute, 1–1000; then `429` |
 | `MODEL_CALLS_PER_DAY` | `90` | Groq requests per UTC day for the whole app, retries included; `0` turns the model off |
+| `LOW_STOCK_CHECK_HOURS` | `0` | Hours between automatic low stock checks, 0–720; `0` means only when someone asks |
+| `PURCHASING_URL` | `http://127.0.0.1:8000/sandbox` | Where approved orders are sent; change the port here if the app runs on another one |
+| `PURCHASING_API_KEY` | random at start | Key for the purchasing service, at least 16 characters; set it when several server processes run |
 
 Compose passes SQL limits, request timeout, retries, token cap, and log format
 to the backend. SQL read access has no row-level tenant isolation. Groq health

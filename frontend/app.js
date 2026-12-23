@@ -1,7 +1,5 @@
 "use strict";
 
-// The page is served by the API itself, so requests go to the same origin.
-const API = "";
 const TIMEOUT_MS = 60000;
 
 const EXAMPLES = [
@@ -10,7 +8,7 @@ const EXAMPLES = [
   ["Inventory", "Summarize recorded inventory levels."],
   ["Trend", "Show the trend analysis for sales revenue."],
   ["Policy", "What is the inventory reorder policy?"],
-  ["Policy", "What does the returns policy say about refunds?"],
+  ["Orders", "Reorder anything low in WH-B"],
 ];
 
 const TOOL_NAMES = {
@@ -18,58 +16,16 @@ const TOOL_NAMES = {
   rag: "Policy documents",
   calculator: "Calculator",
   data_analysis: "Trend analysis",
+  stock: "Stock levels",
+  purchase_orders: "Purchase orders",
 };
 
-const MONEY_WORDS = ["cost", "revenue", "price", "amount", "sales", "profit", "expense"];
-
-const $ = (id) => document.getElementById(id);
 const thread = $("thread");
 const form = $("composer");
 const input = $("question");
 const send = $("send");
 let turnCount = 0;
 let busy = false;
-
-// ---------- small helpers ----------
-
-function el(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
-
-function escapeHtml(text) {
-  return String(text).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-}
-
-function label(name) {
-  return String(name).replace(/_/g, " ").trim().replace(/\b\w/g, (c) => c.toUpperCase());
-}
-
-function formatValue(value, column = "") {
-  if (value === null || value === undefined) return "—";
-  if (typeof value === "boolean") return value ? "Yes" : "No";
-  if (typeof value === "number") {
-    const money = MONEY_WORDS.some((word) => String(column).toLowerCase().includes(word));
-    const digits = money || !Number.isInteger(value) ? 2 : 0;
-    return value.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
-  }
-  if (typeof value === "object") return JSON.stringify(value);
-  return String(value);
-}
-
-const icon = {
-  check: '<svg viewBox="0 0 20 20"><path d="M5 10.5l3.2 3L15 7"/></svg>',
-  alert: '<svg viewBox="0 0 20 20"><path d="M10 6.5v4.5M10 14h.01"/><circle cx="10" cy="10" r="7"/></svg>',
-  clock: '<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7"/><path d="M10 6.5V10l2.5 1.5"/></svg>',
-};
-
-function chip(text, kind, iconName) {
-  const node = el("span", "chip" + (kind ? " " + kind : ""));
-  node.innerHTML = (iconName ? icon[iconName] : "") + escapeHtml(text);
-  return node;
-}
 
 // ---------- answer text ----------
 
@@ -99,20 +55,6 @@ function renderMarkdown(text) {
 }
 
 // ---------- data view (chart and table) ----------
-
-function buildTable(columns, rows) {
-  const numeric = columns.map((_, i) => rows.every((row) => row[i] === null || typeof row[i] === "number"));
-  const wrap = el("div", "table-wrap");
-  const table = wrap.appendChild(el("table"));
-  const head = table.appendChild(el("thead")).appendChild(el("tr"));
-  columns.forEach((column, i) => head.appendChild(el("th", numeric[i] ? "n" : "", label(column))));
-  const body = table.appendChild(el("tbody"));
-  for (const row of rows) {
-    const tr = body.appendChild(el("tr"));
-    columns.forEach((column, i) => tr.appendChild(el("td", numeric[i] ? "n" : "", formatValue(row[i], column))));
-  }
-  return wrap;
-}
 
 function buildBars(columns, rows) {
   const valueIndex = columns.findLastIndex((_, i) => rows.every((row) => typeof row[i] === "number"));
@@ -145,8 +87,8 @@ function renderData(item) {
   const head = section.appendChild(el("div", "data-head"));
   const titleNode = head.appendChild(el("span", "data-title"));
   const table = buildTable(columns, rows);
-  const bars = buildBars(columns, rows);
-  titleNode.textContent = `${item.summary || "Result"} · ${rows.length.toLocaleString("en-US")} rows`;
+  const bars = item.view === "table" ? null : buildBars(columns, rows);
+  titleNode.textContent = `${item.summary || "Result"} · ${rows.length.toLocaleString("en-US")} row${rows.length === 1 ? "" : "s"}`;
 
   if (!bars) {
     section.appendChild(table);
@@ -172,15 +114,6 @@ function renderData(item) {
 
 // ---------- sources and details ----------
 
-function detailsBlock(title, count, children) {
-  const block = el("details");
-  const summary = block.appendChild(el("summary", "", title));
-  if (count !== undefined) summary.appendChild(el("span", "count", `${count}`));
-  const body = block.appendChild(el("div", "detail-body"));
-  children.forEach((child) => body.appendChild(child));
-  return block;
-}
-
 function renderSource(item) {
   const box = el("div", "source");
   const head = box.appendChild(el("div", "source-head"));
@@ -200,7 +133,7 @@ function renderExtras(data, elapsed) {
   const extra = el("div", "extra");
   const evidence = (data.evidence || []).filter((item) => item && typeof item === "object");
 
-  const sources = evidence.filter((item) => item.source !== "sql" && (item.excerpt || item.summary));
+  const sources = evidence.filter((item) => !item.columns && (item.excerpt || item.summary));
   if (sources.length) extra.appendChild(detailsBlock("Sources", sources.length, sources.map(renderSource)));
 
   const queries = evidence.filter((item) => item.source === "sql");
@@ -232,12 +165,6 @@ function renderExtras(data, elapsed) {
     extra.appendChild(detailsBlock("Warnings", data.errors.length, [listOf(data.errors)]));
   }
   return extra;
-}
-
-function listOf(items) {
-  const list = el("ul", "plain-list");
-  items.forEach((item) => list.appendChild(el("li", "", String(item))));
-  return list;
 }
 
 // ---------- conversation ----------
@@ -275,9 +202,13 @@ function showAnswer(turn, data, elapsed) {
   const body = turn.querySelector(".answer-body");
   body.replaceChildren(renderMarkdown(data.answer || "No answer was returned."));
   for (const item of data.evidence || []) {
-    if (item && Array.isArray(item.columns) && Array.isArray(item.rows) && item.rows.length > 1) {
+    if (item && Array.isArray(item.columns) && Array.isArray(item.rows) && item.rows.length > (item.view === "table" ? 0 : 1)) {
       body.appendChild(renderData(item));
     }
+  }
+  if ((data.order_ids || []).length) {
+    const link = body.appendChild(el("a", "button-link", "Review the draft orders"));
+    link.href = `/orders.html#${data.order_ids[0]}`;
   }
   body.appendChild(renderExtras(data, elapsed));
 }
@@ -303,7 +234,7 @@ async function ask(question) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
-    const response = await fetch(`${API}/chat`, {
+    const response = await fetch("/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ query: question }),
@@ -330,26 +261,10 @@ async function ask(question) {
   }
 }
 
-// ---------- account and status ----------
-
-function toLogin() {
-  location.replace("/login.html");
-}
-
-async function loadAccount() {
-  const response = await fetch(`${API}/me`).catch(() => null);
-  if (!response) return;
-  if (response.status === 401) return toLogin();
-  if (!response.ok) return;
-  const user = await response.json();
-  $("account-name").textContent = user.username;
-  $("account-role").textContent = label(user.role);
-  $("account").hidden = false;
-  if (user.role === "admin") showModel();
-}
+// ---------- status ----------
 
 async function showModel() {
-  const config = await fetch(`${API}/config`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const config = await fetch("/config").then((r) => (r.ok ? r.json() : null)).catch(() => null);
   if (config) {
     $("status-sub").textContent = config.provider === "groq"
       ? `Model: ${config.groq_model}`
@@ -360,7 +275,7 @@ async function showModel() {
 async function checkStatus() {
   const dot = $("status-dot");
   try {
-    const health = await fetch(`${API}/health`);
+    const health = await fetch("/health");
     if (!health.ok) throw new Error();
     dot.className = "dot ok";
     $("status-line").textContent = "API connected";
@@ -402,16 +317,6 @@ input.addEventListener("input", resize);
 
 $("new-chat").addEventListener("click", () => location.reload());
 
-$("sign-out").addEventListener("click", async () => {
-  const response = await fetch(`${API}/logout`, { method: "POST" }).catch(() => null);
-  if (response?.ok) toLogin();
-});
-
-$("menu").addEventListener("click", () => {
-  const open = $("sidebar").classList.toggle("open");
-  $("menu").setAttribute("aria-expanded", String(open));
-});
-
 for (const [kind, text] of EXAMPLES) {
   const button = el("button", "example");
   button.type = "button";
@@ -421,6 +326,8 @@ for (const [kind, text] of EXAMPLES) {
 }
 
 resize();
-loadAccount();
+loadAccount().then((user) => {
+  if (user?.role === "admin") showModel();
+});
 checkStatus();
 thread.addEventListener("click", () => $("sidebar").classList.remove("open"));

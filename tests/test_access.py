@@ -29,10 +29,12 @@ ACCESS = {
     ("GET", "/me"): SIGNED_IN,
     ("POST", "/chat"): SIGNED_IN,
     ("GET", "/config"): {"admin"},
-    ("POST", "/approvals"): {"requester", "admin"},
-    ("GET", "/approvals"): {"requester", "approver", "admin"},
-    ("GET", "/approvals/{request_id}"): {"requester", "approver", "admin"},
-    ("POST", "/approvals/{request_id}/decision"): {"approver", "admin"},
+    ("POST", "/orders/drafts"): {"requester", "admin"},
+    ("GET", "/orders"): {"requester", "approver", "admin"},
+    ("GET", "/orders/{order_id}"): {"requester", "approver", "admin"},
+    ("PATCH", "/orders/{order_id}"): {"requester", "admin"},
+    ("POST", "/orders/{order_id}/decision"): {"approver", "admin"},
+    ("POST", "/orders/{order_id}/retry"): {"approver", "admin"},
 }
 PASSWORD = "correct horse battery"
 
@@ -52,8 +54,9 @@ def test_the_table_covers_every_route():
 @pytest.mark.parametrize("method, path", ACCESS)
 def test_every_role_against_every_route(visitor, sign_in, method, path, role):
     client = visitor() if role == "visitor" else sign_in(role)
-    # An empty body is invalid, so an allowed call ends in 422 and changes nothing.
-    response = client.request(method, path.replace("{request_id}", "none"), json={} if method == "POST" else None)
+    # This body is invalid everywhere, so an allowed call ends in 422 and changes nothing.
+    body = {"warehouse": "", "role": "", "query": ""} if method != "GET" else None
+    response = client.request(method, path.replace("{order_id}", "999999"), json=body)
     if role in ACCESS[method, path]:
         assert response.status_code in {200, 404, 422}
     else:

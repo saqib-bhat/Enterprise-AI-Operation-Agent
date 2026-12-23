@@ -1,3 +1,4 @@
+import secrets
 from typing import Literal
 
 from pydantic import Field, field_validator
@@ -16,7 +17,13 @@ class Settings(BaseSettings):
     chat_requests_per_minute: int = Field(default=10, ge=1, le=1000)
     # Kept below the 100 requests a day of a free Groq key. Past it, the agent uses its rules only.
     model_calls_per_day: int = Field(default=90, ge=0)
-    # The application role: owns the tables, loads data and stores approvals.
+    # Hours between automatic checks for low stock. 0 turns them off; people can always ask.
+    low_stock_check_hours: int = Field(default=0, ge=0, le=720)
+    # Where approved orders are sent. The app serves a sandbox under /sandbox for this.
+    purchasing_url: str = "http://127.0.0.1:8000/sandbox"
+    # With the built-in sandbox a random key is enough. Set one if several server processes share the work.
+    purchasing_api_key: str = Field(default_factory=lambda: secrets.token_urlsafe(32), min_length=16)
+    # The application role: owns the tables, loads data and stores users and orders.
     database_url: str = "postgresql+psycopg://ops:ops@127.0.0.1:5432/operations"
     # The role that answers questions. It can only read the three business tables.
     readonly_database_url: str = "postgresql+psycopg://ops_reader:ops_reader@127.0.0.1:5432/operations"
