@@ -12,7 +12,7 @@ An AI operations assistant that answers business questions from a sales, invento
 - A second check compares every answer with the dates, names and figure in the question
 - Runs without an LLM. An optional Groq model helps to read unusual wording, under the same checks
 - FAISS + Sentence Transformers for CPU-friendly retrieval
-- FastAPI REST API
+- FastAPI REST API with login, four roles and usage limits
 - Docker / Docker Compose
 - CI on every push: tests, answer scores, lint, type checks, a dependency vulnerability scan and Docker builds
 - Scored on 356 labelled questions ([results](#answer-quality))
@@ -63,8 +63,14 @@ ENTERPRISE AI OPERATIONS AGENT/
 │   │
 │   ├── api/
 │   │   ├── main.py
+│   │   ├── access.py        who may call a route, and how often
 │   │   └── routes/
-│   │       └── chat.py
+│   │
+│   ├── approvals/           stored approval requests
+│   │
+│   ├── auth/                users, sessions and usage limits
+│   │
+│   ├── database/            tables, migrations and CSV loading
 │   │
 │   ├── evaluation/          labelled questions and scorer
 │   │
@@ -125,7 +131,11 @@ DATABASE_URL=postgresql://ops:ops@127.0.0.1:5432/operations
 READONLY_DATABASE_URL=postgresql://ops_reader:ops_reader@127.0.0.1:5432/operations
 VECTOR_STORE_PATH=./vector_store
 LOG_LEVEL=INFO
+COOKIE_SECURE=false
+DEMO_LOGIN=true
 ```
+
+The last two lines are for `http://127.0.0.1` only. Leave them out on a public server. [CONFIGURATION.md](CONFIGURATION.md) lists every setting.
 
 Never commit `.env` or API keys. `.env.example` is safe to commit.
 
@@ -154,10 +164,22 @@ Activate the virtual environment:
 .\.venv\Scripts\Activate.ps1
 ```
 
-Start PostgreSQL, create the tables and load the CSV files. The second command is safe to run again:
+Start PostgreSQL. With Docker:
 
 ```powershell
 docker compose up -d db
+```
+
+Or use a PostgreSQL server you have installed (version 13 or newer), and create the role and database once:
+
+```powershell
+psql -U postgres -c "CREATE ROLE ops LOGIN CREATEROLE CREATEDB PASSWORD 'ops'"
+psql -U postgres -c "CREATE DATABASE operations OWNER ops"
+```
+
+Create the tables and load the CSV files. Run this again after every update; it is safe to repeat:
+
+```powershell
 python scripts/initialize_database.py
 ```
 
@@ -167,7 +189,13 @@ Run the API:
 uvicorn app.api.main:app --reload
 ```
 
-Open `http://127.0.0.1:8000`. The API serves the web interface from `frontend/` itself, so there is no second process and no build step.
+Open `http://127.0.0.1:8000` and sign in with a demo account, or create your own user. The command asks for a password:
+
+```powershell
+python scripts/manage_user.py asha admin
+```
+
+The API serves the web interface from `frontend/` itself, so there is no second process and no build step.
 
 If the PDFs in `data/documents` change, rebuild the RAG index:
 
@@ -187,10 +215,18 @@ Health check:
 Invoke-RestMethod -Uri "http://127.0.0.1:8000/health"
 ```
 
-Chat example:
+Chat example. The first command signs in and keeps the session:
 
 ```powershell
 Invoke-RestMethod `
+  -Uri "http://127.0.0.1:8000/login/demo" `
+  -Method POST `
+  -ContentType "application/json" `
+  -Body '{"role":"viewer"}' `
+  -SessionVariable session
+
+Invoke-RestMethod `
+  -WebSession $session `
   -Uri "http://127.0.0.1:8000/chat" `
   -Method POST `
   -ContentType "application/json" `
@@ -248,7 +284,7 @@ The API returns the query, answer, tools used, evidence, verification result, an
 
 ## Testing
 
-The tests need the PostgreSQL server from `docker compose up -d db`. They create their own database and remove it afterwards.
+The tests need a running PostgreSQL server, see [Run Locally](#run-locally). They create their own database and remove it afterwards.
 
 Run all tests:
 
@@ -287,18 +323,14 @@ The held-out row is the better guide to new questions. The goal for it is 95%. M
 
 ## Human approval queue
 
-The API can record proposed `inventory_replenishment` and `purchase_order` actions for a human decision. Approval records are stored in PostgreSQL, in a table that the question-answering role cannot read. Proposal creation requires `APPROVAL_SUBMIT_TOKEN`; listing, reading, and deciding requests require the separate reviewer credential `APPROVAL_API_TOKEN`. When the required token is unset, that API operation returns `503` and remains disabled. Keep the submitter credential away from reviewers and the reviewer credential away from automated requesters.
+The API records proposed `inventory_replenishment` and `purchase_order` actions for a human decision. A requester proposes, and someone else decides. The names come from the login, so the record shows who really asked and who really approved.
 
-```env
-APPROVAL_API_TOKEN=replace-with-a-long-random-reviewer-secret
-APPROVAL_SUBMIT_TOKEN=replace-with-a-different-long-random-submitter-secret
-```
+- `POST /approvals` creates a pending request with a JSON payload. For requesters and admins.
+- `GET /approvals?status=pending` lists requests; `GET /approvals/{id}` reads one. Requesters see only their own.
+- `POST /approvals/{id}/decision` records one `approved` or `rejected` decision with a reason. For approvers and admins. Deciding your own request returns `403`, a second decision `409`.
 
-- `POST /approvals` creates a pending request with a JSON payload.
-- `GET /approvals?status=pending` lists requests; `GET /approvals/{id}` reads one.
-- `POST /approvals/{id}/decision` records one `approved` or `rejected` decision, reviewer label, reason, and timestamp. A second decision returns `409`.
+It records decisions only. It does not create a purchase order, contact a vendor or take any other outside action. [SECURITY.md](SECURITY.md) has the full table of roles.
 
-This increment records and gates decisions only. It does not create a purchase order, contact a vendor, or execute any external action. The submitter and reviewer labels are audit annotations; neither is verified as an individual identity by these shared bearer credentials. Configure distinct strong secrets and place the API behind your normal identity-aware access layer before using it beyond a trusted local environment.
 ## API
 
 ### `GET /health`
@@ -309,7 +341,14 @@ This increment records and gates decisions only. It does not create a purchase o
 }
 ```
 
+### Login
+
+- `POST /login` with `username` and `password`, or `POST /login/demo` with `role`, sets the session cookie.
+- `GET /me` returns the signed-in user. `POST /logout` ends the session.
+
 ### `POST /chat`
+
+Needs a signed-in user. More than 10 questions in a minute returns `429` with a `Retry-After` header.
 
 Request:
 
@@ -348,7 +387,7 @@ Unsupported forecasting questions are refused because the agent does not contain
 - About one in seven answerable questions in new wording is not answered correctly, see [answer quality](#answer-quality). Most are refused; rephrasing usually helps.
 - A question outside the policy documents can occasionally get a quote that does not answer it. The quote is always real text with its source.
 - Not supported: exclusions ("all regions except Europe"), medians, averages per month, and limits on totals.
-- `/chat` has no login or rate limit. Do not expose it publicly with a paid provider key.
+- Proposing and approving orders works through the API only. The web page for it is not built yet.
 
 ## Current Status
 
@@ -359,6 +398,7 @@ Unsupported forecasting questions are refused because the agent does not contain
 | SQL Tool | Read-only database role, read-only transaction, statement timeout and row cap |
 | RAG Retrieval | Working |
 | CPU Embeddings | Working |
+| Login and roles | Four roles, tested against every route |
 | Verification | Checks dates, names, figures and quotes against the question and the evidence |
 | Tests | Run in CI on every push |
 | Answer quality | Scored in CI on 356 labelled questions |

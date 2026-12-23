@@ -1,4 +1,7 @@
 from __future__ import annotations
+
+from datetime import datetime
+
 from sqlalchemy import (
     JSON,
     CheckConstraint,
@@ -8,10 +11,11 @@ from sqlalchemy import (
     Numeric,
     Date,
     DateTime,
+    ForeignKey,
     Text,
     MetaData,
 )
-from sqlalchemy.orm import DeclarativeBase
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 # Use naming convention for easier migrations later
 convention = {
@@ -68,7 +72,10 @@ class Inventory(Base):
 
 class ApprovalRequest(Base):
     __tablename__ = "approval_requests"
-    __table_args__ = (CheckConstraint("status IN ('pending', 'approved', 'rejected')", name="status"),)
+    __table_args__ = (
+        CheckConstraint("status IN ('pending', 'approved', 'rejected')", name="status"),
+        CheckConstraint("decided_by <> requested_by", name="not_own"),
+    )
     id = Column(String(36), primary_key=True)
     action_type = Column(String(50), nullable=False)
     title = Column(String(200), nullable=False)
@@ -79,3 +86,29 @@ class ApprovalRequest(Base):
     decided_by = Column(String(120))
     decision_reason = Column(Text)
     decided_at = Column(DateTime(timezone=True))
+
+
+class User(Base):
+    __tablename__ = "users"
+    __table_args__ = (CheckConstraint("role IN ('viewer', 'requester', 'approver', 'admin')", name="role"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    username: Mapped[str] = mapped_column(String(50), unique=True)
+    # Demo accounts have no password.
+    password_hash: Mapped[str | None] = mapped_column(String(255))
+    role: Mapped[str] = mapped_column(String(20))
+    is_active: Mapped[bool]
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class UserSession(Base):
+    __tablename__ = "user_sessions"
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+
+
+class UsageCounter(Base):
+    __tablename__ = "usage_counters"
+    name: Mapped[str] = mapped_column(String(100), primary_key=True)
+    window_start: Mapped[datetime] = mapped_column(DateTime(timezone=True), primary_key=True)
+    count: Mapped[int]

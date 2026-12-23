@@ -4,10 +4,12 @@ import logging
 import time
 from pathlib import Path
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.api.routes import approvals, chat
+from app.api.access import allow, is_cross_site
+from app.api.routes import approvals, chat, login
 from app.config import settings
 from app.llm.factory import get_provider
 from app.observability import configure_logging, new_request_id, request_id_var
@@ -17,6 +19,7 @@ logger = logging.getLogger(__name__)
 
 app = FastAPI(title="Enterprise AI Operations Agent")
 
+app.include_router(login.router)
 app.include_router(chat.router)
 app.include_router(approvals.router)
 
@@ -27,7 +30,8 @@ async def correlate_request(request: Request, call_next):
     token = request_id_var.set(request_id)
     started = time.monotonic()
     try:
-        response = await call_next(request)
+        response = (JSONResponse({"detail": "Requests from other websites are refused"}, 403)
+                    if is_cross_site(request) else await call_next(request))
         response.headers["X-Request-ID"] = request_id
         logger.info("request_completed method=%s status=%s duration_ms=%.1f",
                     request.method, response.status_code,
@@ -48,7 +52,7 @@ def health_check():
     return {"status": "ok"}
 
 
-@app.get("/config")
+@app.get("/config", dependencies=[Depends(allow("admin"))])
 def runtime_config():
     """Expose non-secret runtime diagnostics for deployment troubleshooting."""
     provider = get_provider()

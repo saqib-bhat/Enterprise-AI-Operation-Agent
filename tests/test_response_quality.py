@@ -1,11 +1,9 @@
 from __future__ import annotations
 
 import pytest
-from fastapi.testclient import TestClient
 
 from app.agent import evidence, response, verifier
 from app.agent.graph import run_graph
-from app.api.main import app
 from app.config import settings
 from app.rag import retrieval
 from app.rag.chunking import chunk_text
@@ -120,9 +118,9 @@ def test_verifier_rejects_figures_that_do_not_fit_the_question(monkeypatch, chan
     assert any(reason in item for item in checked["reasons"])
 
 
-def test_line_breaks_survive_the_api_and_the_page_is_served(monkeypatch):
+def test_line_breaks_survive_the_api_and_the_page_is_served(sign_in, monkeypatch):
     monkeypatch.setattr(settings, "llm_provider", "mock")
-    client = TestClient(app)
+    client = sign_in("viewer")
     answer = client.post("/chat", json={"query": "What was July revenue?"}).json()["answer"]
     assert "\n\n" in answer and "\\n" not in answer
 

@@ -5,6 +5,7 @@ from typing import Any, Dict, Optional
 from abc import ABC, abstractmethod
 import time
 
+from app.auth.limits import consume
 from app.config import settings
 
 
@@ -125,6 +126,10 @@ class GroqProvider(LLMProvider):
         # generic category without exposing credentials or the response body.
         resp = None
         for attempt in range(self.max_retries + 1):
+            # Retries count too, because Groq counts them.
+            if not consume("model", settings.model_calls_per_day, 86_400):
+                logger.warning("LLM provider request skipped (category=daily_limit)")
+                raise ProviderError("daily_limit", "The daily limit for model calls is reached")
             try:
                 resp = requests.post(
                     self.GROQ_API_URL,

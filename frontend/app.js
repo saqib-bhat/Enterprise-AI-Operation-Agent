@@ -287,7 +287,8 @@ function showError(turn, message) {
   turn.querySelector(".answer-body").replaceChildren(el("p", "error-text", message));
 }
 
-function errorFor(status) {
+function errorFor(status, retryAfter) {
+  if (status === 429) return `You have asked too many questions in a short time. Try again in ${retryAfter || 60} seconds.`;
   if (status === 422) return "The request was rejected as invalid. Check the question and try again.";
   if (status === 500) return "The backend hit an internal error. The server log has the details.";
   return `The API returned HTTP ${status}.`;
@@ -308,7 +309,8 @@ async function ask(question) {
       body: JSON.stringify({ query: question }),
       signal: controller.signal,
     });
-    if (!response.ok) return showError(turn, errorFor(response.status));
+    if (response.status === 401) return toLogin();
+    if (!response.ok) return showError(turn, errorFor(response.status, response.headers.get("Retry-After")));
     let data;
     try {
       data = await response.json();
@@ -328,7 +330,32 @@ async function ask(question) {
   }
 }
 
-// ---------- status ----------
+// ---------- account and status ----------
+
+function toLogin() {
+  location.replace("/login.html");
+}
+
+async function loadAccount() {
+  const response = await fetch(`${API}/me`).catch(() => null);
+  if (!response) return;
+  if (response.status === 401) return toLogin();
+  if (!response.ok) return;
+  const user = await response.json();
+  $("account-name").textContent = user.username;
+  $("account-role").textContent = label(user.role);
+  $("account").hidden = false;
+  if (user.role === "admin") showModel();
+}
+
+async function showModel() {
+  const config = await fetch(`${API}/config`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  if (config) {
+    $("status-sub").textContent = config.provider === "groq"
+      ? `Model: ${config.groq_model}`
+      : "Rules only, no language model";
+  }
+}
 
 async function checkStatus() {
   const dot = $("status-dot");
@@ -337,12 +364,6 @@ async function checkStatus() {
     if (!health.ok) throw new Error();
     dot.className = "dot ok";
     $("status-line").textContent = "API connected";
-    const config = await fetch(`${API}/config`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-    if (config) {
-      $("status-sub").textContent = config.provider === "groq"
-        ? `Model: ${config.groq_model}`
-        : "Rules only, no language model";
-    }
   } catch {
     dot.className = "dot down";
     $("status-line").textContent = "API not reachable";
@@ -381,6 +402,11 @@ input.addEventListener("input", resize);
 
 $("new-chat").addEventListener("click", () => location.reload());
 
+$("sign-out").addEventListener("click", async () => {
+  const response = await fetch(`${API}/logout`, { method: "POST" }).catch(() => null);
+  if (response?.ok) toLogin();
+});
+
 $("menu").addEventListener("click", () => {
   const open = $("sidebar").classList.toggle("open");
   $("menu").setAttribute("aria-expanded", String(open));
@@ -395,5 +421,6 @@ for (const [kind, text] of EXAMPLES) {
 }
 
 resize();
+loadAccount();
 checkStatus();
 thread.addEventListener("click", () => $("sidebar").classList.remove("open"));

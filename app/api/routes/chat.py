@@ -1,9 +1,10 @@
 """Chat endpoint for the Enterprise AI Operations Agent API."""
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field, field_validator
 
 from app.agent.graph import run_graph
+from app.api.access import may_chat
 
 router = APIRouter()
 
@@ -39,6 +40,7 @@ class ErrorResponse(BaseModel):
 
 @router.post(
     "/chat",
+    dependencies=[Depends(may_chat)],
     response_model=ChatResponse,
     responses={
         400: {"model": ErrorResponse, "description": "Invalid query"},

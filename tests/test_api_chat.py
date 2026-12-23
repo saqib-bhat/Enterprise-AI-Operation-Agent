@@ -1,11 +1,13 @@
 """Tests for the FastAPI chat endpoint."""
 
-from fastapi.testclient import TestClient
+import pytest
 
-from app.api.main import app
 from app.config import settings
 
-client = TestClient(app)
+
+@pytest.fixture
+def client(sign_in):
+    return sign_in("viewer")
 
 
 def setup_mock_provider(monkeypatch):
@@ -16,14 +18,14 @@ def setup_mock_provider(monkeypatch):
     _f._provider_instance = None
 
 
-def test_health_check():
+def test_health_check(client):
     """Test that the health endpoint remains working."""
     response = client.get("/health")
     assert response.status_code == 200
     assert response.json() == {"status": "ok"}
 
 
-def test_chat_success(monkeypatch):
+def test_chat_success(client, monkeypatch):
     """Test successful chat request."""
     setup_mock_provider(monkeypatch)
     
@@ -64,7 +66,7 @@ def test_chat_success(monkeypatch):
     assert isinstance(data["latency"], dict)
 
 
-def test_chat_missing_query(monkeypatch):
+def test_chat_missing_query(client, monkeypatch):
     """Test that missing query is rejected."""
     setup_mock_provider(monkeypatch)
     
@@ -73,7 +75,7 @@ def test_chat_missing_query(monkeypatch):
     assert response.status_code == 422  # Validation error
 
 
-def test_chat_empty_query(monkeypatch):
+def test_chat_empty_query(client, monkeypatch):
     """Test that empty query is rejected."""
     setup_mock_provider(monkeypatch)
     
@@ -82,7 +84,7 @@ def test_chat_empty_query(monkeypatch):
     assert response.status_code == 422  # Validation error
 
 
-def test_chat_whitespace_query(monkeypatch):
+def test_chat_whitespace_query(client, monkeypatch):
     """Test that whitespace-only query is rejected."""
     setup_mock_provider(monkeypatch)
     
@@ -95,7 +97,7 @@ def test_chat_whitespace_query(monkeypatch):
     assert response.status_code == 422  # Validation error
 
 
-def test_chat_agent_error_handling(monkeypatch):
+def test_chat_agent_error_handling(client, monkeypatch):
     """Test that agent errors are handled gracefully without exposing internals."""
     setup_mock_provider(monkeypatch)
     
@@ -116,7 +118,7 @@ def test_chat_agent_error_handling(monkeypatch):
     assert "stack" not in response_text
 
 
-def test_an_unreachable_database_is_an_error_and_not_a_wrong_answer(monkeypatch):
+def test_an_unreachable_database_is_an_error_and_not_a_wrong_answer(client, monkeypatch):
     monkeypatch.setattr(settings, "readonly_database_url", "postgresql+psycopg://a:b@127.0.0.1:1/none")
     response = client.post("/chat", json={"query": "Top 3 regions by revenue in 2025"})
     assert response.status_code == 500

@@ -1,0 +1,106 @@
+"""Storage for users and their sessions."""
+from __future__ import annotations
+
+import hashlib
+import secrets
+from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
+
+from sqlalchemy import delete, literal, or_, select
+from sqlalchemy.dialects.postgresql import insert
+
+from app.auth.passwords import hash_password, verify_password
+from app.config import settings
+from app.database.connection import get_session
+from app.database.models import UsageCounter, User, UserSession
+
+SESSION_HOURS = 12
+# There is no demo admin, because anyone who can open the page can use a demo account.
+DEMO_ROLES = ("viewer", "requester", "approver")
+
+
+@dataclass(frozen=True)
+class CurrentUser:
+    username: str
+    role: str
+
+
+def _token_hash(token: str) -> str:
+    # The database keeps only the hash, so a leaked table does not contain usable sessions.
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def save_user(username: str, role: str, password: str | None = None) -> None:
+    """Create a user, or change the role or password of an existing one. Open sessions of the user end."""
+    with get_session() as session, session.begin():
+        user = session.scalar(select(User).where(User.username == username))
+        if user is None:
+            user = User(username=username, created_at=datetime.now(timezone.utc))
+            session.add(user)
+        user.role = role
+        user.is_active = True
+        if password is not None:
+            user.password_hash = hash_password(password)
+        session.flush()
+        session.execute(delete(UserSession).where(UserSession.user_id == user.id))
+
+
+def disable_user(username: str) -> bool:
+    """Block a user. Rows are never deleted, because approvals refer to the name."""
+    with get_session() as session, session.begin():
+        user = session.scalar(select(User).where(User.username == username))
+        if user is None:
+            return False
+        user.is_active = False
+        session.execute(delete(UserSession).where(UserSession.user_id == user.id))
+        return True
+
+
+def _start_session(user_id: int) -> str:
+    token, now = secrets.token_urlsafe(32), datetime.now(timezone.utc)
+    with get_session() as session, session.begin():
+        session.execute(delete(UserSession).where(UserSession.expires_at <= now))
+        session.execute(delete(UsageCounter).where(UsageCounter.window_start < now - timedelta(days=2)))
+        session.add(UserSession(token_hash=_token_hash(token), user_id=user_id,
+                                expires_at=now + timedelta(hours=SESSION_HOURS)))
+    return token
+
+
+def log_in(username: str, password: str) -> str | None:
+    """Return a new session token, or None if the name or password is wrong."""
+    with get_session() as session:
+        user = session.scalar(select(User).where(User.username == username, User.is_active))
+    if not verify_password(password, user.password_hash if user else None) or user is None:
+        return None
+    return _start_session(user.id)
+
+
+def log_in_demo(role: str) -> str:
+    """Open a session for the shared demo account of a role. It has no password."""
+    name = f"demo-{role}"
+    with get_session() as session, session.begin():
+        session.execute(
+            insert(User)
+            .values(username=name, role=role, is_active=True, created_at=datetime.now(timezone.utc))
+            .on_conflict_do_nothing(index_elements=[User.username]))
+        user_id = session.scalar(select(User.id).where(User.username == name))
+    assert user_id is not None
+    return _start_session(user_id)
+
+
+def find_user(token: str) -> CurrentUser | None:
+    query = (
+        select(User.username, User.role)
+        .join(UserSession, UserSession.user_id == User.id)
+        .where(UserSession.token_hash == _token_hash(token), User.is_active,
+               UserSession.expires_at > datetime.now(timezone.utc),
+               # Turning demo accounts off also ends their open sessions.
+               or_(User.password_hash.is_not(None), literal(settings.demo_login))))
+    with get_session() as session:
+        row = session.execute(query).first()
+    return CurrentUser(row.username, row.role) if row else None
+
+
+def log_out(token: str) -> None:
+    with get_session() as session, session.begin():
+        session.execute(delete(UserSession).where(UserSession.token_hash == _token_hash(token)))

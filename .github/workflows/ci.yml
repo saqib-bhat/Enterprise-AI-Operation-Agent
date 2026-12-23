@@ -67,11 +67,17 @@ jobs:
           persist-credentials: false
       - name: Build and start the image
         run: docker compose up --build --detach
+        env:
+          DEMO_LOGIN: "true"
+          COOKIE_SECURE: "false"
       - name: Check that the API, database and UI respond
         run: |
           curl --fail --silent --retry 30 --retry-delay 2 --retry-all-errors http://127.0.0.1:8000/health
           curl --fail --silent --retry 30 --retry-delay 2 --retry-all-errors http://127.0.0.1:8000/ | grep --quiet "Operations Agent"
-          curl --fail --silent --json '{"query":"Summarize recorded inventory levels."}' http://127.0.0.1:8000/chat | jq --exit-status .verification.ok
+          ask() { curl --silent --cookie cookies.txt "$@" --json '{"query":"Summarize recorded inventory levels."}' http://127.0.0.1:8000/chat; }
+          test "$(ask --output /dev/null --write-out '%{http_code}')" = 401
+          curl --fail --silent --cookie-jar cookies.txt --json '{"role":"viewer"}' http://127.0.0.1:8000/login/demo
+          ask --fail | jq --exit-status .verification.ok
       - name: Show container logs
         if: failure()
         run: docker compose logs

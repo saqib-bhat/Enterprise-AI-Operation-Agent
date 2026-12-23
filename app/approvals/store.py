@@ -34,23 +34,32 @@ def get_request(request_id: str) -> dict[str, Any] | None:
         return _serialize(item) if item else None
 
 
-def list_requests(status_filter: str | None = None) -> list[dict[str, Any]]:
+def list_requests(status_filter: str | None = None, requested_by: str | None = None) -> list[dict[str, Any]]:
     query = select(ApprovalRequest).order_by(ApprovalRequest.created_at.desc(), ApprovalRequest.id)
     if status_filter:
         query = query.where(ApprovalRequest.status == status_filter)
+    if requested_by:
+        query = query.where(ApprovalRequest.requested_by == requested_by)
     with get_session() as session:
         return [_serialize(item) for item in session.scalars(query)]
 
 
 def decide_request(request_id: str, *, decision: str, reviewer: str, reason: str) -> dict[str, Any] | None:
-    """Record one decision. Of two reviewers who decide at the same time, only the first succeeds."""
+    """Record one decision on someone else's request.
+
+    Of two reviewers who decide at the same time, only the first succeeds.
+    """
     with get_session() as session, session.begin():
         item = session.scalar(
             update(ApprovalRequest)
-            .where(ApprovalRequest.id == request_id, ApprovalRequest.status == "pending")
+            .where(ApprovalRequest.id == request_id, ApprovalRequest.status == "pending",
+                   ApprovalRequest.requested_by != reviewer)
             .values(status=decision, decided_by=reviewer, decision_reason=reason,
                     decided_at=datetime.now(timezone.utc))
             .returning(ApprovalRequest))
         if item is None:
-            return {"conflict": True} if session.get(ApprovalRequest, request_id) else None
+            existing = session.get(ApprovalRequest, request_id)
+            if existing is None:
+                return None
+            return {"own": True} if existing.requested_by == reviewer else {"conflict": True}
         return _serialize(item)

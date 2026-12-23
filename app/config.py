@@ -9,8 +9,13 @@ class Settings(BaseSettings):
     groq_api_key: str | None = None
     groq_model: str = "openai/gpt-oss-20b"
     api_url: str = "http://127.0.0.1:8000"
-    approval_api_token: str | None = None
-    approval_submit_token: str | None = None
+    # Browsers send a secure cookie only over HTTPS. Turn this off for plain http on your own computer.
+    cookie_secure: bool = True
+    # Shows buttons that open a shared demo account without a password.
+    demo_login: bool = False
+    chat_requests_per_minute: int = Field(default=10, ge=1, le=1000)
+    # Kept below the 100 requests a day of a free Groq key. Past it, the agent uses its rules only.
+    model_calls_per_day: int = Field(default=90, ge=0)
     # The application role: owns the tables, loads data and stores approvals.
     database_url: str = "postgresql+psycopg://ops:ops@127.0.0.1:5432/operations"
     # The role that answers questions. It can only read the three business tables.
@@ -18,7 +23,6 @@ class Settings(BaseSettings):
     vector_store_path: str = "./vector_store"
     log_level: Literal["CRITICAL", "ERROR", "WARNING", "INFO", "DEBUG"] = "INFO"
     log_format: Literal["json", "text"] = "json"
-    max_llm_requests_per_session: int = 10
     max_output_tokens: int = 512
     request_timeout: int = Field(default=30, ge=1, le=300)
     max_retries: int = Field(default=2, ge=0, le=5)

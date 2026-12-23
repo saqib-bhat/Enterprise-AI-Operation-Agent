@@ -1,0 +1,208 @@
+"""Tests for login, sessions, roles and usage limits."""
+
+from concurrent.futures import ThreadPoolExecutor
+from unittest.mock import MagicMock, patch
+
+import pytest
+from fastapi.routing import APIRoute
+from sqlalchemy import text
+from sqlalchemy.exc import ProgrammingError
+
+from app.api.main import app
+from app.auth import store
+from app.auth.limits import consume
+from app.auth.passwords import hash_password, verify_password
+from app.config import settings
+from app.database.connection import get_engine, get_readonly_engine
+from app.llm.providers import GroqProvider, ProviderError
+from scripts import manage_user
+
+EVERYONE = {"visitor", "viewer", "requester", "approver", "admin"}
+SIGNED_IN = EVERYONE - {"visitor"}
+# Every route and the roles it lets in. A new route fails the first test until it is added here.
+ACCESS = {
+    ("GET", "/health"): EVERYONE,
+    ("GET", "/login"): EVERYONE,
+    ("POST", "/login"): EVERYONE,
+    ("POST", "/login/demo"): EVERYONE,
+    ("POST", "/logout"): EVERYONE,
+    ("GET", "/me"): SIGNED_IN,
+    ("POST", "/chat"): SIGNED_IN,
+    ("GET", "/config"): {"admin"},
+    ("POST", "/approvals"): {"requester", "admin"},
+    ("GET", "/approvals"): {"requester", "approver", "admin"},
+    ("GET", "/approvals/{request_id}"): {"requester", "approver", "admin"},
+    ("POST", "/approvals/{request_id}/decision"): {"approver", "admin"},
+}
+PASSWORD = "correct horse battery"
+
+
+def test_the_table_covers_every_route():
+    found, routers = set(), [app.router]
+    while routers:
+        for route in routers.pop().routes:
+            if isinstance(route, APIRoute):
+                found |= {(method, route.path) for method in route.methods}
+            elif hasattr(route, "original_router"):
+                routers.append(route.original_router)
+    assert found == set(ACCESS)
+
+
+@pytest.mark.parametrize("role", sorted(EVERYONE))
+@pytest.mark.parametrize("method, path", ACCESS)
+def test_every_role_against_every_route(visitor, sign_in, method, path, role):
+    client = visitor() if role == "visitor" else sign_in(role)
+    # An empty body is invalid, so an allowed call ends in 422 and changes nothing.
+    response = client.request(method, path.replace("{request_id}", "none"), json={} if method == "POST" else None)
+    if role in ACCESS[method, path]:
+        assert response.status_code in {200, 404, 422}
+    else:
+        assert response.status_code == (401 if role == "visitor" else 403)
+
+
+def test_password_login_and_logout(visitor):
+    store.save_user("asha", "approver", PASSWORD)
+    client = visitor()
+    reply = client.post("/login", json={"username": "Asha", "password": PASSWORD})
+    assert reply.status_code == 200
+    cookie = reply.headers["set-cookie"].lower()
+    assert "httponly" in cookie and "secure" in cookie and "samesite=strict" in cookie
+    assert client.get("/me").json() == {"username": "asha", "role": "approver"}
+
+    token = client.cookies["ops_session"]
+    with get_engine().connect() as connection:
+        assert token not in connection.execute(text("SELECT string_agg(token_hash, ' ') FROM user_sessions")).scalar()
+
+    assert client.post("/logout").status_code == 200
+    # The old cookie is useless even to someone who copied it.
+    client.cookies.set("ops_session", token)
+    assert client.get("/me").status_code == 401
+
+
+def test_wrong_name_and_wrong_password_look_the_same(visitor):
+    store.save_user("asha", "viewer", PASSWORD)
+    client = visitor()
+    wrong = [client.post("/login", json={"username": name, "password": "wrong"}) for name in ("asha", "nobody")]
+    assert [reply.status_code for reply in wrong] == [401, 401]
+    assert wrong[0].json() == wrong[1].json()
+
+
+def test_password_guessing_is_limited(visitor):
+    store.save_user("asha", "viewer", PASSWORD)
+    client = visitor()
+    for _ in range(10):
+        assert client.post("/login", json={"username": "asha", "password": "wrong"}).status_code == 401
+    # Capital letters do not give extra attempts, and the right password no longer helps.
+    blocked = client.post("/login", json={"username": "ASHA", "password": PASSWORD})
+    assert blocked.status_code == 429
+    assert 0 < int(blocked.headers["retry-after"]) <= 900
+
+
+def test_sessions_end_when_they_expire_or_the_user_changes(sign_in):
+    client = sign_in("viewer")
+    assert client.get("/me").status_code == 200
+    with get_engine().begin() as connection:
+        connection.execute(text("UPDATE user_sessions SET expires_at = now() - interval '1 second'"))
+    assert client.get("/me").status_code == 401
+
+    client = sign_in("admin", "test-leaver")
+    store.save_user("test-leaver", "viewer")
+    assert client.get("/me").status_code == 401
+    client = sign_in("admin", "test-leaver")
+    assert store.disable_user("test-leaver")
+    assert client.get("/me").status_code == 401
+
+
+def test_demo_accounts_work_only_when_turned_on(visitor, monkeypatch):
+    client = visitor()
+    assert client.get("/login").json() == {"demo_roles": []}
+    assert client.post("/login/demo", json={"role": "viewer"}).status_code == 404
+
+    monkeypatch.setattr(settings, "demo_login", True)
+    assert client.get("/login").json() == {"demo_roles": ["viewer", "requester", "approver"]}
+    assert client.post("/login/demo", json={"role": "admin"}).status_code == 422
+    assert client.post("/login/demo", json={"role": "requester"}).status_code == 200
+    assert client.get("/me").json() == {"username": "demo-requester", "role": "requester"}
+    # A demo account has no password, so the normal login never opens it.
+    assert client.post("/login", json={"username": "demo-requester", "password": "x"}).status_code == 401
+
+    monkeypatch.setattr(settings, "demo_login", False)
+    assert client.get("/me").status_code == 401
+
+
+@pytest.mark.parametrize("headers, refused", [
+    ({"Sec-Fetch-Site": "cross-site"}, True),
+    ({"Sec-Fetch-Site": "same-site"}, True),
+    ({"Origin": "https://evil.example"}, True),
+    ({"Origin": "null"}, True),
+    ({"Sec-Fetch-Site": "same-origin", "Origin": "https://testserver"}, False),
+    ({"Origin": "https://testserver"}, False),
+    ({}, False),
+])
+def test_changes_from_other_websites_are_refused(sign_in, headers, refused):
+    client = sign_in("viewer")
+    assert (client.post("/logout", headers=headers).status_code == 403) is refused
+    assert (client.get("/me").status_code == 200) is refused
+
+
+def test_questions_are_limited_per_user(sign_in, monkeypatch):
+    monkeypatch.setattr(settings, "chat_requests_per_minute", 2)
+    monkeypatch.setattr("app.auth.limits.datetime", MagicMock(wraps=store.datetime, now=lambda zone: NOON))
+    first, second = sign_in("viewer"), sign_in("requester")
+    assert [first.post("/chat", json={"query": "hello"}).status_code for _ in range(3)] == [200, 200, 429]
+    assert second.post("/chat", json={"query": "hello"}).status_code == 200
+
+
+NOON = store.datetime(2030, 1, 1, 12, tzinfo=store.timezone.utc)
+
+
+def test_requests_at_the_same_moment_cannot_pass_the_limit(visitor):
+    visitor()
+    with ThreadPoolExecutor(8) as pool:
+        allowed = list(pool.map(lambda _: consume("race", 5, 86_400), range(24)))
+    assert allowed.count(True) == 5
+    assert consume("off", 0, 86_400) is False
+
+
+def test_model_calls_stop_at_the_daily_limit_and_retries_count(visitor, monkeypatch):
+    visitor()
+    monkeypatch.setattr(settings, "model_calls_per_day", 3)
+    post = MagicMock(return_value=MagicMock(status_code=503))
+    provider = GroqProvider(api_key="test-key-not-real", max_retries=1)
+    with patch.dict("sys.modules", {"requests": MagicMock(post=post)}):
+        with pytest.raises(ProviderError, match="503"):
+            provider.generate("test")
+        with pytest.raises(ProviderError, match="daily limit"):
+            provider.generate("test")
+    assert post.call_count == 3
+
+
+def test_the_question_role_cannot_read_users_or_sessions():
+    for table in ("users", "user_sessions", "usage_counters"):
+        with pytest.raises(ProgrammingError, match="permission denied"), get_readonly_engine().connect() as connection:
+            connection.execute(text(f"SELECT * FROM {table}"))
+
+
+def test_passwords_are_salted_and_checked():
+    first, second = hash_password(PASSWORD), hash_password(PASSWORD)
+    assert first != second and PASSWORD not in first
+    assert verify_password(PASSWORD, first) and verify_password(PASSWORD, second)
+    assert not verify_password("wrong", first)
+    assert not verify_password("", None)
+
+
+def test_manage_user_script(monkeypatch, capsys):
+    def run(*arguments, password=PASSWORD):
+        monkeypatch.setattr("sys.argv", ["manage_user.py", *arguments])
+        monkeypatch.setattr(manage_user.getpass, "getpass", lambda prompt: password)
+        return manage_user.main()
+
+    assert run("Ravi", "admin") == 0
+    assert store.log_in("ravi", PASSWORD)
+    assert run("ravi", "viewer", password="short") == 1
+    assert run("ravi", "--disable") == 0
+    assert store.log_in("ravi", PASSWORD) is None
+    assert run("nobody", "--disable") == 1
+    with pytest.raises(SystemExit):
+        run("demo-viewer", "admin")
+    assert PASSWORD not in capsys.readouterr().out

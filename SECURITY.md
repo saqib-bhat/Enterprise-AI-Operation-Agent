@@ -34,11 +34,44 @@ authorization headers, API keys, prompt/body contents, and raw exception text.
 The `/config` endpoint reports whether a Groq key is configured, never its
 value. Request IDs are normalized as UUIDs before being reflected/logged.
 
-The API still has no end-user identity, tenant isolation, or per-user
-authorization. Approval tokens remain shared bearer credentials and do not
-authenticate the reviewer label. Deploy only behind an identity-aware gateway
-with TLS and appropriate access controls. No external business action is
-performed by this phase.
+## Login, roles and sessions
+
+Every route except `/health`, the login routes and the static page needs a
+signed-in user. The API documentation at `/docs` is public too; it describes the
+routes and holds no data. A test compares every route with every role, and fails
+when a new route is missing from its table.
+
+| Role | Ask questions | Propose | See requests | Decide | `/config` |
+|---|---|---|---|---|---|
+| viewer | yes | no | no | no | no |
+| requester | yes | yes | own | no | no |
+| approver | yes | no | all | yes | no |
+| admin | yes | yes | all | yes | yes |
+
+- Nobody can decide their own request, admins included. The API refuses it, and
+  a constraint in the database refuses it again. The names on a request come
+  from the session, never from the request body.
+- Passwords are hashed with scrypt and a random salt. A wrong name and a wrong
+  password give the same reply and take the same time.
+- A session is a random token in an `HttpOnly`, `Secure`, `SameSite=Strict`
+  cookie. PostgreSQL stores only its hash. It ends after 12 hours, at logout, and
+  when the user's role or password changes or the user is blocked.
+- Changes sent by another website are refused, based on the `Sec-Fetch-Site` and
+  `Origin` headers.
+- Demo accounts are shared, have no password and cannot be admin. They are off by
+  default. All visitors who use one share its question limit.
+- `ops_reader` cannot read the users, sessions or usage counters.
+
+## Usage limits
+
+Limits are counted in PostgreSQL, so they survive a restart and hold for several
+server processes. Each user can ask 10 questions a minute. Each username allows
+10 login attempts in 15 minutes. This stops guessing, but it also means that
+someone who knows a username can block its login for that time. The app makes at
+most 90 model calls a day; after that it answers with its rules only.
+
+Known gaps: there is no limit per network address, no password reset by email and
+no second login factor. Use HTTPS. No external business action is performed yet.
 
 ## Operational safeguards
 

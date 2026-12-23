@@ -20,8 +20,10 @@ file. Do not commit `.env`; `.env.example` contains safe defaults/placeholders.
 | `DATABASE_URL` | local `ops` role | PostgreSQL role that owns the tables, loads data and stores approvals |
 | `READONLY_DATABASE_URL` | local `ops_reader` role | PostgreSQL role that answers questions; reads three tables only |
 | `VECTOR_STORE_PATH` | `./vector_store` | Existing local vector-store directory |
-| `APPROVAL_API_TOKEN` | unset | Reviewer access token; use a high-entropy secret |
-| `APPROVAL_SUBMIT_TOKEN` | unset | Submitter access token; keep separate from reviewer token |
+| `COOKIE_SECURE` | `true` | Send the session cookie over HTTPS only; `false` is for plain http on your own computer |
+| `DEMO_LOGIN` | `false` | Offer shared demo accounts without a password; turning it off ends their sessions |
+| `CHAT_REQUESTS_PER_MINUTE` | `10` | Questions per user in each clock minute, 1–1000; then `429` |
+| `MODEL_CALLS_PER_DAY` | `90` | Groq requests per UTC day for the whole app, retries included; `0` turns the model off |
 
 Compose passes SQL limits, request timeout, retries, token cap, and log format
 to the backend. SQL read access has no row-level tenant isolation. Groq health
