@@ -36,7 +36,7 @@ class AgentState(TypedDict, total=False):
     refusal_reason: Optional[str]
     data_answer: Optional[str]
     document_answer: Optional[str]
-    document_summary: Optional[str]
+    plain_lines: List[Any]
     final_answer: Optional[str]
     final_response: Optional[Dict[str, Any]]
 
@@ -86,7 +86,7 @@ def make_initial_state(query: str, context: Optional[Dict[str, Any]] = None) -> 
         refusal_reason=None,
         data_answer=None,
         document_answer=None,
-        document_summary=None,
+        plain_lines=[],
         final_answer=None,
         final_response=None,
 

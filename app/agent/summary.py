@@ -1,8 +1,8 @@
 """Say the main point of an answer first.
 
 Figures: code finds the highest, lowest and latest value and the direction, so no model writes a number.
-Policies: a language model may put the quoted sentences into plain words. Its text is shown only if it adds no
-number, limit or condition, see `problems`. Otherwise the best quoted sentence leads the answer.
+Policies: a language model may put quoted sentences into plain words, one line for each sentence. A line is shown only
+if it adds and drops no number, limit or exception, see `problems`. Otherwise the sentence itself is shown.
 """
 from __future__ import annotations
 
@@ -223,17 +223,18 @@ def headline(spec: QuerySpec, rows: list[dict[str, Any]]) -> str:
 # ---------------------------------------------------------------------------
 # Policies
 # ---------------------------------------------------------------------------
-_MAX_WORDS = 110
 _NUMBER_WORDS = {word: str(number) for number, word in enumerate(
     "one two three four five six seven eight nine ten eleven twelve".split(), 1)} | {"twice": "2"}
 _NEGATION = re.compile(r"\b(?:no|not|never|none|cannot|can't|don't|doesn't|isn't|without|unless|except|only|nobody)\b")
 # Directions of a limit. A summary may use another word of the same group, but not of the other one.
-_LIMITS = (re.compile(r"\b(?:over|above|more than|exceed\w*|larger|greater|at least|or more)\b"),
-           re.compile(r"\b(?:under|below|less than|fewer than|up to|within|at most|no more than|or less)\b"))
+_LIMITS = (re.compile(r"\b(?:over|above|more than|exceed\w*|larger|greater|at least|or more|minimum)\b"),
+           re.compile(r"\b(?:under|below|less than|fewer than|up to|within|at most|no more than|or less|maximum)\b"))
 _OPTIONAL = re.compile(r"\b(?:optional|recommended|suggested|ideally|if you (?:like|want)|don't have to|not required)\b")
 _SCHEMA = {
-    "type": "object", "properties": {"answered": {"type": "boolean"}, "answer": {"type": "string"}},
-    "required": ["answered", "answer"], "additionalProperties": False,
+    "type": "object", "properties": {"answered": {"type": "boolean"}, "lines": {"type": "array", "items": {
+        "type": "object", "properties": {"sentence": {"type": "integer"}, "text": {"type": "string"}},
+        "required": ["sentence", "text"], "additionalProperties": False}}},
+    "required": ["answered", "lines"], "additionalProperties": False,
 }
 
 
@@ -244,64 +245,73 @@ def _numbers(text: str) -> set[str]:
             for word in words if word[0].isdigit() or (word in _NUMBER_WORDS and word != "one")}
 
 
-def problems(text: str, sentences: list[str], question: str) -> list[str]:
-    """Say why a summary may not be shown. It must not add anything to the sentences it sums up."""
-    source, summary = " ".join(sentences).lower().replace("’", "'"), text.lower().replace("’", "'")
+def problems(text: str, sentence: str, question: str) -> list[str]:
+    """Say why a line in plain words may not be shown. It must not add to or change the sentence it stands for."""
+    source, line = sentence.lower().replace("’", "'"), text.lower().replace("’", "'")
     found = []
-    if not summary.strip() or len(summary.split()) > _MAX_WORDS:
-        found.append("The summary is empty or too long")
-    if not _numbers(summary) <= _numbers(source) | {"1"}:
-        found.append("The summary contains a number that is not in the documents")
-    if _NEGATION.search(summary) and not _NEGATION.search(source):
-        found.append("The summary adds a negation")
-    words = content_stems(summary)
-    for sentence in sentences:
-        # A sentence may be left out. If most of its words are there, its "not" or "unless" has to be there too.
-        stems = content_stems(sentence)
-        if _NEGATION.search(sentence.lower()) and not _NEGATION.search(summary) and len(stems & words) * 2 >= len(stems):
-            found.append("The summary drops a negation")
-    if any(limit.search(summary) and not limit.search(source) for limit in _LIMITS):
-        found.append("The summary changes a limit")
-    if _OPTIONAL.search(summary) and not _OPTIONAL.search(source):
-        found.append("The summary makes a rule optional")
-    if words and len(words & content_stems(f"{source} {question}")) * 2 < len(words):
-        found.append("The summary uses words that are not in the documents")
+    if not line.strip() or "\n" in line or len(line.split()) > max(20, 2 * len(source.split())):
+        found.append("The line is empty or too long")
+    if not _numbers(line) <= _numbers(source) | {"1"}:
+        found.append("The line contains a number that is not in the sentence")
+    if bool(_NEGATION.search(line)) != bool(_NEGATION.search(source)):
+        found.append("The line adds or drops a negation or an exception")
+    if any(limit.search(line) and not limit.search(source) for limit in _LIMITS):
+        found.append("The line changes a limit")
+    if _OPTIONAL.search(line) and not _OPTIONAL.search(source):
+        found.append("The line makes a rule optional")
+    words = content_stems(line)
+    if len(words & content_stems(f"{source} {question}")) * 2 < len(words):
+        found.append("The line uses words that are not in the sentence")
     return found
 
 
-def write_summary(question: str, sentences: list[str]) -> str | None:
-    """Put the quoted sentences into plain words, or return None if the result cannot be trusted.
+def in_plain_words(question: str, sentences: list[str]) -> list[tuple[str, str]]:
+    """Put the quoted sentences into plain words. Return (sentence, line) pairs, the direct answer first.
 
-    `sentences` starts with the best match. Any failure only means that the answer is quoted instead.
+    Each line stands for one sentence and is checked against that sentence alone, so two rules cannot be merged into
+    a third one. A line that fails is replaced by its sentence. Without a usable reply the list is empty.
     """
     try:
         provider = get_provider()
         if isinstance(provider, MockProvider):
-            return None
+            return []
+        numbered = "\n".join(f"{number}. {sentence}" for number, sentence in enumerate(sentences, 1))
         prompt = (
-            "Explain to a new colleague what the policy sentences below say about the question. Use only these sentences.\n"
-            "Start with one short sentence that answers the question directly. If more is useful, add up to three short "
-            "lines that each start with \"- \". Do not copy the sentences. Say them the way people talk: short, everyday "
-            "words, and \"you\" for the reader. For example, \"Requisitions exceeding 3 units shall be submitted to the "
-            "supervisor\" becomes \"If you need more than 3 units, ask the supervisor.\" Use at most 80 words.\n"
-            "Keep the meaning exact: the same numbers, limits, conditions, exceptions and people. Add nothing: no advice, "
-            "no examples, no assumptions. Set answered to false if the sentences do not answer the question.\n"
-            f"Question: {json.dumps(question)}\nPolicy sentences: {json.dumps(sentences)}")
+            "A colleague asks a question about company policy. Put the policy sentences that help to answer it into "
+            "plain words.\n"
+            "Write one line for each sentence you use, with the number of that sentence. Never combine two sentences. "
+            "Start with the sentence that answers the question best, and word its line as a direct answer. Then add the "
+            "sentences that matter for the answer, exceptions included, and leave out the rest. Use at most 4 lines.\n"
+            "Write the way people talk: short, everyday words, and \"you\" for the reader where it fits. For example, "
+            "\"Requisitions exceeding 3 units shall be submitted to the supervisor\" becomes \"If you need more than 3 "
+            "units, ask the supervisor.\"\n"
+            "Keep the meaning exact: the same numbers, limits, conditions, exceptions and people. A minimum is \"at "
+            "least\" and a maximum is \"at most\". Add nothing. "
+            "Set answered to false if the sentences do not answer the question.\n"
+            f"Question: {json.dumps(question)}\nPolicy sentences:\n{numbered}")
         with step("model"):
             reply = provider.generate(
                 prompt, max_completion_tokens=1500, temperature=0,
-                response_format={"type": "json_schema", "json_schema": {"name": "summary", "strict": True, "schema": _SCHEMA}})
+                response_format={"type": "json_schema", "json_schema": {"name": "lines", "strict": True, "schema": _SCHEMA}})
         fields = json.loads(reply.get("text") or "{}")
-        text = re.sub(r"[*#`]", "", fields["answer"]).strip() if fields["answered"] else ""
+        lines: dict[str, str] = {}
+        for item in fields["lines"] if fields["answered"] else []:
+            if not 1 <= item["sentence"] <= len(sentences) or sentences[item["sentence"] - 1] in lines:
+                continue
+            sentence = sentences[item["sentence"] - 1]
+            text = re.sub(r"[*#`]", "", item["text"]).strip()
+            reasons = problems(text, sentence, question)
+            if reasons:
+                logger.info("plain_words_rejected reasons=%s", "; ".join(reasons))
+            lines[sentence] = sentence if reasons else text
+        # If every line failed, nothing is left that a model wrote.
+        return list(lines.items()) if any(line != sentence for sentence, line in lines.items()) else []
     except Exception as error:
         current().record_error(error, "model")
-        logger.warning("summary_failed category=%s", type(error).__name__)
-        return None
-    if not text:
-        return None
-    reasons = problems(text, sentences, question)
-    if reasons:
-        logger.info("summary_rejected reasons=%s", "; ".join(reasons))
-        return None
-    # A list needs an empty line before it.
-    return re.sub(r"(?<=[^\n])\n(?=- )", "\n\n", re.sub(r"(?m)^(- .*)\n\n(?=- )", r"\1\n", text), count=1)
+        logger.warning("plain_words_failed category=%s", type(error).__name__)
+        return []
+
+
+def as_text(lines: list[tuple[str, str]]) -> str:
+    """The first line is the answer and the others are listed below it."""
+    return "\n\n".join(filter(None, [lines[0][1], "\n".join(f"- {line}" for _, line in lines[1:])]))

@@ -72,27 +72,29 @@ def test_document_answer_quotes_the_source_word_for_word(monkeypatch):
 
 
 class _Writer:
-    """A language model that returns a fixed summary."""
+    """A language model that returns fixed lines, each with the number of its sentence."""
 
-    def __init__(self, answer, answered=True):
-        self.reply = json.dumps({"answered": answered, "answer": answer})
+    def __init__(self, *lines, answered=True):
+        self.reply = json.dumps({
+            "answered": answered, "lines": [{"sentence": number, "text": text} for number, text in lines]})
 
     def generate(self, prompt, **options):
         return {"text": self.reply}
 
 
-def _summarised(monkeypatch, answer, *sentences, **options):
-    monkeypatch.setattr(summary, "get_provider", lambda: _Writer(answer, **options))
-    return _ask(monkeypatch, "What is the purchase approval rule?", _section([(text, 0.9) for text in sentences]))
+def _in_plain_words(monkeypatch, *lines, **options):
+    monkeypatch.setattr(summary, "get_provider", lambda: _Writer(*lines, **options))
+    return _ask(monkeypatch, "What is the purchase approval rule?", _section([(APPROVAL, 0.9), (RECORD, 0.8)]))
 
 
 def test_policy_answer_in_plain_words_names_its_source(monkeypatch):
-    text = "You need approval for any inventory order over $10,000.\n- Record the product and quantity."
-    state = _summarised(monkeypatch, text, APPROVAL, RECORD)
+    state = _in_plain_words(monkeypatch, (1, "You need approval for any inventory order over $10,000."),
+                            (2, "Name the product and quantity in the approval record."), (2, "Twice."), (9, "Unknown."))
 
     assert state["verification_result"]["ok"] is True
-    assert state["final_answer"].startswith("You need approval for any inventory order over $10,000.\n\n- Record")
+    assert state["final_answer"].startswith("You need approval for any inventory order over $10,000.\n\n- Name the")
     assert "Written in plain words by a language model" in state["final_answer"]
+    assert "Twice" not in state["final_answer"] and "Unknown" not in state["final_answer"]
     # The exact wording stays available.
     assert APPROVAL in state["evidence"][0]["excerpt"]
 
@@ -105,18 +107,34 @@ def test_policy_answer_in_plain_words_names_its_source(monkeypatch):
     "Ask your line manager to sign the yellow form before Friday lunch.",
     "",
 ])
-def test_summary_that_changes_the_rule_is_replaced_by_the_quote(monkeypatch, text):
-    state = _summarised(monkeypatch, text, APPROVAL, RECORD)
+def test_a_line_that_changes_the_rule_is_replaced_by_the_sentence(monkeypatch, text):
+    state = _in_plain_words(monkeypatch, (1, text), (2, "Name the product and quantity in the approval record."))
     assert state["verification_result"]["ok"] is True
-    assert state["final_answer"].startswith(APPROVAL)
+    assert state["final_answer"].startswith(f"{APPROVAL}\n\n- Name the")
 
 
-def test_summary_must_keep_the_exception_and_the_time_limit():
-    rule = ["Finished Goods built to order cannot be returned unless they are defective."]
-    assert summary.problems("Finished Goods built to order can be returned.", rule, "")
-    assert not summary.problems("You cannot return Finished Goods built to order unless they are defective.", rule, "")
-    limit = ["Report a suspected data breach to the security team within one hour."]
-    assert summary.problems("Report a suspected data breach to the security team within two hours.", limit, "")
+@pytest.mark.parametrize("options", [{"answered": False}, {}])
+def test_unusable_reply_leaves_the_quotes(monkeypatch, options):
+    lines = [(1, "You need approval for any inventory order over $10,000.")] if options else [(1, "Never.")]
+    state = _in_plain_words(monkeypatch, *lines, **options)
+    assert "The policy also says" in state["final_answer"] and "language model" not in state["final_answer"]
+
+
+@pytest.mark.parametrize(("sentence", "good", "bad"), [
+    ("Finished Goods built to order cannot be returned unless they are defective.",
+     "You cannot return Finished Goods built to order unless they are defective.",
+     "Finished Goods built to order can be returned."),
+    ("Report a suspected data breach to the security team within one hour.",
+     "Tell the security team about a suspected data breach within one hour.",
+     "Report a suspected data breach to the security team within two hours."),
+    # A rule about stock must not turn into a condition for a return.
+    ("Customers may return undamaged goods within 30 days of delivery.",
+     "You can return undamaged goods within 30 days of delivery.",
+     "You can return undamaged goods within 30 days of delivery, but only if they are resalable."),
+])
+def test_a_line_keeps_the_meaning_of_its_sentence(sentence, good, bad):
+    assert summary.problems(good, sentence, "") == []
+    assert summary.problems(bad, sentence, "")
 
 
 ROWS = [{"month": f"2025-{number:02d}", "orders": count} for number, count in enumerate((10, 10, 10, 20, 20, 21), 1)]

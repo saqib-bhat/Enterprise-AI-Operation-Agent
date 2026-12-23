@@ -9,7 +9,7 @@ from __future__ import annotations
 from typing import Any, Dict, List
 
 from app.agent.query_spec import METRICS, QuerySpec, describe
-from app.agent.summary import format_value, headline, metric_name, scope, write_summary
+from app.agent.summary import as_text, format_value, headline, in_plain_words, metric_name, scope
 
 INSUFFICIENT = "The available evidence is insufficient to support an answer to this question."
 NO_DOCUMENT = "The policy documents do not answer this question."
@@ -68,23 +68,23 @@ def build_data_answer(state: Dict[str, Any]) -> str:
 
 
 def build_document_answer(state: Dict[str, Any], evidence: List[Dict[str, Any]]) -> str:
-    """Answer in plain words if a checked summary exists, otherwise with the best sentence first."""
+    """Answer in plain words if a language model wrote usable lines, otherwise with the best sentence first."""
     items = [item for item in evidence if item.get("source") == "rag"]
     if not items:
         return ""
     best = items[0]["best"]
     others = [sentence for item in items for sentence in item["sentences"] if sentence != best]
-    summary = write_summary(str(state.get("user_query") or ""), [best, *others])
-    state["document_summary"] = summary
-    parts = [summary] if summary else [best]
-    if others and not summary:
+    plain = in_plain_words(str(state.get("user_query") or ""), [best, *others])
+    state["plain_lines"] = plain
+    parts = [as_text(plain) if plain else best]
+    if others and not plain:
         parts += ["**The policy also says**", "\n".join(f"- {sentence}" for sentence in others)]
     places = []
     for item in items:
         title = str(item.get("document") or "").removesuffix(".pdf").replace("_", " ").capitalize()
         places.append(", ".join(filter(
             None, [title, item.get("section"), f"page {item['page']}" if item.get("page") else ""])))
-    note = " Written in plain words by a language model. The exact wording is under Sources." if summary else ""
+    note = " Written in plain words by a language model. The exact wording is under Sources." if plain else ""
     return "\n\n".join([*parts, f"Source: {'; '.join(places)}.{note}"])
 
 
