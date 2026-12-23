@@ -383,3 +383,16 @@ select, .quantity, .reason { font: inherit; color: inherit; background: var(--su
 .chart-tip.left { transform: translateX(calc(-100% - 24px)); }
 .tip-row { display: flex; align-items: center; gap: 7px; color: var(--ink-2); }
 @media (max-width: 860px) { .panel-pair { grid-template-columns: 1fr; } }
+
+/* Users */
+.new-user { display: flex; flex-wrap: wrap; align-items: end; gap: 14px 16px; margin-top: 18px; }
+.new-user h2 { flex-basis: 100%; font-size: 15px; font-weight: 600; margin: 0; }
+.field { display: grid; gap: 6px; min-width: 0; flex: 1 1 200px; }
+.field:has(.button-row) { flex-basis: 340px; }
+.field label { font-size: 13.5px; color: var(--ink-2); }
+.field > input, .field > select { width: 100%; }
+.button-row input, .field > input {
+  font: inherit; color: inherit; background: var(--surface); border: 1px solid #8b8f96; border-radius: 9px; padding: 8px 10px; min-width: 0;
+}
+.button-row input { flex: 1 1 180px; max-width: 300px; }
+.button-row select { max-width: 100%; }

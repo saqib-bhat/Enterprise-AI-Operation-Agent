@@ -32,6 +32,9 @@ ACCESS = {
     ("GET", "/config"): {"admin"},
     ("GET", "/admin/metrics"): {"admin"},
     ("GET", "/admin/requests"): {"admin"},
+    ("GET", "/admin/users"): {"admin"},
+    ("POST", "/admin/users"): {"admin"},
+    ("PATCH", "/admin/users/{username}"): {"admin"},
     ("POST", "/orders/drafts"): {"requester", "admin"},
     ("GET", "/orders"): {"requester", "approver", "admin"},
     ("GET", "/orders/{order_id}"): {"requester", "approver", "admin"},
@@ -208,6 +211,52 @@ def test_passwords_are_salted_and_checked():
     assert verify_password(PASSWORD, first) and verify_password(PASSWORD, second)
     assert not verify_password("wrong", first)
     assert not verify_password("", None)
+
+
+def test_an_admin_manages_users_from_the_app(sign_in, visitor):
+    admin, client = sign_in("admin"), visitor()
+    login = {"username": "meera", "password": PASSWORD}
+    assert admin.post("/admin/users", json=login | {"role": "requester"}).status_code == 201
+    assert client.post("/login", json=login).status_code == 200
+    assert client.get("/me").json() == {"username": "meera", "role": "requester"}
+    # An existing name is never overwritten.
+    assert admin.post("/admin/users", json=login | {"role": "admin"}).status_code == 409
+    listed = admin.get("/admin/users")
+    assert {"username": "meera", "role": "requester", "is_active": True}.items() <= next(
+        user for user in listed.json()["items"] if user["username"] == "meera").items()
+    assert "scrypt" not in listed.text and "password" not in listed.text
+
+    # Every change takes effect at once, because it ends the open sessions.
+    assert admin.patch("/admin/users/meera", json={"role": "approver"}).status_code == 200
+    assert client.get("/me").status_code == 401
+    client.post("/login", json=login)
+    assert client.get("/me").json()["role"] == "approver"
+    assert admin.patch("/admin/users/meera", json={"is_active": False}).status_code == 200
+    assert client.get("/me").status_code == 401
+    assert client.post("/login", json=login).status_code == 401
+    changed = PASSWORD + " 2"
+    assert admin.patch("/admin/users/meera", json={"is_active": True, "password": changed}).status_code == 200
+    assert client.post("/login", json=login).status_code == 401
+    assert client.post("/login", json=login | {"password": changed}).status_code == 200
+
+
+@pytest.mark.parametrize("change", [
+    {"username": "demo-boss"}, {"username": "Meera"}, {"username": "ab"}, {"username": "meera\n"},
+    {"password": "too short"}, {"role": "owner"},
+])
+def test_invalid_new_users_are_refused(sign_in, change):
+    user = {"username": "valid-name", "role": "viewer", "password": PASSWORD}
+    assert sign_in("admin").post("/admin/users", json=user | change).status_code == 422
+
+
+def test_an_admin_cannot_lock_themselves_out_or_touch_demo_accounts(sign_in, monkeypatch):
+    admin = sign_in("admin")
+    for change in ({"role": "viewer"}, {"is_active": False}):
+        assert admin.patch("/admin/users/test-admin", json=change).status_code == 409
+    monkeypatch.setattr(settings, "demo_login", True)
+    store.log_in_demo("viewer")
+    assert admin.patch("/admin/users/demo-viewer", json={"password": PASSWORD}).status_code == 404
+    assert "demo-viewer" not in admin.get("/admin/users").text
 
 
 def test_manage_user_script(monkeypatch, capsys):

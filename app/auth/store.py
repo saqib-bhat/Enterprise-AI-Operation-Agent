@@ -17,6 +17,10 @@ from app.database.models import UsageCounter, User, UserSession
 SESSION_HOURS = 12
 # There is no demo admin, because anyone who can open the page can use a demo account.
 DEMO_ROLES = ("viewer", "requester", "approver")
+ROLES = (*DEMO_ROLES, "admin")
+# Names that start with demo- belong to the shared demo accounts.
+USERNAME = r"^(?!demo-)[a-z0-9._-]{3,50}\Z"
+SHORTEST_PASSWORD, LONGEST_PASSWORD = 12, 200
 
 
 @dataclass(frozen=True)
@@ -54,6 +58,42 @@ def disable_user(username: str) -> bool:
         if user is None:
             return False
         user.is_active = False
+        session.execute(delete(UserSession).where(UserSession.user_id == user.id))
+        return True
+
+
+def list_users() -> list[User]:
+    """Return everyone who has a password. Demo accounts have none and cannot be managed."""
+    with get_session() as session:
+        return list(session.scalars(select(User).where(User.password_hash.is_not(None)).order_by(User.username)))
+
+
+def create_user(username: str, role: str, password: str) -> bool:
+    """Create a user. Return False if the name is taken, also by a blocked user."""
+    statement = (
+        insert(User)
+        .values(username=username, role=role, password_hash=hash_password(password), is_active=True,
+                created_at=datetime.now(timezone.utc))
+        .on_conflict_do_nothing(index_elements=[User.username])
+        .returning(User.id))
+    with get_session() as session, session.begin():
+        return session.scalar(statement) is not None
+
+
+def change_user(username: str, *, role: str | None = None, password: str | None = None,
+                is_active: bool | None = None) -> bool:
+    """Change only what is given and end the open sessions of the user. Return False if there is no such user."""
+    with get_session() as session, session.begin():
+        user = session.scalar(select(User).where(User.username == username, User.password_hash.is_not(None))
+                              .with_for_update())
+        if user is None:
+            return False
+        if role is not None:
+            user.role = role
+        if password is not None:
+            user.password_hash = hash_password(password)
+        if is_active is not None:
+            user.is_active = is_active
         session.execute(delete(UserSession).where(UserSession.user_id == user.id))
         return True
 

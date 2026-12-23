@@ -22,13 +22,7 @@ let hours = 24;
 const count = (value) => value.toLocaleString("en-US");
 const time = (ms) => (ms === null || ms === undefined ? "—" : ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} s`);
 const share = (part, whole) => (whole ? `${((part / whole) * 100).toFixed(1)}%` : "—");
-const when = (value) => new Date(value).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 const stepName = (name) => STEPS[name] || (name ? label(name) : "Outside a step");
-
-function say(text, bad = false) {
-  $("message").textContent = text;
-  $("message").classList.toggle("error-text", bad);
-}
 
 async function get(path) {
   const response = await fetch(path).catch(() => null);

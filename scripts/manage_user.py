@@ -17,10 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from app.auth.store import disable_user, save_user
-
-ROLES = ("viewer", "requester", "approver", "admin")
-SHORTEST_PASSWORD = 12
+from app.auth.store import LONGEST_PASSWORD, ROLES, SHORTEST_PASSWORD, USERNAME, disable_user, save_user
 
 
 def main() -> int:
@@ -37,11 +34,11 @@ def main() -> int:
         return 0 if found else 1
     if not args.role:
         parser.error("give a role, or --disable")
-    if not re.fullmatch(r"[a-z0-9._-]{3,50}", username) or username.startswith("demo-"):
+    if not re.fullmatch(USERNAME, username):
         parser.error("use 3 to 50 letters, digits, dots, dashes or underscores, and do not start with demo-")
     password = getpass.getpass("Password: ")
-    if not SHORTEST_PASSWORD <= len(password) <= 200:
-        print(f"ERROR: use {SHORTEST_PASSWORD} to 200 characters")
+    if not SHORTEST_PASSWORD <= len(password) <= LONGEST_PASSWORD:
+        print(f"ERROR: use {SHORTEST_PASSWORD} to {LONGEST_PASSWORD} characters")
         return 1
     if password != getpass.getpass("Password again: "):
         print("ERROR: the passwords differ")

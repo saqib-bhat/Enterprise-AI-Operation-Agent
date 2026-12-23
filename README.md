@@ -16,6 +16,7 @@ An AI operations assistant that answers business questions from a sales, invento
 - Policy search with FAISS and a small embedding model on ONNX Runtime, light enough for a free 512 MB server
 - Finds low stock, drafts purchase orders with their evidence, and creates each one exactly once after someone else approves it
 - FastAPI REST API with login, four roles and usage limits
+- A Users page where an admin adds people, sets their roles and blocks them
 - A monitoring page for response times, failures, refusals and model cost ([details](#monitoring))
 - Docker / Docker Compose
 - CI on every push: tests, answer scores, lint, type checks, a dependency vulnerability scan and Docker builds
@@ -204,6 +205,8 @@ Open `http://127.0.0.1:8000` and sign in with a demo account, or create your own
 python scripts/manage_user.py asha admin
 ```
 
+That admin can add everyone else on the Users page: give a username, a role and a first password, then pass them on. The page also changes roles, resets passwords and blocks people. There is no public sign-up, because this is a company tool.
+
 The API serves the web interface from `frontend/` itself, so there is no second process and no build step.
 
 If the PDFs in `data/documents` change, rebuild the RAG index:
@@ -365,6 +368,16 @@ Stock levels, reorder points and vendor quotes are sample data made by `scripts/
 | `PATCH /orders/{id}` | the person who requested it | Changes quantities before the decision |
 | `POST /orders/{id}/decision` | approver, admin | Approves or rejects the version that was read |
 | `POST /orders/{id}/retry` | approver, admin | Sends a failed order again |
+
+## Users
+
+| Route | Who | What it does |
+|---|---|---|
+| `GET /admin/users` | admin | Lists the users who have a password, never the password |
+| `POST /admin/users` | admin | Adds a user |
+| `PATCH /admin/users/{username}` | admin | Changes the role or password, blocks or unblocks |
+
+A change signs that user out at once. Admins cannot block themselves or change their own role. Blocked users stay in the list, because approvals refer to their names.
 
 ## Monitoring
 

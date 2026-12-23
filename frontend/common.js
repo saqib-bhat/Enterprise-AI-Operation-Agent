@@ -1,6 +1,6 @@
 "use strict";
 
-// Shared by the question page and the orders page.
+// Shared by every page except the login page.
 
 const MONEY_WORDS = ["cost", "revenue", "price", "amount", "sales", "profit", "expense"];
 
@@ -59,8 +59,46 @@ function buildTable(columns, rows) {
   return wrap;
 }
 
+const when = (value) => new Date(value).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+
+function button(text, className, action) {
+  const node = el("button", className, text);
+  node.type = "button";
+  node.addEventListener("click", async () => {
+    node.disabled = true;
+    await action();
+    node.disabled = false;
+  });
+  return node;
+}
+
 function toLogin() {
   location.replace("/login.html");
+}
+
+function say(text, bad = false) {
+  $("message").textContent = text;
+  $("message").classList.toggle("error-text", bad);
+}
+
+// Send a request and return the reply. A failure is shown and gives null.
+async function call(path, method = "GET", body) {
+  let response;
+  try {
+    response = await fetch(path, {
+      method,
+      headers: body ? { "Content-Type": "application/json" } : {},
+      body: body ? JSON.stringify(body) : undefined,
+    });
+  } catch {
+    say("Could not reach the server. Check that it is running.", true);
+    return null;
+  }
+  if (response.status === 401) return toLogin();
+  const reply = await response.json().catch(() => ({}));
+  if (response.ok) return reply;
+  say(typeof reply.detail === "string" ? `${reply.detail}.` : "The server did not accept this. Check the values.", true);
+  return null;
 }
 
 // Show who is signed in and return the user. Without a session, go to the login page.
@@ -73,7 +111,7 @@ async function loadAccount() {
   $("account-role").textContent = label(user.role);
   $("account").hidden = false;
   $("orders-link").hidden = user.role === "viewer";
-  $("admin-link").hidden = user.role !== "admin";
+  $("admin-link").hidden = $("users-link").hidden = user.role !== "admin";
   return user;
 }
 

@@ -27,44 +27,7 @@ let filter = "pending";
 let refresh = 0;
 
 const money = (value) => value.toLocaleString("en-US", { style: "currency", currency: "USD" });
-const when = (value) => new Date(value).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 const person = (name) => ({ "system:schedule": "The stock check", "system:worker": "The system" })[name] || name;
-
-function say(text, bad = false) {
-  $("message").textContent = text;
-  $("message").classList.toggle("error-text", bad);
-}
-
-// Send a request and return the reply. A failure is shown and gives null.
-async function call(path, method = "GET", body) {
-  let response;
-  try {
-    response = await fetch(path, {
-      method,
-      headers: body ? { "Content-Type": "application/json" } : {},
-      body: body ? JSON.stringify(body) : undefined,
-    });
-  } catch {
-    say("Could not reach the server. Check that it is running.", true);
-    return null;
-  }
-  if (response.status === 401) return toLogin();
-  const reply = await response.json().catch(() => ({}));
-  if (response.ok) return reply;
-  say(typeof reply.detail === "string" ? `${reply.detail}.` : "The server did not accept this. Check the values.", true);
-  return null;
-}
-
-function button(text, className, action) {
-  const node = el("button", className, text);
-  node.type = "button";
-  node.addEventListener("click", async () => {
-    node.disabled = true;
-    await action();
-    node.disabled = false;
-  });
-  return node;
-}
 
 // ---------- one order ----------
 

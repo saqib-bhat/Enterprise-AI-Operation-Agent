@@ -14,7 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from app import monitoring, readiness
 from app.agent.graph import run_graph
 from app.api.access import allow, is_cross_site
-from app.api.routes import admin, chat, login, orders
+from app.api.routes import admin, chat, login, orders, users
 from app.config import settings
 from app.llm.factory import get_provider
 from app.observability import configure_logging, new_request_id, request_id_var
@@ -57,6 +57,7 @@ app.include_router(login.router)
 app.include_router(chat.router)
 app.include_router(orders.router)
 app.include_router(admin.router)
+app.include_router(users.router)
 app.mount("/sandbox", sandbox)
 
 

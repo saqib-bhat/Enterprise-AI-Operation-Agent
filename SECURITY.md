@@ -41,7 +41,7 @@ signed-in user. The API documentation at `/docs` is public too; it describes the
 routes and holds no data. A test compares every route with every role, and fails
 when a new route is missing from its table.
 
-| Role | Ask questions | Draft orders | See orders | Decide | Monitoring, `/config` |
+| Role | Ask questions | Draft orders | See orders | Decide | Users, Monitoring, `/config` |
 |---|---|---|---|---|---|
 | viewer | yes | no | no | no | no |
 | requester | yes | yes | own | no | no |
@@ -58,6 +58,8 @@ when a new route is missing from its table.
   when the user's role or password changes or the user is blocked.
 - Changes sent by another website are refused, based on the `Sec-Fetch-Site` and
   `Origin` headers.
+- Only an admin can create users. The first one comes from
+  `scripts/manage_user.py`, the others from the Users page. There is no sign-up.
 - Demo accounts are shared, have no password and cannot be admin. They are off by
   default. Each demo session has its own question limit, and a second limit covers
   all demo sessions together, because anyone can open more of them.
