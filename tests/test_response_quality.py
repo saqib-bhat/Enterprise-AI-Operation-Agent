@@ -127,6 +127,8 @@ def test_unusable_reply_leaves_the_quotes(monkeypatch, options):
     ("Report a suspected data breach to the security team within one hour.",
      "Tell the security team about a suspected data breach within one hour.",
      "Report a suspected data breach to the security team within two hours."),
+    ("Maintain the minimum stock level established for each product.",
+     "Keep at least the minimum stock level set for each product.", "Keep each product at its minimum stock level."),
     # A rule about stock must not turn into a condition for a return.
     ("Customers may return undamaged goods within 30 days of delivery.",
      "You can return undamaged goods within 30 days of delivery.",

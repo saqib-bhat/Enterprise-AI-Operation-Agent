@@ -229,6 +229,8 @@ _NEGATION = re.compile(r"\b(?:no|not|never|none|cannot|can't|don't|doesn't|isn't
 # Directions of a limit. A summary may use another word of the same group, but not of the other one.
 _LIMITS = (re.compile(r"\b(?:over|above|more than|exceed\w*|larger|greater|at least|or more|minimum)\b"),
            re.compile(r"\b(?:under|below|less than|fewer than|up to|within|at most|no more than|or less|maximum)\b"))
+# "Maintain the minimum" sets a lower limit. "Keep it at its minimum" asks for exactly that much.
+_AT_LIMIT = re.compile(r"\bat (?:its|the|their|your) (?:minimum|maximum)\b")
 _OPTIONAL = re.compile(r"\b(?:optional|recommended|suggested|ideally|if you (?:like|want)|don't have to|not required)\b")
 _SCHEMA = {
     "type": "object", "properties": {"answered": {"type": "boolean"}, "lines": {"type": "array", "items": {
@@ -255,7 +257,7 @@ def problems(text: str, sentence: str, question: str) -> list[str]:
         found.append("The line contains a number that is not in the sentence")
     if bool(_NEGATION.search(line)) != bool(_NEGATION.search(source)):
         found.append("The line adds or drops a negation or an exception")
-    if any(limit.search(line) and not limit.search(source) for limit in _LIMITS):
+    if any(limit.search(line) and not limit.search(source) for limit in (*_LIMITS, _AT_LIMIT)):
         found.append("The line changes a limit")
     if _OPTIONAL.search(line) and not _OPTIONAL.search(source):
         found.append("The line makes a rule optional")
