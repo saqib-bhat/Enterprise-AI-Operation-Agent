@@ -15,6 +15,7 @@ from app import monitoring, readiness
 from app.agent.graph import run_graph
 from app.api.access import allow, is_cross_site
 from app.api.routes import admin, chat, login, orders, users
+from app.auth.store import WeakPassword
 from app.config import settings
 from app.llm.factory import get_provider
 from app.observability import configure_logging, new_request_id, request_id_var
@@ -96,6 +97,11 @@ async def correlate_request(request: Request, call_next):
 @app.exception_handler(OrderError)
 def order_error(request: Request, error: OrderError):
     return JSONResponse({"detail": str(error)}, error.status)
+
+
+@app.exception_handler(WeakPassword)
+def weak_password(request: Request, error: WeakPassword):
+    return JSONResponse({"detail": str(error)}, 422)
 
 
 @app.get("/health")

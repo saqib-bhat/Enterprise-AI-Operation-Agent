@@ -2,12 +2,14 @@
 from __future__ import annotations
 
 import hashlib
+import re
 import secrets
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import delete, literal, or_, select
 from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.orm import Session
 
 from app.auth.passwords import hash_password, verify_password
 from app.config import settings
@@ -23,6 +25,21 @@ USERNAME = r"^(?!demo-)[a-z0-9._-]{3,50}\Z"
 SHORTEST_PASSWORD, LONGEST_PASSWORD = 12, 200
 
 
+class WeakPassword(ValueError):
+    """The text says what is wrong and may be shown to the user."""
+
+
+def check_password(role: str, password: str) -> None:
+    """Admins need a password, because they control every user. Everyone else signs in with a PIN of 4 digits."""
+    if role == "admin":
+        if not SHORTEST_PASSWORD <= len(password) <= LONGEST_PASSWORD:
+            raise WeakPassword(f"An admin needs a password of {SHORTEST_PASSWORD} to {LONGEST_PASSWORD} characters")
+    elif not re.fullmatch("[0-9]{4}", password):
+        raise WeakPassword("Use a PIN of 4 digits")
+    elif len(set(password)) == 1 or password in "0123456789" or password in "9876543210":
+        raise WeakPassword("This PIN is too easy to guess")
+
+
 @dataclass(frozen=True)
 class CurrentUser:
     username: str
@@ -36,6 +53,11 @@ def _token_hash(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
+def _forget_attempts(session: Session, username: str) -> None:
+    # A new password or PIN also helps someone who used up the login attempts.
+    session.execute(delete(UsageCounter).where(UsageCounter.name.in_([f"login:{username}", f"login-day:{username}"])))
+
+
 def save_user(username: str, role: str, password: str | None = None) -> None:
     """Create a user, or change the role or password of an existing one. Open sessions of the user end."""
     with get_session() as session, session.begin():
@@ -47,6 +69,7 @@ def save_user(username: str, role: str, password: str | None = None) -> None:
         user.is_active = True
         if password is not None:
             user.password_hash = hash_password(password)
+            _forget_attempts(session, username)
         session.flush()
         session.execute(delete(UserSession).where(UserSession.user_id == user.id))
 
@@ -70,6 +93,7 @@ def list_users() -> list[User]:
 
 def create_user(username: str, role: str, password: str) -> bool:
     """Create a user. Return False if the name is taken, also by a blocked user."""
+    check_password(role, password)
     statement = (
         insert(User)
         .values(username=username, role=role, password_hash=hash_password(password), is_active=True,
@@ -88,10 +112,14 @@ def change_user(username: str, *, role: str | None = None, password: str | None 
                               .with_for_update())
         if user is None:
             return False
+        if password is not None:
+            check_password(role or user.role, password)
+            user.password_hash = hash_password(password)
+            _forget_attempts(session, username)
+        elif role == "admin" and user.role != "admin":
+            raise WeakPassword("Set a new password too, because an admin cannot use a PIN")
         if role is not None:
             user.role = role
-        if password is not None:
-            user.password_hash = hash_password(password)
         if is_active is not None:
             user.is_active = is_active
         session.execute(delete(UserSession).where(UserSession.user_id == user.id))

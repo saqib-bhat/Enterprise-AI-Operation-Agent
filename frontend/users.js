@@ -16,15 +16,33 @@ function fillRoles(select, chosen) {
   return select;
 }
 
+const kindFor = (role) => (role === "admin" ? "password" : "PIN");
+
+// An admin has a password. Everyone else has a PIN of 4 digits. The server checks the same rules.
+function setRules(input, role) {
+  const admin = role === "admin";
+  input.minLength = 0;
+  input.maxLength = admin ? 200 : 4;
+  input.minLength = admin ? 12 : 4;
+  input.inputMode = admin ? "text" : "numeric";
+  if (admin) input.removeAttribute("pattern");
+  else input.pattern = "[0-9]{4}";
+  input.title = admin ? "At least 12 characters" : "4 digits";
+  input.autocomplete = "off";
+  input.autocapitalize = "none";
+  input.spellcheck = false;
+}
+
 // Without letters and digits that look alike, because people copy this by hand.
-function newPassword() {
-  const letters = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+function suggest(role) {
+  const [signs, length] = role === "admin" ? ["abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789", 16] : ["0123456789", 4];
   let text = "";
-  while (text.length < 16) {
+  while (text.length < length) {
     const [value] = crypto.getRandomValues(new Uint8Array(1));
-    if (value < 256 - (256 % letters.length)) text += letters[value % letters.length];
+    if (value < 256 - (256 % signs.length)) text += signs[value % signs.length];
   }
-  return text;
+  const easy = /^(.)\1+$/.test(text) || "0123456789 9876543210".includes(text);
+  return easy ? suggest(role) : text;
 }
 
 async function change(name, values, done) {
@@ -45,27 +63,35 @@ function userCard(item) {
   const body = card.appendChild(el("div", "order-body"));
   body.appendChild(el("p", "kv", `Added ${when(item.created_at)}. A change signs this user out.`));
 
-  if (!own) {
-    const roles = fillRoles(el("select"), item.role);
-    roles.setAttribute("aria-label", `Role of ${item.username}`);
-    const row = body.appendChild(el("div", "button-row"));
-    row.append(roles, button("Save role", "secondary", () =>
-      change(item.username, { role: roles.value }, `${item.username} is now ${roles.value}.`)));
-  }
-
   const form = body.appendChild(el("form", "button-row"));
+  const roles = fillRoles(el("select"), item.role);
+  roles.setAttribute("aria-label", `Role of ${item.username}`);
+  if (!own) form.appendChild(roles);
   const password = form.appendChild(el("input"));
-  password.required = true;
-  password.minLength = 12;
-  password.maxLength = 200;
-  password.autocomplete = "off";
-  password.placeholder = "New password";
-  password.setAttribute("aria-label", `New password of ${item.username}`);
-  const save = el("button", "secondary", "Set password");
-  form.append(button("Suggest one", "secondary", () => { password.value = newPassword(); }), save);
+  password.setAttribute("aria-label", `New password or PIN of ${item.username}`);
+  const update = () => {
+    setRules(password, roles.value);
+    password.value = "";
+    password.placeholder = `New ${kindFor(roles.value)}`;
+    // Someone with a PIN needs a password to become an admin.
+    password.required = own || (roles.value === "admin" && item.role !== "admin");
+  };
+  roles.addEventListener("change", update);
+  update();
+  form.append(button("Suggest one", "secondary", () => { password.value = suggest(roles.value); }), el("button", "secondary", "Save"));
   form.addEventListener("submit", (event) => {
     event.preventDefault();
-    change(item.username, { password: password.value }, `${item.username} has a new password: ${password.value}. It is not shown again.`);
+    const values = {}, done = [];
+    if (roles.value !== item.role) {
+      values.role = roles.value;
+      done.push(`${item.username} is now ${roles.value}.`);
+    }
+    if (password.value) {
+      values.password = password.value;
+      done.push(`The new ${kindFor(roles.value)} of ${item.username} is ${password.value}. It is not shown again.`);
+    }
+    if (!done.length) return say(`Choose another role or enter a new ${kindFor(roles.value)} first.`, true);
+    change(item.username, values, done.join(" "));
   });
 
   if (!own) {
@@ -82,7 +108,14 @@ async function load() {
   if (reply) $("users").replaceChildren(...reply.items.map(userCard));
 }
 
-$("suggest").addEventListener("click", () => { $("password").value = newPassword(); });
+function showRules() {
+  setRules($("password"), $("role").value);
+  $("password").value = "";
+  $("password-label").textContent = $("role").value === "admin" ? "Password, at least 12 characters" : "PIN, 4 digits";
+}
+
+$("role").addEventListener("change", showRules);
+$("suggest").addEventListener("click", () => { $("password").value = suggest($("role").value); });
 
 $("new-user").addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -90,8 +123,9 @@ $("new-user").addEventListener("submit", async (event) => {
   if (user.username.startsWith("demo-")) return say("Names that start with demo- are for the demo accounts.", true);
   if (!(await call("/admin/users", "POST", user))) return;
   $("new-user").reset();
+  showRules();
   await load();
-  say(`Added ${user.username} with the password ${user.password}. Give them both. The password is not shown again.`);
+  say(`Added ${user.username} with the ${kindFor(user.role)} ${user.password}. Give them both. The ${kindFor(user.role)} is not shown again.`);
 });
 
 loadAccount().then((found) => {
@@ -99,6 +133,7 @@ loadAccount().then((found) => {
   me = found;
   if (me.role !== "admin") return say("Only an admin can see this page.", true);
   fillRoles($("role"), "viewer");
+  showRules();
   $("new-user").hidden = false;
   load();
 });

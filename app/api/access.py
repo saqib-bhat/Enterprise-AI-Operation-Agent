@@ -1,6 +1,7 @@
 """Who may call a route, and how often."""
 from __future__ import annotations
 
+from math import ceil
 from typing import Annotated
 from urllib.parse import urlsplit
 
@@ -29,7 +30,8 @@ def is_cross_site(request: Request) -> bool:
 def limit(name: str, uses: int, window_seconds: int) -> None:
     if not consume(name, uses, window_seconds):
         wait = seconds_left(window_seconds)
-        raise HTTPException(429, f"Too many requests. Try again in {wait} seconds.", {"Retry-After": str(wait)})
+        time = f"{wait} seconds" if wait < 120 else f"{ceil(wait / 60)} minutes"
+        raise HTTPException(429, f"Too many requests. Try again in {time}.", {"Retry-After": str(wait)})
 
 
 def signed_in(ops_session: Annotated[str | None, Cookie()] = None) -> CurrentUser:

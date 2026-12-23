@@ -15,6 +15,8 @@ logger = logging.getLogger(__name__)
 router = APIRouter(tags=["login"])
 
 LOGIN_ATTEMPTS, LOGIN_WINDOW = 10, 15 * 60
+# There are only 10,000 PINs. This makes trying them all take more than a year.
+LOGINS_PER_DAY = 20
 
 
 class Login(BaseModel):
@@ -43,6 +45,7 @@ def login(request: Login, response: Response):
     username = request.username.lower()
     # Every attempt counts, also for names that do not exist, so the reply does not reveal which names do.
     limit(f"login:{username}", LOGIN_ATTEMPTS, LOGIN_WINDOW)
+    limit(f"login-day:{username}", LOGINS_PER_DAY, 86_400)
     token = store.log_in(username, request.password)
     if token is None:
         logger.warning("login_failed")

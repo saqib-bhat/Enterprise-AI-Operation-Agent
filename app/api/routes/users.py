@@ -12,7 +12,8 @@ from app.auth import store
 router = APIRouter(prefix="/admin/users", tags=["users"], dependencies=[Depends(allow("admin"))])
 
 Role = Literal["viewer", "requester", "approver", "admin"]
-Password = Annotated[str, Field(min_length=store.SHORTEST_PASSWORD, max_length=store.LONGEST_PASSWORD)]
+# The store checks the rest, because it depends on the role.
+Password = Annotated[str, Field(max_length=store.LONGEST_PASSWORD)]
 
 
 class NewUser(BaseModel):

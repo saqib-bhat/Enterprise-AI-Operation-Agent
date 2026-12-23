@@ -51,11 +51,14 @@ when a new route is missing from its table.
 - Nobody can decide their own order, admins included. The API refuses it, and
   a constraint in the database refuses it again. The names on an order come
   from the session, never from the request body.
-- Passwords are hashed with scrypt and a random salt. A wrong name and a wrong
+- Admins have a password of at least 12 characters. Everyone else has a PIN of
+  4 digits, which is easier to use and weaker. Nobody can choose a PIN such as
+  1111 or 1234, and the login limits below slow down guessing.
+- Passwords and PINs are hashed with scrypt and a random salt. A wrong name and a wrong
   password give the same reply and take the same time.
 - A session is a random token in an `HttpOnly`, `Secure`, `SameSite=Strict`
   cookie. PostgreSQL stores only its hash. It ends after 12 hours, at logout, and
-  when the user's role or password changes or the user is blocked.
+  when the user's role, PIN or password changes or the user is blocked.
 - Changes sent by another website are refused, based on the `Sec-Fetch-Site` and
   `Origin` headers.
 - Only an admin can create users. The first one comes from
@@ -71,8 +74,9 @@ when a new route is missing from its table.
 
 Limits are counted in PostgreSQL, so they survive a restart and hold for several
 server processes. Each user can ask 10 questions a minute. Each username allows
-10 login attempts in 15 minutes. This stops guessing, but it also means that
-someone who knows a username can block its login for that time. The app makes at
+10 login attempts in 15 minutes and 20 in a day, so trying all 10,000 PINs takes
+more than a year. It also means that someone who knows a username can block its
+login until midnight UTC. A new PIN or password from an admin clears the count. The app makes at
 most 90 model calls a day; after that it answers with its rules only.
 
 Known gaps: there is no limit per network address, no password reset by email and

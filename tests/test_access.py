@@ -215,12 +215,12 @@ def test_passwords_are_salted_and_checked():
 
 def test_an_admin_manages_users_from_the_app(sign_in, visitor):
     admin, client = sign_in("admin"), visitor()
-    login = {"username": "meera", "password": PASSWORD}
+    login = {"username": "meera", "password": "4071"}
     assert admin.post("/admin/users", json=login | {"role": "requester"}).status_code == 201
     assert client.post("/login", json=login).status_code == 200
     assert client.get("/me").json() == {"username": "meera", "role": "requester"}
     # An existing name is never overwritten.
-    assert admin.post("/admin/users", json=login | {"role": "admin"}).status_code == 409
+    assert admin.post("/admin/users", json=login | {"role": "viewer"}).status_code == 409
     listed = admin.get("/admin/users")
     assert {"username": "meera", "role": "requester", "is_active": True}.items() <= next(
         user for user in listed.json()["items"] if user["username"] == "meera").items()
@@ -234,19 +234,44 @@ def test_an_admin_manages_users_from_the_app(sign_in, visitor):
     assert admin.patch("/admin/users/meera", json={"is_active": False}).status_code == 200
     assert client.get("/me").status_code == 401
     assert client.post("/login", json=login).status_code == 401
-    changed = PASSWORD + " 2"
-    assert admin.patch("/admin/users/meera", json={"is_active": True, "password": changed}).status_code == 200
+    assert admin.patch("/admin/users/meera", json={"is_active": True, "password": "5930"}).status_code == 200
     assert client.post("/login", json=login).status_code == 401
-    assert client.post("/login", json=login | {"password": changed}).status_code == 200
+    assert client.post("/login", json=login | {"password": "5930"}).status_code == 200
+
+
+def test_an_admin_never_has_a_pin(sign_in, visitor):
+    admin, path = sign_in("admin"), "/admin/users/kiran"
+    assert admin.post("/admin/users", json={"username": "kiran", "role": "viewer", "password": "4071"}).status_code == 201
+    for change in ({"role": "admin"}, {"role": "admin", "password": "5930"}):
+        assert admin.patch(path, json=change).status_code == 422
+    assert visitor().post("/login", json={"username": "kiran", "password": "4071"}).status_code == 200
+    assert admin.patch(path, json={"role": "admin", "password": PASSWORD}).status_code == 200
+    assert admin.patch(path, json={"password": "4071"}).status_code == 422
 
 
 @pytest.mark.parametrize("change", [
-    {"username": "demo-boss"}, {"username": "Meera"}, {"username": "ab"}, {"username": "meera\n"},
-    {"password": "too short"}, {"role": "owner"},
+    {"username": "demo-boss"}, {"username": "Meera"}, {"username": "ab"}, {"username": "meera\n"}, {"role": "owner"},
+    {"password": "407"}, {"password": "40711"}, {"password": "4071\n"}, {"password": "٤٠٧١"}, {"password": PASSWORD},
+    {"password": "1111"}, {"password": "1234"}, {"password": "4321"}, {"role": "admin"},
 ])
 def test_invalid_new_users_are_refused(sign_in, change):
-    user = {"username": "valid-name", "role": "viewer", "password": PASSWORD}
+    user = {"username": "valid-name", "role": "viewer", "password": "4071"}
     assert sign_in("admin").post("/admin/users", json=user | change).status_code == 422
+
+
+def test_a_pin_can_be_tried_only_twenty_times_a_day(sign_in, visitor, monkeypatch):
+    store.save_user("asha", "viewer", "4071")
+    admin, client, clock = sign_in("admin"), visitor(), [NOON]
+    monkeypatch.setattr("app.auth.limits.datetime", MagicMock(wraps=store.datetime, now=lambda zone: clock[0]))
+    codes = []
+    for _ in range(3):
+        codes += [client.post("/login", json={"username": "asha", "password": "0000"}).status_code for _ in range(10)]
+        clock[0] += store.timedelta(minutes=15)
+    assert codes == [401] * 20 + [429] * 10
+    # The right PIN does not help either, until an admin sets a new one.
+    assert client.post("/login", json={"username": "asha", "password": "4071"}).status_code == 429
+    admin.patch("/admin/users/asha", json={"password": "5930"})
+    assert client.post("/login", json={"username": "asha", "password": "5930"}).status_code == 200
 
 
 def test_an_admin_cannot_lock_themselves_out_or_touch_demo_accounts(sign_in, monkeypatch):
@@ -255,7 +280,7 @@ def test_an_admin_cannot_lock_themselves_out_or_touch_demo_accounts(sign_in, mon
         assert admin.patch("/admin/users/test-admin", json=change).status_code == 409
     monkeypatch.setattr(settings, "demo_login", True)
     store.log_in_demo("viewer")
-    assert admin.patch("/admin/users/demo-viewer", json={"password": PASSWORD}).status_code == 404
+    assert admin.patch("/admin/users/demo-viewer", json={"password": "4071"}).status_code == 404
     assert "demo-viewer" not in admin.get("/admin/users").text
 
 
@@ -267,9 +292,12 @@ def test_manage_user_script(monkeypatch, capsys):
 
     assert run("Ravi", "admin") == 0
     assert store.log_in("ravi", PASSWORD)
-    assert run("ravi", "viewer", password="short") == 1
+    assert run("ravi", "admin", password="4071") == 1
+    assert run("ravi", "viewer") == 1
+    assert run("ravi", "viewer", password="4071") == 0
+    assert store.log_in("ravi", "4071")
     assert run("ravi", "--disable") == 0
-    assert store.log_in("ravi", PASSWORD) is None
+    assert store.log_in("ravi", "4071") is None
     assert run("nobody", "--disable") == 1
     with pytest.raises(SystemExit):
         run("demo-viewer", "admin")

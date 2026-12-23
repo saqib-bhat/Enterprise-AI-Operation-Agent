@@ -199,13 +199,13 @@ Run the API:
 uvicorn app.api.main:app --reload
 ```
 
-Open `http://127.0.0.1:8000` and sign in with a demo account, or create your own user. The command asks for a password:
+Open `http://127.0.0.1:8000` and sign in with a demo account, or create your own user. The command asks for a password of at least 12 characters:
 
 ```powershell
 python scripts/manage_user.py asha admin
 ```
 
-That admin can add everyone else on the Users page: give a username, a role and a first password, then pass them on. The page also changes roles, resets passwords and blocks people. There is no public sign-up, because this is a company tool.
+That admin can add everyone else on the Users page: give a username, a role and a PIN of 4 digits, then pass them on. Another admin gets a password instead. The page also changes roles, sets new PINs and passwords, and blocks people. There is no public sign-up, because this is a company tool.
 
 The API serves the web interface from `frontend/` itself, so there is no second process and no build step.
 
@@ -373,9 +373,9 @@ Stock levels, reorder points and vendor quotes are sample data made by `scripts/
 
 | Route | Who | What it does |
 |---|---|---|
-| `GET /admin/users` | admin | Lists the users who have a password, never the password |
+| `GET /admin/users` | admin | Lists the users, never their PIN or password |
 | `POST /admin/users` | admin | Adds a user |
-| `PATCH /admin/users/{username}` | admin | Changes the role or password, blocks or unblocks |
+| `PATCH /admin/users/{username}` | admin | Changes the role, PIN or password, blocks or unblocks |
 
 A change signs that user out at once. Admins cannot block themselves or change their own role. Blocked users stay in the list, because approvals refer to their names.
 
@@ -416,7 +416,7 @@ The same test against the live demo that day also had no failures in 140 request
 
 ### Login
 
-- `POST /login` with `username` and `password`, or `POST /login/demo` with `role`, sets the session cookie.
+- `POST /login` with `username` and `password` (a PIN goes there too), or `POST /login/demo` with `role`, sets the session cookie.
 - `GET /me` returns the signed-in user. `POST /logout` ends the session.
 
 ### `POST /chat`
