@@ -103,8 +103,7 @@ ENTERPRISE AI OPERATIONS AGENT/
 ├── data/
 │   ├── documents/
 │   ├── policies/            text of the sample policies
-│   ├── raw/
-│   └── processed/
+│   └── raw/
 │
 ├── vector_store/
 │   ├── index.faiss
