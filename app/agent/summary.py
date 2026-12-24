@@ -267,8 +267,10 @@ def problems(text: str, sentence: str, question: str) -> list[str]:
     return found
 
 
-def in_plain_words(question: str, sentences: list[str]) -> list[tuple[str, str]]:
-    """Put the quoted sentences into plain words. Return (sentence, line) pairs, the direct answer first.
+def in_plain_words(question: str, sentences: list[str]) -> tuple[bool | None, list[tuple[str, str]]]:
+    """Put the quoted sentences into plain words. Return whether they answer the question, and (sentence, line) pairs.
+
+    The first value is None when no language model could be asked. The first pair is the direct answer.
 
     Each line stands for one sentence and is checked against that sentence alone, so two rules cannot be merged into
     a third one. A line that fails is replaced by its sentence. Without a usable reply the list is empty.
@@ -276,7 +278,7 @@ def in_plain_words(question: str, sentences: list[str]) -> list[tuple[str, str]]
     try:
         provider = get_provider()
         if isinstance(provider, MockProvider):
-            return []
+            return None, []
         numbered = "\n".join(f"{number}. {sentence}" for number, sentence in enumerate(sentences, 1))
         prompt = (
             "A colleague asks a question about company policy. Put the policy sentences that help to answer it into "
@@ -289,15 +291,19 @@ def in_plain_words(question: str, sentences: list[str]) -> list[tuple[str, str]]
             "units, ask the supervisor.\"\n"
             "Keep the meaning exact: the same numbers, limits, conditions, exceptions and people. A minimum is \"at "
             "least\" and a maximum is \"at most\". Add nothing. "
-            "Set answered to false if the sentences do not answer the question.\n"
+            "Set answered to false if the sentences are only about the same subject and do not tell the colleague what "
+            "they asked, for example when they ask about one named vendor, order or product, or for a limit, a deadline "
+            "or steps that no sentence gives.\n"
             f"Question: {json.dumps(question)}\nPolicy sentences:\n{numbered}")
         with step("model"):
             reply = provider.generate(
                 prompt, max_completion_tokens=1500, temperature=0,
                 response_format={"type": "json_schema", "json_schema": {"name": "lines", "strict": True, "schema": _SCHEMA}})
         fields = json.loads(reply.get("text") or "{}")
+        if not fields["answered"]:
+            return False, []
         lines: dict[str, str] = {}
-        for item in fields["lines"] if fields["answered"] else []:
+        for item in fields["lines"]:
             if not 1 <= item["sentence"] <= len(sentences) or sentences[item["sentence"] - 1] in lines:
                 continue
             sentence = sentences[item["sentence"] - 1]
@@ -307,11 +313,11 @@ def in_plain_words(question: str, sentences: list[str]) -> list[tuple[str, str]]
                 logger.info("plain_words_rejected reasons=%s", "; ".join(reasons))
             lines[sentence] = sentence if reasons else text
         # If every line failed, nothing is left that a model wrote.
-        return list(lines.items()) if any(line != sentence for sentence, line in lines.items()) else []
+        return True, list(lines.items()) if any(line != sentence for sentence, line in lines.items()) else []
     except Exception as error:
         current().record_error(error, "model")
         logger.warning("plain_words_failed category=%s", type(error).__name__)
-        return []
+        return None, []
 
 
 def as_text(lines: list[tuple[str, str]]) -> str:

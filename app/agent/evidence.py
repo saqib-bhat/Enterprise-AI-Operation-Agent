@@ -8,6 +8,8 @@ from app.agent.query_spec import QuerySpec, describe
 # The score the best sentence needs before the documents count as an answer. It lies between the
 # unanswerable development questions (0.56 or less) and nearly all answerable ones (0.64 or more).
 MIN_MATCH = 0.6
+# From this score on, a sentence may answer the question. It is used only if a language model says that it does.
+MAYBE = 0.4
 # Sentences this close to the best one are quoted with it.
 _MARGIN = 0.2
 _MAX_SENTENCES = 5
@@ -19,7 +21,7 @@ def _document_evidence(result: Dict[str, Any]) -> List[Dict[str, Any]]:
     """Pick the source sentences that answer the question, grouped by section."""
     sections = [item for item in result.get("results") or [] if item.get("sentences")]
     ranked = [(sentence["score"], item, sentence["text"]) for item in sections for sentence in item["sentences"]]
-    if not ranked or max(entry[0] for entry in ranked) < MIN_MATCH:
+    if not ranked or max(entry[0] for entry in ranked) < MAYBE:
         return []
 
     ranked.sort(key=lambda entry: -entry[0])
@@ -45,7 +47,7 @@ def _document_evidence(result: Dict[str, Any]) -> List[Dict[str, Any]]:
             entry = {
                 "source": "rag", "document": item["source"], "page": item["page"], "section": item.get("section"),
                 "chunk_id": item["chunk_id"], "score": item["score"], "sentences": [],
-                "best": text,
+                "best": text, "sure": ranked[0][0] >= MIN_MATCH,
             }
             evidence.append(entry)
         entry["sentences"].append(text)

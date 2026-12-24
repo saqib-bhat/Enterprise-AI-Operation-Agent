@@ -68,13 +68,19 @@ def build_data_answer(state: Dict[str, Any]) -> str:
 
 
 def build_document_answer(state: Dict[str, Any], evidence: List[Dict[str, Any]]) -> str:
-    """Answer in plain words if a language model wrote usable lines, otherwise with the best sentence first."""
+    """Answer in plain words if a language model wrote usable lines, otherwise with the best sentence first.
+
+    The answer is empty if the model says that the sentences do not answer the question. Without a model, only a
+    clear match counts as an answer.
+    """
     items = [item for item in evidence if item.get("source") == "rag"]
     if not items:
         return ""
     best = items[0]["best"]
     others = [sentence for item in items for sentence in item["sentences"] if sentence != best]
-    plain = in_plain_words(str(state.get("user_query") or ""), [best, *others])
+    answered, plain = in_plain_words(str(state.get("user_query") or ""), [best, *others])
+    if not answered and (answered is False or not items[0]["sure"]):
+        return ""
     state["plain_lines"] = plain
     parts = [as_text(plain) if plain else best]
     if others and not plain:
@@ -117,9 +123,18 @@ def generate_response(state: Dict[str, Any]) -> Dict[str, Any]:
         if state.get("query_spec"):
             state["data_answer"] = build_data_answer(state)
         if "rag" in tools:
-            state["document_answer"] = build_document_answer(state, evidence) or NO_DOCUMENT_PART
+            state["document_answer"] = build_document_answer(state, evidence)
+            if not state["document_answer"]:
+                # What was found does not answer the question, so it is no source for the reply either.
+                evidence = state["evidence"] = [item for item in evidence if item.get("source") != "rag"]
+                if tools == ["rag"]:
+                    state["verification_result"] = {**state["verification_result"], "ok": False,
+                                                    "reasons": [NO_DOCUMENT]}
+                else:
+                    state["document_answer"] = NO_DOCUMENT_PART
         parts = [state.get("data_answer"), state.get("document_answer")]
-        answer = "\n\n".join(part for part in parts if part) or _calculation_answer(state) or INSUFFICIENT
+        answer = "\n\n".join(part for part in parts if part) or _calculation_answer(state) \
+            or (state.get("refusal") or NO_DOCUMENT if tools == ["rag"] else INSUFFICIENT)
 
     sources = [item.get("document") or item.get("source") for item in evidence]
     sources += [reference["document"] for item in evidence for reference in item.get("also_in", [])]

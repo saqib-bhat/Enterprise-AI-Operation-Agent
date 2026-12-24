@@ -113,11 +113,22 @@ def test_a_line_that_changes_the_rule_is_replaced_by_the_sentence(monkeypatch, t
     assert state["final_answer"].startswith(f"{APPROVAL}\n\n- Name the")
 
 
-@pytest.mark.parametrize("options", [{"answered": False}, {}])
-def test_unusable_reply_leaves_the_quotes(monkeypatch, options):
-    lines = [(1, "You need approval for any inventory order over $10,000.")] if options else [(1, "Never.")]
-    state = _in_plain_words(monkeypatch, *lines, **options)
+def test_unusable_lines_leave_the_quotes(monkeypatch):
+    state = _in_plain_words(monkeypatch, (1, "Never."))
     assert "The policy also says" in state["final_answer"] and "language model" not in state["final_answer"]
+
+
+@pytest.mark.parametrize("score, answered, shown", [
+    (0.9, True, True), (0.9, False, False), (0.9, None, True),
+    (0.5, True, True), (0.5, False, False), (0.5, None, False), (0.3, True, False)])
+def test_the_model_decides_whether_a_found_sentence_answers(monkeypatch, score, answered, shown):
+    line = (1, "You need approval for any inventory order over $10,000.")
+    if answered is not None:
+        monkeypatch.setattr(summary, "get_provider", lambda: _Writer(line, answered=answered))
+    state = _ask(monkeypatch, "What is the purchase approval rule?", _section([(APPROVAL, score)]))
+    assert state["verification_result"]["ok"] is shown
+    assert bool(state["evidence"]) is shown and bool(state["final_response"]["Sources"]) is shown
+    assert (state["final_answer"] == response.NO_DOCUMENT) is not shown
 
 
 @pytest.mark.parametrize(("sentence", "good", "bad"), [
