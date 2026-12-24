@@ -37,7 +37,10 @@ $("login-form").addEventListener("submit", (event) => {
   signIn("/login", { username: $("username").value.trim(), password: $("password").value });
 });
 
-fetch("/login").then((response) => response.json()).then(({ demo_roles: roles }) => {
+fetch("/login").then((response) => response.json()).then(({ demo_roles: roles, without_password: mode }) => {
+  $("password").required = mode === "off";
+  $("password").hidden = $("password-label").hidden = mode === "everyone";
+  if (mode === "users") $("password-label").textContent = "Password (admins only)";
   for (const role of roles) {
     const button = document.createElement("button");
     button.type = "button";

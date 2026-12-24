@@ -22,6 +22,7 @@ file. Do not commit `.env`; `.env.example` contains safe defaults/placeholders.
 | `VECTOR_STORE_PATH` | `./vector_store` | Existing local vector-store directory |
 | `COOKIE_SECURE` | `true` | Send the session cookie over HTTPS only; `false` is for plain http on your own computer |
 | `DEMO_LOGIN` | `false` | Offer shared demo accounts without a password; turning it off ends their sessions |
+| `LOGIN_WITHOUT_PASSWORD` | `off` | `users`: everyone except admins signs in with only a username. `everyone`: admins too. Anyone who can open the page can then use any account they can name |
 | `CHAT_REQUESTS_PER_MINUTE` | `10` | Questions per user in each clock minute, 1–1000; then `429` |
 | `DEMO_CHAT_REQUESTS_PER_MINUTE` | `200` | Questions per minute for all demo visitors together, 1–10000; each visitor also has the limit above |
 | `MODEL_CALLS_PER_DAY` | `90` | Groq requests per UTC day for the whole app, retries included; `0` turns the model off |

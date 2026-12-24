@@ -97,6 +97,24 @@ def test_wrong_name_and_wrong_password_look_the_same(visitor):
     assert wrong[0].json() == wrong[1].json()
 
 
+@pytest.mark.parametrize("mode, codes", [("off", [401, 401]), ("users", [200, 401]), ("everyone", [200, 200])])
+def test_a_username_can_be_enough(visitor, monkeypatch, mode, codes):
+    store.save_user("asha", "approver", PASSWORD)
+    store.save_user("boss", "admin", PASSWORD)
+    monkeypatch.setattr(settings, "demo_login", True)
+    client = visitor()
+    client.post("/login/demo", json={"role": "viewer"})
+    monkeypatch.setattr(settings, "login_without_password", mode)
+    client = visitor()
+    assert client.get("/login").json()["without_password"] == mode
+    assert [client.post("/login", json={"username": name}).status_code for name in ("asha", "boss")] == codes
+    # The password is kept, and a blocked, unknown or demo name still does not open anything.
+    assert client.post("/login", json={"username": "boss", "password": PASSWORD}).status_code == 200
+    store.disable_user("asha")
+    for name in ("asha", "nobody", "demo-viewer"):
+        assert client.post("/login", json={"username": name}).status_code == 401
+
+
 def test_password_guessing_is_limited(visitor):
     store.save_user("asha", "viewer", PASSWORD)
     client = visitor()
@@ -125,11 +143,11 @@ def test_sessions_end_when_they_expire_or_the_user_changes(sign_in):
 
 def test_demo_accounts_work_only_when_turned_on(visitor, monkeypatch):
     client = visitor()
-    assert client.get("/login").json() == {"demo_roles": []}
+    assert client.get("/login").json()["demo_roles"] == []
     assert client.post("/login/demo", json={"role": "viewer"}).status_code == 404
 
     monkeypatch.setattr(settings, "demo_login", True)
-    assert client.get("/login").json() == {"demo_roles": ["viewer", "requester", "approver"]}
+    assert client.get("/login").json()["demo_roles"] == ["viewer", "requester", "approver"]
     assert client.post("/login/demo", json={"role": "admin"}).status_code == 422
     assert client.post("/login/demo", json={"role": "requester"}).status_code == 200
     assert client.get("/me").json() == {"username": "demo-requester", "role": "requester"}

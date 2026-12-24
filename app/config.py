@@ -14,6 +14,8 @@ class Settings(BaseSettings):
     cookie_secure: bool = True
     # Shows buttons that open a shared demo account without a password.
     demo_login: bool = False
+    # Who signs in with only a username: nobody, everyone except admins, or everyone. Stored passwords are kept.
+    login_without_password: Literal["off", "users", "everyone"] = "off"
     chat_requests_per_minute: int = Field(default=10, ge=1, le=1000)
     # For all visitors who use a demo account together. Each of them also has the limit above.
     demo_chat_requests_per_minute: int = Field(default=200, ge=1, le=10_000)

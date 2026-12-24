@@ -56,6 +56,10 @@ when a new route is missing from its table.
   1111 or 1234, and the login limits below slow down guessing.
 - Passwords and PINs are hashed with scrypt and a random salt. A wrong name and a wrong
   password give the same reply and take the same time.
+- `LOGIN_WITHOUT_PASSWORD` can make the username enough, for everyone except
+  admins (`users`) or for all (`everyone`). Anyone who can open the page can then
+  sign in as anyone whose username they know. It is `off` by default, and the
+  stored passwords and PINs work again once it is back to `off`.
 - A session is a random token in an `HttpOnly`, `Secure`, `SameSite=Strict`
   cookie. PostgreSQL stores only its hash. It ends after 12 hours, at logout, and
   when the user's role, PIN or password changes or the user is blocked.

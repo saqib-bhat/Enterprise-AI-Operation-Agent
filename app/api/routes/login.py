@@ -21,7 +21,7 @@ LOGINS_PER_DAY = 20
 
 class Login(BaseModel):
     username: str = Field(min_length=1, max_length=50, pattern=r"^[A-Za-z0-9._-]+$")
-    password: str = Field(min_length=1, max_length=200)
+    password: str = Field(default="", max_length=200)
 
 
 class DemoLogin(BaseModel):
@@ -36,8 +36,9 @@ def _set_cookie(response: Response, token: str) -> dict[str, bool]:
 
 @router.get("/login")
 def login_options():
-    """Tell the login page which demo accounts it can offer."""
-    return {"demo_roles": store.DEMO_ROLES if settings.demo_login else ()}
+    """Tell the login page which demo accounts it can offer and who needs a password."""
+    return {"demo_roles": store.DEMO_ROLES if settings.demo_login else (),
+            "without_password": settings.login_without_password}
 
 
 @router.post("/login")
@@ -45,7 +46,8 @@ def login(request: Login, response: Response):
     username = request.username.lower()
     # Every attempt counts, also for names that do not exist, so the reply does not reveal which names do.
     limit(f"login:{username}", LOGIN_ATTEMPTS, LOGIN_WINDOW)
-    limit(f"login-day:{username}", LOGINS_PER_DAY, 86_400)
+    if request.password:
+        limit(f"login-day:{username}", LOGINS_PER_DAY, 86_400)
     token = store.log_in(username, request.password)
     if token is None:
         logger.warning("login_failed")

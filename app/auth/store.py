@@ -138,9 +138,14 @@ def _start_session(user_id: int) -> str:
 
 
 def log_in(username: str, password: str) -> str | None:
-    """Return a new session token, or None if the name or password is wrong."""
+    """Return a new session token, or None if the name or password is wrong.
+
+    `login_without_password` can make the username enough. Demo accounts have their own way in."""
     with get_session() as session:
         user = session.scalar(select(User).where(User.username == username, User.is_active))
+    mode = settings.login_without_password
+    if user and user.password_hash and (mode == "everyone" or mode == "users" and user.role != "admin"):
+        return _start_session(user.id)
     if not verify_password(password, user.password_hash if user else None) or user is None:
         return None
     return _start_session(user.id)
