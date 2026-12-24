@@ -82,6 +82,11 @@ def build_document_answer(state: Dict[str, Any], evidence: List[Dict[str, Any]])
     if not answered and (answered is False or not items[0]["sure"]):
         return ""
     state["plain_lines"] = plain
+    if plain:
+        # Name only the sections that the lines come from.
+        used = {sentence for sentence, _ in plain}
+        items = [item for item in items if used & set(item["sentences"])]
+        state["evidence"] = [item for item in evidence if item.get("source") != "rag" or item in items]
     parts = [as_text(plain) if plain else best]
     if others and not plain:
         parts += ["**The policy also says**", "\n".join(f"- {sentence}" for sentence in others)]
@@ -124,6 +129,7 @@ def generate_response(state: Dict[str, Any]) -> Dict[str, Any]:
             state["data_answer"] = build_data_answer(state)
         if "rag" in tools:
             state["document_answer"] = build_document_answer(state, evidence)
+            evidence = state["evidence"]
             if not state["document_answer"]:
                 # What was found does not answer the question, so it is no source for the reply either.
                 evidence = state["evidence"] = [item for item in evidence if item.get("source") != "rag"]

@@ -99,6 +99,15 @@ def test_policy_answer_in_plain_words_names_its_source(monkeypatch):
     assert APPROVAL in state["evidence"][0]["excerpt"]
 
 
+def test_only_the_sections_that_were_used_are_named(monkeypatch):
+    monkeypatch.setattr(summary, "get_provider", lambda: _Writer((1, "You need approval for any order over $10,000.")))
+    state = _ask(monkeypatch, "What is the purchase approval rule?", _section([(APPROVAL, 0.9)]),
+                 _section([("Visitors must be escorted.", 0.8)], "warehouse_safety.pdf", 1, "Visitors", "b"))
+    assert state["verification_result"]["ok"] is True
+    assert state["final_response"]["Sources"] == ["inventory_policy.pdf"]
+    assert "Visitors" not in state["final_answer"] and len(state["evidence"]) == 1
+
+
 @pytest.mark.parametrize("text", [
     "You need approval for inventory orders over $1,000.",
     "You need approval for inventory orders under $10,000.",
