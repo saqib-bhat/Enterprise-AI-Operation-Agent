@@ -258,6 +258,13 @@ def test_an_admin_manages_users_from_the_app(sign_in, visitor):
     assert client.post("/login", json=login | {"password": "5930"}).status_code == 200
 
 
+def test_a_simple_pin_is_enough(sign_in, visitor):
+    user = {"username": "simple-pin", "role": "requester", "password": "1000"}
+    assert sign_in("admin").post("/admin/users", json=user).status_code == 201
+    assert visitor().post("/login", json={"username": "simple-pin", "password": "1000"}).status_code == 200
+    assert visitor().post("/login", json={"username": "simple-pin", "password": "1001"}).status_code == 401
+
+
 def test_an_admin_never_has_a_pin(sign_in, visitor):
     admin, path = sign_in("admin"), "/admin/users/kiran"
     assert admin.post("/admin/users", json={"username": "kiran", "role": "viewer", "password": "4071"}).status_code == 201
@@ -271,7 +278,7 @@ def test_an_admin_never_has_a_pin(sign_in, visitor):
 @pytest.mark.parametrize("change", [
     {"username": "demo-boss"}, {"username": "Meera"}, {"username": "ab"}, {"username": "meera\n"}, {"role": "owner"},
     {"password": "407"}, {"password": "40711"}, {"password": "4071\n"}, {"password": "٤٠٧١"}, {"password": PASSWORD},
-    {"password": "1111"}, {"password": "1234"}, {"password": "4321"}, {"role": "admin"},
+    {"role": "admin"},
 ])
 def test_invalid_new_users_are_refused(sign_in, change):
     user = {"username": "valid-name", "role": "viewer", "password": "4071"}

@@ -37,8 +37,6 @@ def check_password(role: str, password: str) -> None:
             raise WeakPassword(f"An admin needs a password of {SHORTEST_PASSWORD} to {LONGEST_PASSWORD} characters")
     elif not re.fullmatch("[0-9]{4}", password):
         raise WeakPassword("Use a PIN of 4 digits")
-    elif len(set(password)) == 1 or password in "0123456789" or password in "9876543210":
-        raise WeakPassword("This PIN is too easy to guess")
 
 
 @dataclass(frozen=True)

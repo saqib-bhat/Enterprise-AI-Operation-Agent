@@ -52,8 +52,9 @@ when a new route is missing from its table.
   a constraint in the database refuses it again. The names on an order come
   from the session, never from the request body.
 - Admins have a password of at least 12 characters. Everyone else has a PIN of
-  4 digits, which is easier to use and weaker. Nobody can choose a PIN such as
-  1111 or 1234, and the login limits below slow down guessing.
+  4 digits, which is easier to use and weaker. Simple PINs such as 1000 or
+  1111 are allowed. The login limits below slow down guessing, but someone who
+  knows a username can still try the common ones.
 - Passwords and PINs are hashed with scrypt and a random salt. A wrong name and a wrong
   password give the same reply and take the same time.
 - `LOGIN_WITHOUT_PASSWORD` can make the username enough, for everyone except
