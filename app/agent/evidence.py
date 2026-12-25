@@ -9,7 +9,8 @@ from app.agent.query_spec import QuerySpec, describe
 # unanswerable development questions (0.56 or less) and nearly all answerable ones (0.64 or more).
 MIN_MATCH = 0.6
 # From this score on, a sentence may answer the question. It is used only if a language model says that it does.
-MAYBE = 0.4
+# At 0.4 the model accepted many sentences that were only about the same subject.
+MAYBE = 0.5
 # Sentences this close to the best one are quoted with it.
 _MARGIN = 0.2
 _MAX_SENTENCES = 5

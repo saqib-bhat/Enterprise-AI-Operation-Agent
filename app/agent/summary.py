@@ -233,10 +233,10 @@ _LIMITS = (re.compile(r"\b(?:over|above|more than|exceed\w*|larger|greater|at le
 _AT_LIMIT = re.compile(r"\bat (?:its|the|their|your) (?:minimum|maximum)\b")
 _OPTIONAL = re.compile(r"\b(?:optional|recommended|suggested|ideally|if you (?:like|want)|don't have to|not required)\b")
 _SCHEMA = {
-    "type": "object", "properties": {"answered": {"type": "boolean"}, "lines": {"type": "array", "items": {
+    "type": "object", "properties": {"needed": {"type": "string"}, "answered": {"type": "boolean"}, "lines": {"type": "array", "items": {
         "type": "object", "properties": {"sentence": {"type": "integer"}, "text": {"type": "string"}},
         "required": ["sentence", "text"], "additionalProperties": False}}},
-    "required": ["answered", "lines"], "additionalProperties": False,
+    "required": ["needed", "answered", "lines"], "additionalProperties": False,
 }
 
 
@@ -291,9 +291,11 @@ def in_plain_words(question: str, sentences: list[str]) -> tuple[bool | None, li
             "units, ask the supervisor.\"\n"
             "Keep the meaning exact: the same numbers, limits, conditions, exceptions and people. A minimum is \"at "
             "least\" and a maximum is \"at most\". Add nothing. "
-            "Set answered to false if the sentences are only about the same subject and do not tell the colleague what "
-            "they asked, for example when they ask about one named vendor, order or product, or for a limit, a deadline "
-            "or steps that no sentence gives.\n"
+            "First write in needed, in a few words, the one thing the colleague must be told. Set answered to true only "
+            "if a sentence states that thing. Set it to false if the sentences are only about the same subject, for "
+            "example when they ask about one named vendor, order or product, for a limit, a deadline or steps that no "
+            "sentence gives, or about a related case that no sentence mentions. A rule about parking permits does not "
+            "tell them how to get a refund for one. When in doubt, choose false.\n"
             f"Question: {json.dumps(question)}\nPolicy sentences:\n{numbered}")
         with step("model"):
             reply = provider.generate(

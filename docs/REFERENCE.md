@@ -122,7 +122,7 @@ A change signs that user out at once. Admins cannot block themselves or change t
 1. Each PDF is split into its numbered sections. Tables and broken lines are left out.
 2. FAISS finds the sections closest in meaning to the question.
 3. Each sentence is scored by meaning and by the rare words it shares with the question.
-4. Without a model, the best sentence must reach a score of 0.6, or the agent says that the documents do not answer the question. With a model, sentences from 0.4 on are shown to it, and it says whether they answer the question.
+4. Without a model, the best sentence must reach a score of 0.6, or the agent says that the documents do not answer the question. With a model, sentences from 0.5 on are shown to it, and it says whether they answer the question.
 5. For an answer, the best sentence leads the answer and the others follow word for word, or a language model puts them into plain words. The verifier rejects any quoted line that is not in the source and any plain-language line that fails its checks.
 
 `returns_policy`, `warehouse_safety`, `data_access_policy`, `vendor_onboarding` and `stock_transfer_sop` are sample policies written for this project. Edit them in `data/policies` and run `python scripts/build_policy_pdfs.py`, then rebuild the index.
