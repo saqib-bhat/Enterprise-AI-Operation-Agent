@@ -36,6 +36,8 @@ The choices that shaped this app, what each one costs, and when to choose again.
 
 **Why.** Free summaries merged two rules into a third one that no policy contains. A search score alone cannot tell "about the same subject" from "answers the question".
 
+**What went wrong first.** The model was shown every sentence with a score of at least 0.4. On a new set of 100 questions, 75 of them not covered by the data, it then accepted rules that were only on a similar subject and declined just 35 of the 49 uncovered questions asked by then. Now a sentence needs 0.5, and the model must first name the one thing that the reader has to be told. The app then declined 70 of the 75 and answered 12 of the 15 that the documents settle. These questions shaped the fix, so this is not a score on unseen questions.
+
 **Cost.** Up to two model calls for a policy question. The checks do not catch every change of meaning, so the answer says that a model wrote it and links the exact wording.
 
 ## 5. Score the answers, and keep some questions apart
