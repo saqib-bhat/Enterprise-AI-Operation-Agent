@@ -17,8 +17,19 @@ jobs:
     steps:
       - name: Check that the demo is ready
         # The free server sleeps when nobody uses it and needs about a minute to wake up.
+        # Render's edge sometimes answers GitHub's runners with 429 and a "Just a moment..." browser check
+        # before the request reaches the demo. That says nothing about the demo, so it is a warning, not a failure.
         run: |
-          curl --silent --show-error --fail-with-body --max-time 90 --retry 3 --retry-delay 15 --retry-all-errors \
-            "$DEMO_URL/ready"
+          status=$(curl --silent --show-error --max-time 90 --retry 3 --retry-delay 15 --retry-all-errors \
+            --output body.txt --write-out '%{http_code}' "$DEMO_URL/ready") || status=000
+          if [ "$status" = 200 ]; then
+            cat body.txt
+          elif [ "$status" = 429 ] && grep -q 'Just a moment' body.txt; then
+            echo "::warning::Render's edge stopped this runner with a browser check, so the demo was not checked."
+          else
+            cat body.txt 2>/dev/null || true
+            echo "::error::The demo answered with status $status."
+            exit 1
+          fi
         env:
           DEMO_URL: https://entopsaiagent-musf.onrender.com
